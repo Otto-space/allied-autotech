@@ -1,6 +1,8 @@
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
+import * as SecureStore from "expo-secure-store";
 import type { ReactNode } from "react";
 import TabLayout from "../../app/(tabs)/_layout";
+import { secureStorage } from "../../src/auth/secure-storage";
 const mockNavigate = jest.fn();
 const mockEmit = jest.fn(() => ({ defaultPrevented: false }));
 // Use the real custom bar, with Router's state/events controlled in this unit.
@@ -20,9 +22,24 @@ jest.mock("expo-router", () => {
   Tabs.Screen = function TabScreen() {
     return null;
   };
-  return { Tabs };
+  return { Tabs, useSegments: () => ["(tabs)"] };
+});
+
+test("startup storage errors hide the entire customer tab navigator", async () => {
+  await secureStorage.set("onboarding.v1", "complete");
+  jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error("Unavailable"));
+  await render(<TabLayout />);
+  await waitFor(() =>
+    expect(
+      screen.getByText("Your introduction preference could not be read."),
+    ).toBeTruthy(),
+  );
+  expect(screen.queryAllByRole("tab")).toHaveLength(0);
+  await fireEvent.press(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(screen.getAllByRole("tab")).toHaveLength(5));
 });
 test("five-tab shell renders Home, Explore, Garage, Activity, You", async () => {
+  await secureStorage.set("onboarding.v1", "complete");
   await render(<TabLayout />);
   for (const name of ["Home", "Explore", "Garage", "Activity", "You"])
     expect(screen.getByRole("tab", { name })).toBeTruthy();

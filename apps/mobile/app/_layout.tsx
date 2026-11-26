@@ -5,6 +5,10 @@ import { validateApiBaseUrl } from "../src/api/client/environment";
 import { AppProviders } from "../src/api/queries/provider";
 import { TypographyProvider } from "../src/design/typography";
 import { Screen, Text } from "../src/components/ui";
+import { View } from "react-native";
+import { BootStartup, releaseNativeSplash } from "../src/features/splash/BootStartup";
+import { colors } from "../src/design/tokens";
+import { StartupOtherDestination } from "../src/features/splash/StartupReadiness";
 
 export default function RootLayout() {
   let baseUrl: string;
@@ -13,23 +17,40 @@ export default function RootLayout() {
   } catch (error) {
     return (
       <SafeAreaProvider>
-        <Screen title="App configuration needed">
-          <Text accessibilityRole="alert">
-            {error instanceof Error
-              ? error.message
-              : "The API address could not be verified."}
-          </Text>
-        </Screen>
+        <View
+          style={{ flex: 1 }}
+          onLayout={() => {
+            void releaseNativeSplash().catch(() => {});
+          }}
+        >
+          <Screen title="App configuration needed">
+            <Text accessibilityRole="alert">
+              {error instanceof Error
+                ? error.message
+                : "The API address could not be verified."}
+            </Text>
+          </Screen>
+        </View>
       </SafeAreaProvider>
     );
   }
   return (
     <SafeAreaProvider>
       <TypographyProvider>
-        <StatusBar style="dark" />
-        <AppProviders baseUrl={baseUrl}>
-          <Stack screenOptions={{ headerShown: false, animation: "none" }} />
-        </AppProviders>
+        <BootStartup>
+          <StatusBar style="dark" />
+          <AppProviders baseUrl={baseUrl}>
+            <StartupOtherDestination>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  animation: "none",
+                  contentStyle: { backgroundColor: colors.action },
+                }}
+              />
+            </StartupOtherDestination>
+          </AppProviders>
+        </BootStartup>
       </TypographyProvider>
     </SafeAreaProvider>
   );

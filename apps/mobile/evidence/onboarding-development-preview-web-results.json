@@ -1,0 +1,27 @@
+{
+  "platform": "Edge development web; isolated fixtures",
+  "results": [
+    {
+      "savedPreference": null,
+      "unchanged": true,
+      "repeatedPreview": true,
+      "apiRequests": 0,
+      "diagnostics": [
+        "[onboarding preview] saved preference=incomplete; unchanged",
+        "[onboarding preview] saved preference=incomplete; unchanged"
+      ],
+      "errors": []
+    },
+    {
+      "savedPreference": "complete",
+      "unchanged": true,
+      "repeatedPreview": true,
+      "apiRequests": 0,
+      "diagnostics": [
+        "[onboarding preview] saved preference=complete; unchanged",
+        "[onboarding preview] saved preference=complete; unchanged"
+      ],
+      "errors": []
+    }
+  ]
+}

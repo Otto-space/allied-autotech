@@ -4,7 +4,21 @@
     "slug": "allied-autotech-companion",
     "version": "0.1.0",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-router", "expo-font", "expo-secure-store"],
+    "backgroundColor": "#D71920",
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#D71920",
+          "image": "./assets/brand/splash-icon.png",
+          "imageWidth": 100,
+          "resizeMode": "contain"
+        }
+      ]
+    ],
     "experiments": { "typedRoutes": true },
     "extra": {
       "ownerDecisions": {

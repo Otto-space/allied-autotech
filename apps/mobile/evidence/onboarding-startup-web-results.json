@@ -1,0 +1,22 @@
+{
+  "results": [
+    {
+      "scenario": "first launch, restart incomplete, completion and restart",
+      "status": "passed"
+    },
+    {
+      "scenario": "read failure and Try again recovery",
+      "status": "passed"
+    },
+    {
+      "scenario": "write failure and Skip recovery",
+      "status": "passed"
+    },
+    {
+      "scenario": "malformed value preserved and blocked",
+      "status": "passed"
+    }
+  ],
+  "pageErrors": [],
+  "platform": "Edge web; isolated browser contexts; API requests aborted"
+}

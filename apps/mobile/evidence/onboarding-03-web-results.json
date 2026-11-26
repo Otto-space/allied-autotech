@@ -1,0 +1,103 @@
+{
+  "platform": "Edge local web; physical Android/iOS unverified",
+  "results": [
+    {
+      "name": "narrow",
+      "width": 320,
+      "height": 568,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 568
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "large-phone",
+      "width": 430,
+      "height": 932,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 932
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "landscape-tablet",
+      "width": 1366,
+      "height": 1024,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "landscape-phone",
+      "width": 844,
+      "height": 390,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 390
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    },
+    {
+      "name": "large-text",
+      "width": 390,
+      "height": 844,
+      "large": true,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844
+      },
+      "headingFits": true,
+      "preview": false,
+      "errors": []
+    }
+  ]
+}

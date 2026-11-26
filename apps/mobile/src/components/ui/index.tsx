@@ -57,13 +57,16 @@ export function Button({
   onPress,
   variant = "primary",
   disabled = false,
+  focusColor = colors.ink,
 }: {
   label: string;
   onPress(): void;
   variant?: "primary" | "secondary" | "quiet";
   disabled?: boolean;
+  focusColor?: string;
 }) {
   const [focused, setFocused] = useState(false);
+  const fonts = useBrandFonts();
   return (
     <Pressable
       accessibilityRole="button"
@@ -82,7 +85,7 @@ export function Button({
         borderRadius: radius.control,
         borderWidth: 2,
         borderColor: focused
-          ? colors.ink
+          ? focusColor
           : variant === "secondary"
             ? colors.line
             : "transparent",
@@ -100,7 +103,8 @@ export function Button({
       <Text
         style={{
           color: variant === "primary" ? colors.white : colors.ink,
-          fontWeight: "600",
+          fontFamily: fonts ? "Quicksand_600SemiBold" : undefined,
+          fontWeight: fonts ? "normal" : "600",
           textAlign: "center",
         }}
       >

@@ -1,0 +1,44 @@
+{
+  "platform": "Edge / local Expo web; not native cold start",
+  "results": [
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "holdMs": 2051.7999999523163,
+      "destination": "onboarding",
+      "surface": {
+        "color": "rgb(215, 25, 32)",
+        "text": "",
+        "tabs": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "holdMs": 2050.5,
+      "destination": "onboarding",
+      "surface": {
+        "color": "rgb(215, 25, 32)",
+        "text": "",
+        "tabs": 0
+      },
+      "errors": []
+    },
+    {
+      "name": "returning",
+      "width": 390,
+      "height": 844,
+      "holdMs": 2070.7000000476837,
+      "destination": "tabs",
+      "surface": {
+        "color": "rgb(215, 25, 32)",
+        "text": "",
+        "tabs": 0
+      },
+      "errors": []
+    }
+  ]
+}

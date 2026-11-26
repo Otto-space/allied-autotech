@@ -1,0 +1,115 @@
+{
+  "platform": "Edge / local Expo web; Android system bar unverified",
+  "results": [
+    {
+      "name": "narrow",
+      "width": 320,
+      "height": 568,
+      "title": {
+        "lines": 1,
+        "fits": true,
+        "font": "NippoRegular",
+        "size": "24.2857px"
+      },
+      "skip": {
+        "fill": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "shadow": "none"
+      },
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 568,
+        "height": 568
+      },
+      "errors": []
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "title": {
+        "lines": 1,
+        "fits": true,
+        "font": "NippoRegular",
+        "size": "30.5357px"
+      },
+      "skip": {
+        "fill": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "shadow": "none"
+      },
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844,
+        "height": 844
+      },
+      "errors": []
+    },
+    {
+      "name": "large-phone",
+      "width": 430,
+      "height": 932,
+      "title": {
+        "lines": 1,
+        "fits": true,
+        "font": "NippoRegular",
+        "size": "32px"
+      },
+      "skip": {
+        "fill": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "shadow": "none"
+      },
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 932,
+        "height": 932
+      },
+      "errors": []
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "title": {
+        "lines": 1,
+        "fits": true,
+        "font": "NippoRegular",
+        "size": "40px"
+      },
+      "skip": {
+        "fill": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "shadow": "none"
+      },
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024,
+        "height": 1024
+      },
+      "errors": []
+    },
+    {
+      "name": "landscape",
+      "width": 1366,
+      "height": 1024,
+      "title": {
+        "lines": 1,
+        "fits": true,
+        "font": "NippoRegular",
+        "size": "40px"
+      },
+      "skip": {
+        "fill": "rgba(0, 0, 0, 0)",
+        "border": "0px",
+        "shadow": "none"
+      },
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024,
+        "height": 1024
+      },
+      "errors": []
+    }
+  ]
+}

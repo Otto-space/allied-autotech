@@ -1,9 +1,10 @@
-import { Tabs } from "expo-router";
+import { Tabs, useSegments } from "expo-router";
 import { useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, touchTarget } from "../../src/design/tokens";
 import { Text } from "../../src/components/ui";
+import { LaunchIntroduction } from "../../src/features/onboarding/LaunchIntroduction";
 export const tabs = [
   { name: "index", title: "Home" },
   { name: "explore", title: "Explore" },
@@ -61,6 +62,16 @@ function TabControl({
   );
 }
 export default function TabLayout() {
+  const page = useSegments()[1];
+  // Gate Home before mounting its navigator, not inside a mounted tab screen.
+  // Direct signed-out Explore and service journeys retain their existing entry.
+  return (
+    <LaunchIntroduction enabled={[undefined, "index"].includes(page)}>
+      <CustomerTabs />
+    </LaunchIntroduction>
+  );
+}
+function CustomerTabs() {
   const { fontScale } = useWindowDimensions();
   return (
     <Tabs

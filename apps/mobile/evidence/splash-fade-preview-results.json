@@ -1,0 +1,20 @@
+{
+  "platform": "Edge / local Expo React presentation; native acceptance pending",
+  "results": [
+    {
+      "name": "preview-02",
+      "heldMs": 3355.5,
+      "fadeMs": 399.7999999523163,
+      "reducedMotion": false,
+      "trace": {
+        "mountAt": 1516.0999999046326,
+        "fadeAt": 4871.599999904633,
+        "removedAt": 5271.399999856949,
+        "intermediateOpacity": true,
+        "wrongDestination": false,
+        "frames": 217
+      },
+      "errors": []
+    }
+  ]
+}

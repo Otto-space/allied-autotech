@@ -1,0 +1,110 @@
+{
+  "platform": "Edge local Expo web; native Android/iOS unverified",
+  "results": [
+    {
+      "name": "narrow",
+      "width": 320,
+      "height": 568,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 76.46875,
+      "nextWidth": 183.53125,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 568,
+        "height": 568
+      },
+      "errors": []
+    },
+    {
+      "name": "phone",
+      "width": 390,
+      "height": 844,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 97.046875,
+      "nextWidth": 232.953125,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844,
+        "height": 844
+      },
+      "errors": []
+    },
+    {
+      "name": "large-phone",
+      "width": 430,
+      "height": 932,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 108.8125,
+      "nextWidth": 261.1875,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 932,
+        "height": 932
+      },
+      "errors": []
+    },
+    {
+      "name": "tablet",
+      "width": 768,
+      "height": 1024,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 137.640625,
+      "nextWidth": 330.359375,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024,
+        "height": 1024
+      },
+      "errors": []
+    },
+    {
+      "name": "landscape-tablet",
+      "width": 1366,
+      "height": 1024,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 137.640625,
+      "nextWidth": 330.359375,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 1024,
+        "height": 1024
+      },
+      "errors": []
+    },
+    {
+      "name": "landscape-phone",
+      "width": 844,
+      "height": 390,
+      "syntheticDoubledText": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 137.640625,
+      "nextWidth": 330.359375,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 390,
+        "height": 390
+      },
+      "errors": []
+    },
+    {
+      "name": "large-text",
+      "width": 390,
+      "height": 844,
+      "syntheticDoubledText": true,
+      "dots": ["rgb(170, 170, 170)", "rgb(215, 25, 32)", "rgb(170, 170, 170)"],
+      "backWidth": 101.265625,
+      "nextWidth": 228.734375,
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844,
+        "height": 844
+      },
+      "errors": []
+    }
+  ]
+}

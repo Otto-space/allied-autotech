@@ -1,0 +1,33 @@
+{
+  "platform": "Edge local web; physical Android/iOS unverified",
+  "results": [
+    {
+      "name": "preview-fresh",
+      "width": 390,
+      "height": 844,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844
+      },
+      "headingFits": true,
+      "preview": true,
+      "errors": []
+    },
+    {
+      "name": "preview-complete",
+      "width": 390,
+      "height": 844,
+      "large": false,
+      "dots": ["rgb(170, 170, 170)", "rgb(170, 170, 170)", "rgb(215, 25, 32)"],
+      "bottom": {
+        "color": "rgb(8, 12, 15)",
+        "bottom": 844
+      },
+      "headingFits": true,
+      "preview": true,
+      "errors": []
+    }
+  ]
+}
