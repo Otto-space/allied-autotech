@@ -213,3 +213,30 @@ for (const [width, height] of sizes)
       await page.screenshot({ path: info.outputPath("home-footer-dock.png") });
     });
   });
+
+test("customer notification filters clear the support dock at 800x481", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 800, height: 481 });
+  await fixture(page, "CUSTOMER");
+  await page.goto("/dashboard/notifications");
+
+  const filter = page.locator(".cn-filter-details > summary");
+  const dock = page.locator(".support-controls");
+  await expect(filter).toBeVisible();
+  await expect(dock).toBeVisible();
+
+  const a = await filter.boundingBox();
+  const b = await dock.boundingBox();
+  expect(a).not.toBeNull();
+  expect(b).not.toBeNull();
+  const overlap =
+    a!.x < b!.x + b!.width &&
+    a!.x + a!.width > b!.x &&
+    a!.y < b!.y + b!.height &&
+    a!.y + a!.height > b!.y;
+  expect(overlap).toBe(false);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+});
