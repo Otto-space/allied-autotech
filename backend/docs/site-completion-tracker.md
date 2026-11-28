@@ -1,3 +1,7 @@
+### 28 November 2026 — workforce booking staging QA regression
+
+Hosted staging after PR #137 merge (`0f51ac5`) is READY, but workforce booking acceptance is blocked: manual refresh unmounts an unsaved appointment-timing reason while checking access, and two breadcrumbs appear. A source-only follow-up on `fix/staging-workforce-refresh-20261128` changes that action to background access/record revalidation and removes the duplicate breadcrumb; scoped browser regression coverage was added. Pending exact-source execution, signed commit, CI, deployment and hosted acceptance. A mobile floating-support overlap remains a separate open visual issue. No production or payment activation is authorized by this checkpoint.
+
 ### 22 November: master/staging reconciliation candidate (local only)
 
 A separate clean worktree based on master `180c28e` integrates the signed staging
