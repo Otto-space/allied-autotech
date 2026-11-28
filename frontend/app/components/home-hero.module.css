@@ -244,3 +244,132 @@
     transition: none;
   }
 }
+
+/* Full-bleed editorial hero. Retain existing carousel logic and accessible targets. */
+.hero {
+  background: #11171b;
+  color: #fff;
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgb(6 10 13 / 65%) 0%,
+    rgb(6 10 13 / 34%) 43%,
+    rgb(6 10 13 / 9%) 100%
+  );
+}
+.layout {
+  min-height: 600px;
+  padding-block: 72px 88px;
+}
+.content {
+  max-width: min(590px, 55%);
+  z-index: 2;
+}
+.hero .title {
+  color: #fff;
+  font-weight: 650;
+  text-shadow: 0 2px 16px rgb(0 0 0 / 14%);
+}
+.hero .copy {
+  color: rgb(255 255 255 / 92%);
+  font-weight: 450;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 18%);
+}
+.media {
+  inset: 0;
+  background: #11171b;
+}
+.contactLink {
+  background: rgb(10 14 17 / 28%);
+  border-color: rgb(255 255 255 / 68%);
+  color: #fff;
+}
+.contactLink:hover {
+  background: rgb(10 14 17 / 50%);
+}
+.controls {
+  z-index: 3;
+  right: 24px;
+  bottom: 22px;
+  min-height: 44px;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.controls .playback {
+  margin-left: 0;
+  border: 0;
+  border-radius: 50%;
+  opacity: 0.65;
+}
+.controls .playback:hover,
+.controls .playback:focus-visible {
+  opacity: 1;
+}
+.pickers {
+  align-items: center;
+}
+.pickers span {
+  width: 6px;
+  height: 6px;
+  background: rgb(255 255 255 / 68%);
+}
+.pickers [aria-current] span {
+  width: 17px;
+  height: 6px;
+  background: #fff;
+  border: 0;
+}
+.hero :is(button, a):focus-visible {
+  outline-color: #fff;
+  box-shadow: 0 0 0 5px rgb(200 16 32 / 65%);
+}
+/* Keep carousel targets clear of the fixed support dock on short laptops. */
+@media (min-width: 768px) and (max-height: 800px) {
+  .controls {
+    right: 152px;
+  }
+}
+@media (max-width: 767px) {
+  .hero {
+    padding-bottom: 0;
+  }
+  .hero::before {
+    background: linear-gradient(
+      180deg,
+      rgb(6 10 13 / 73%) 0%,
+      rgb(6 10 13 / 42%) 62%,
+      rgb(6 10 13 / 16%) 100%
+    );
+  }
+  .layout {
+    min-height: 525px;
+    padding-block: 44px 84px;
+  }
+  .content {
+    max-width: 100%;
+  }
+  .media {
+    inset: 0;
+    height: auto;
+  }
+  .controls {
+    left: 16px;
+    right: auto;
+    bottom: 14px;
+  }
+  .unavailable {
+    bottom: 12px;
+    left: auto;
+    right: 16px;
+  }
+}

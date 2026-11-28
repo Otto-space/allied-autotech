@@ -197,7 +197,7 @@ export function HomeHero() {
                     src={`/images/allied-autotech/${slide.image}.webp`}
                     alt=""
                     fill
-                    sizes="(max-width: 767px) 100vw, 49vw"
+                    sizes="100vw"
                     preload={index === 0}
                     loading={index === 0 ? undefined : "eager"}
                     className={styles.photo}
