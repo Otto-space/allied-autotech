@@ -619,6 +619,7 @@ export function DashboardShell({
             !/^\/admin\/services\/[^/]+$/.test(pathname) &&
             !/^\/admin\/service-categories\/[^/]+$/.test(pathname) &&
             !/^\/admin\/bookings\/[^/]+$/.test(pathname) &&
+            !/^\/admin\/workforce\/bookings\/[^/]+$/.test(pathname) &&
             pathname !== (audience === "staff" ? "/admin" : "/dashboard") && (
               <nav className="breadcrumbs dashboard-breadcrumbs" aria-label="Breadcrumb">
                 <Link href={audience === "staff" ? "/admin" : "/dashboard"}>
@@ -662,7 +663,7 @@ export function DashboardShell({
               >
                 {session.workforceManaged ? (
                   <div
-                    aria-busy={!verifiedWorkforce}
+                    aria-busy={!verifiedWorkforce || workforce.refreshing}
                     style={
                       retainedWorkforce && !verifiedWorkforce
                         ? { minHeight: "min(65vh, 40rem)" }
@@ -670,7 +671,10 @@ export function DashboardShell({
                     }
                   >
                     {retainedWorkforce && (
-                      <div hidden={!verifiedWorkforce} inert={!verifiedWorkforce}>
+                      <div
+                        hidden={!verifiedWorkforce}
+                        inert={!verifiedWorkforce || workforce.refreshing}
+                      >
                         {workforcePage?.id === "profile" ||
                         workforcePage?.id === "security" ||
                         workforcePage?.id === "notifications" ||
@@ -681,6 +685,7 @@ export function DashboardShell({
                             key={workforceAccessKey(retainedWorkforce)}
                             access={retainedWorkforce}
                             refreshAccess={workforce.refresh}
+                            revalidateAccess={workforce.revalidate}
                           >
                             {children}
                           </WorkforceWorkspace>

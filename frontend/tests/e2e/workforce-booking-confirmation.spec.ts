@@ -217,6 +217,25 @@ test("a changed version fails the fresh preflight without sending and a normal r
   ).toHaveValue(note);
   await check();
 });
+test("manual booking refresh retains unsaved timing and attendance drafts while rechecking access", async ({
+  page,
+}) => {
+  const { f, check } = await start(page);
+  const reason = page.getByRole("textbox", {
+    name: "Reason for this appointment override (internal)",
+  });
+  const attendance = page.getByRole("textbox", { name: "Factual note" });
+  await reason.fill("Synthetic unsaved timing reason");
+  await attendance.fill("Synthetic unsaved arrival note");
+  await page.getByRole("button", { name: "Refresh booking", exact: true }).click();
+  await expect(reason).toHaveValue("Synthetic unsaved timing reason");
+  await expect(attendance).toHaveValue("Synthetic unsaved arrival note");
+  await expect(page.getByRole("heading", { name: "Checking work access" })).toHaveCount(
+    0,
+  );
+  expect(f.writes).toEqual([]);
+  await check();
+});
 test("removing the confirmation grant closes its open review while retaining permitted booking reading", async ({
   page,
 }) => {
@@ -289,18 +308,25 @@ for (const missing of ["staff", "duration"] as const)
     expect(f.writes).toEqual([]);
     await check();
   });
-test("a failed detail refresh hides protected facts and a successful retry preserves the editable review", async ({
+test("a transient detail refresh keeps the inert record mounted and a successful retry preserves its draft", async ({
   page,
 }) => {
   const { f, check } = await start(page);
   await page.getByLabel("People and equipment review", { exact: true }).fill(note);
   f.readMode = "error";
   await page.getByRole("button", { name: "Refresh booking", exact: true }).click();
-  await expect(page.locator("main").getByRole("alert")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Booking appointment" })).toHaveCount(0);
-  await expect(reviewButton(page)).toHaveCount(0);
+  await expect(page.getByText(/Booking verification failed/)).toBeVisible();
+  await expect(page.locator(".wfb-appointment-summary")).toBeVisible();
+  await expect(page.locator(".workforce-booking-detail-content")).toHaveAttribute(
+    "inert",
+    "",
+  );
   f.readMode = "normal";
   await page.getByRole("button", { name: "Refresh booking", exact: true }).click();
+  await expect(page.locator(".workforce-booking-detail-content")).not.toHaveAttribute(
+    "inert",
+    "",
+  );
   await expect(
     page.getByLabel("People and equipment review", { exact: true }),
   ).toHaveValue(note);

@@ -14052,3 +14052,9 @@ pending; this is not a live deployment or production verification.
 6. Capture desktop/tablet/mobile screenshots and record results here.
 
 **Release state:** Not committed, not merged, not deployed. No production data or live payment was touched. This checkpoint does not complete the wider dashboard modernization goal.
+
+### 28 November 2026 — hosted staging regression follow-up
+
+On deployed staging commit `0f51ac5`, the authenticated Mike Otto booking detail showed the appointment, attendance and quotation. At 1440, 800 and 390px, the page had no horizontal document overflow. However, entering an unsaved appointment-timing reason and choosing **Refresh booking** twice reproduced a full "Checking work access" interruption and loss of the draft. The shell also displayed a second breadcrumb above the page's own breadcrumb. The floating support controls intersected quotation text at narrow mobile width; this remains a separate visual acceptance item.
+
+The isolated follow-up branch `fix/staging-workforce-refresh-20261128` switches manual refresh to background record/access revalidation, keeps the workspace inert during access checks and omits the redundant shell breadcrumb. Synthetic browser assertions cover timing and attendance draft retention and transient refresh failure. Patch verification passed; browser execution, signed commit, exact-head CI, hosted recheck and merge are **pending**. The mobile support-dock collision remains open. No booking, quotation, attendance, database, payment or production record was changed.

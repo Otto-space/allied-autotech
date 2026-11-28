@@ -40,10 +40,12 @@ export function WorkforceBookingDetail({
   id,
   access,
   refreshAccess,
+  revalidateAccess,
 }: {
   id: string;
   access: WorkforceAccess;
   refreshAccess: () => void;
+  revalidateAccess: () => void;
 }) {
   const parse = useCallback(
     (value: unknown) => parseWorkforceBookingDetail(value, id),
@@ -92,8 +94,8 @@ export function WorkforceBookingDetail({
               className="button secondary wfb-refresh-button"
               disabled={record.loading || record.refreshing}
               onClick={() => {
-                refreshAccess();
-                record.refresh();
+                revalidateAccess();
+                record.revalidate();
               }}
             >
               <RefreshCw size={16} aria-hidden="true" />
