@@ -109,4 +109,35 @@ body:has(.mobile-menu--open) .support-controls {
   body:has(.dashboard) .support-control-label {
     display: none;
   }
+
+  /* Booking detail inputs need the full mobile width. Keep support reachable
+     after the workspace instead of covering dates and actions during scroll. */
+  body:has(.workforce-booking-detail) .support-controls {
+    position: static;
+    inset: auto;
+    width: auto;
+    margin: 16px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px #0714221f;
+  }
+  body:has(.workforce-booking-detail)
+    .support-controls
+    :is(.support-trigger, .whatsapp-control) {
+    width: auto;
+    min-width: 0;
+    height: 48px;
+    flex: 1 1 0;
+    gap: 8px;
+    padding-inline: 14px;
+    border-radius: 4px;
+  }
+  body:has(.workforce-booking-detail) .support-control-label {
+    display: inline;
+  }
 }

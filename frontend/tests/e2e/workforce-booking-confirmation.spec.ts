@@ -55,6 +55,42 @@ async function review(page: Page) {
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog")).toBeVisible();
 }
+
+for (const width of [320, 390, 768])
+  test(`mobile booking detail support remains accessible without covering forms at ${width}px`, async ({
+    page,
+  }) => {
+    const { f, check } = await start(page, "STAFF", width);
+    const dock = page.getByRole("navigation", { name: "Customer support" });
+    await expect(dock).toHaveCount(1);
+    await expect(dock).toHaveCSS("position", "static");
+    await expect(dock.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+    const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (const y of [0, docHeight / 3, (2 * docHeight) / 3]) {
+      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+      const overlaps = await page.evaluate(() => {
+        const dock = document.querySelector(".support-controls")!.getBoundingClientRect();
+        return [
+          ...document.querySelectorAll("main input, main textarea, main button"),
+        ].some((control) => {
+          const rect = control.getBoundingClientRect();
+          return (
+            rect.left < dock.right &&
+            rect.right > dock.left &&
+            rect.top < dock.bottom &&
+            rect.bottom > dock.top
+          );
+        });
+      });
+      expect(overlaps).toBe(false);
+    }
+    await dock.getByRole("button", { name: /(?:Ask Allie|Quick help)/ }).focus();
+    await expect(
+      dock.getByRole("button", { name: /(?:Ask Allie|Quick help)/ }),
+    ).toBeFocused();
+    expect(f.writes).toEqual([]);
+    await check();
+  });
 for (const role of ["STAFF", "ADMIN"] as const)
   for (const width of [320, 390, 768, 1440])
     test(`scoped ${role} reviews and confirms an appointment at ${width}px`, async ({
