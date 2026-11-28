@@ -37,8 +37,10 @@ export function WorkforceBookingQuotations({
       <p>
         The assigned staff member prepares the quotation. A different authorised reviewer
         approves and issues it. Customers can accept an issued quotation within its
-        seven-day validity. Workshop bookings are request-and-confirm; deposits are
-        disabled. Payment follows acceptance of a valid quotation.
+        seven-day validity. Requesting a workshop booking does not require a deposit. For
+        a confirmed booking, the customer can pay the approved 20% online deposit only
+        after accepting the valid quotation. The remaining 80% is settled at the workshop,
+        with the finance team recording that settlement through Zoho Books.
       </p>
       {!allowed ? (
         <p>
