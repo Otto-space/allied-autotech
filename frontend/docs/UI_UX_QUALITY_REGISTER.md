@@ -1,3 +1,53 @@
+### 27 November: mobile S05 public media/category presentation follow-up
+
+Scope: existing Home service cards and shared response projection only. Preserve
+API image/category metadata, render categories and description fallback, and use
+same-origin public media through credential-free, nonredirecting Expo fetch.
+Missing/rejected/unavailable/decode-failed images use a neutral same-size fallback;
+the repeated illustrative workshop photograph is no longer presented on service
+cards. Core hierarchy, typography, pricing, three-card limit, routes and startup
+behaviour remain unchanged. Tests and intercepted Web evidence use synthetic data
+only; actual backend service/media acceptance and physical Android/iOS remain
+blocked/unverified. See apps/mobile/src/features/home/README.md and the distinct
+public-home-media-fixture evidence for scope, policy and verification details.
+
+### 27 November: mobile S05 Home Web evidence and read-only backend discovery (live integration blocked)
+
+Inspected the owner's Stitch screenshot before editing. Native source now follows
+its header, showroom hero, four actions, services/vehicle sections, guest card and
+support card using approved existing images, Nippo/Quicksand and brand red. The
+app accepts validated public services only; fixture cases use synthetic records.
+Unavailable native catalogues/accounts
+and sample stock/telemetry/reservation claims remain honestly unavailable. Existing
+tabs, onboarding/splash and permission boundaries preserved. The final package adds
+the required Book a Service tile with an honest unavailable/discovery state,
+explicit offline/reconnect feedback and future-account benefits without signup.
+135 tests / 18 suites pass, including 12 focused Home cases for loading, offline,
+large native text, guest navigation and onboarding completion preservation. All
+four requested npm scripts (test, lint, typecheck, format:check) pass. Existing
+preview 8084 now renders Home with the approved local API setting. Seven explicitly
+fixture-only browser cases pass, including phone/tablet, enlargement, empty/retry
+and Home→Services→Home. A verified intrinsic-image sizing defect was corrected;
+the Home hero reuses approved asset 02 and keeps the reference's dark secondary
+action. Two no-mock phone/tablet browser cases verify failed actual GETs and
+working retry, not successful live data. Fixture screenshots never establish backend availability. Real HTTP
+probes to 4318 and source-default 5000 refuse connections. No genuine API listener
+was found; Node ports 8081–8092 serve HTML. PostgreSQL is listening locally but its
+target/roles/schema were not accessed. Source/OpenAPI confirm GET
+`/api/v1/public/services`; historical staging records do not prove current
+isolation and were not contacted. Live-service integration remains BLOCKED.
+Backend startup needs an approved database target/configuration and explicit
+approval before DB-dependent startup. No backend, database, credentials, migration
+or production changes. Physical Android/iOS acceptance remains pending.
+Exact files, commands, reference departures and remaining tests are in
+`apps/mobile/src/features/home/README.md`; diagnostic evidence is
+the distinct `public-home-fixture-*`, `public-home-actual-api-unavailable-*`,
+`public-home-actual-unavailable-web-results.json`, `public-home-actual-backend.json` and
+`public-home-backend-discovery.json` artifacts. The older web-blocked record is
+historical. Next: approved actual-backend prerequisites, then no-mock service/CORS
+and rendered data validation; native handoff acceptance remains separate.
+No backend, authentication, dependencies or publication changes.
+
 ### 22 November: Home 320px fixture teardown (release candidate only)
 
 Master `180c28e` recorded 1,509/1,510 browser passes; the sole 320x720 Home
