@@ -20,7 +20,9 @@ export function localOwnerMode(environment: Environment): boolean {
     return false;
   }
   const database = environment["DB_NAME"] ?? "";
-  const isolated = /^aat_dev_(rehearsal|guarded|restore)_[a-f0-9]{8,32}_(test|ci)$/.test(database);
+  const isolated = /^aat_dev_(rehearsal|guarded|restore)_[a-f0-9]{8,32}_(test|ci)$/.test(
+    database,
+  );
   if (
     environment["DB_HOST"] !== "127.0.0.1" ||
     environment["DB_PORT"] !== "5432" ||
@@ -28,9 +30,14 @@ export function localOwnerMode(environment: Environment): boolean {
     !["development", "test"].includes(environment["NODE_ENV"] ?? "") ||
     !(database === "allied_autotech_dev" || isolated) ||
     (environment["NODE_ENV"] === "test" && !isolated)
-  ) throw new Error("Local owner mode requires the approved loopback target and migrator.");
+  )
+    throw new Error(
+      "Local owner mode requires the approved loopback target and migrator.",
+    );
   if (["PGOPTIONS", "PGSERVICE", "PGSERVICEFILE"].some((name) => environment[name]))
-    throw new Error("Remove PostgreSQL session/service overrides for local owner tooling.");
+    throw new Error(
+      "Remove PostgreSQL session/service overrides for local owner tooling.",
+    );
   return true;
 }
 
@@ -39,9 +46,11 @@ export function localBackupCredentials(environment: Environment) {
   const user = environment["DB_BACKUP_USER"] ?? "";
   const password = environment["DB_BACKUP_PASSWORD"] ?? "";
   if (
-    !/^[a-z_][a-z0-9_]{0,62}$/.test(user) || !password ||
+    !/^[a-z_][a-z0-9_]{0,62}$/.test(user) ||
+    !password ||
     ["postgres", "aat_dev_owner", "aat_dev_migrator", "aat_dev_app"].includes(user)
-  ) throw new Error("Separate restricted local backup credentials are required.");
+  )
+    throw new Error("Separate restricted local backup credentials are required.");
   return { user, password };
 }
 
@@ -53,14 +62,16 @@ export async function verifyLocalIdentity(
 ): Promise<void> {
   if (!localOwnerMode(environment)) return;
   // Validate the actual connection settings too, not just process environment.
-  if (target.DB_HOST !== environment["DB_HOST"] ||
-      String(target.DB_PORT) !== environment["DB_PORT"] ||
-      target.DB_NAME !== environment["DB_NAME"] ||
-      target.DB_USER !== environment["DB_USER"])
+  if (
+    target.DB_HOST !== environment["DB_HOST"] ||
+    String(target.DB_PORT) !== environment["DB_PORT"] ||
+    target.DB_NAME !== environment["DB_NAME"] ||
+    target.DB_USER !== environment["DB_USER"]
+  )
     throw new Error("Local connection settings differ from the verified environment.");
   const result = await client.query(`
     SELECT current_database() AS database, session_user AS login,
-      current_user AS effective, inet_server_addr()::text AS address,
+      current_user AS effective, host(inet_server_addr()) AS address,
       inet_server_port() AS port,
       pg_get_userbyid(d.datdba) AS owner,
       r.rolcanlogin AS login_enabled,
@@ -83,17 +94,31 @@ export async function verifyLocalIdentity(
   const row = result.rows[0];
   const expectedLogin = backupUser ?? "aat_dev_migrator";
   const expectedEffective = backupUser ?? "aat_dev_owner";
-  if (!row || row["database"] !== target.DB_NAME || row["address"] !== "127.0.0.1" ||
-      row["port"] !== 5432 || row["owner"] !== "aat_dev_owner" ||
-      row["login"] !== expectedLogin || row["effective"] !== expectedEffective ||
-      row["login_enabled"] !== true || row["privileged"] !== false ||
-      row["restricted_owner"] !== true ||
-      (backupUser ? row["memberships"] !== 0 :
-        (row["owner_default"] !== true || row["owner_switch"] !== true || row["memberships"] !== 1)))
-    throw new Error("Local database identity/ownership guard failed; no repair was attempted.");
+  if (
+    !row ||
+    row["database"] !== target.DB_NAME ||
+    row["address"] !== "127.0.0.1" ||
+    row["port"] !== 5432 ||
+    row["owner"] !== "aat_dev_owner" ||
+    row["login"] !== expectedLogin ||
+    row["effective"] !== expectedEffective ||
+    row["login_enabled"] !== true ||
+    row["privileged"] !== false ||
+    row["restricted_owner"] !== true ||
+    (backupUser
+      ? row["memberships"] !== 0
+      : row["owner_default"] !== true ||
+        row["owner_switch"] !== true ||
+        row["memberships"] !== 1)
+  )
+    throw new Error(
+      "Local database identity/ownership guard failed; no repair was attempted.",
+    );
 }
 
-export async function verifyLocalBackupCompleteness(client: MetadataClient): Promise<void> {
+export async function verifyLocalBackupCompleteness(
+  client: MetadataClient,
+): Promise<void> {
   const result = await client.query(`
     SELECT NOT EXISTS (
       SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -113,12 +138,16 @@ export async function verifyLocalBackupCompleteness(client: MetadataClient): Pro
     AND NOT EXISTS (SELECT 1 FROM pg_class WHERE relowner=(SELECT oid FROM pg_roles WHERE rolname=current_user)) AS complete
   `);
   if (result.rows[0]?.["complete"] !== true)
-    throw new Error("Backup completeness needs review: RLS, foreign tables, large objects or missing SELECT.");
+    throw new Error(
+      "Backup completeness needs review: RLS, foreign tables, large objects or missing SELECT.",
+    );
 }
 
 /** Catalog ownership is independent evidence of the identity used by Prisma DDL.
  * It supplements session probes; it does not claim to observe every CLI session. */
-export async function verifyLocalMigratedOwnership(client: MetadataClient): Promise<void> {
+export async function verifyLocalMigratedOwnership(
+  client: MetadataClient,
+): Promise<void> {
   const result = await client.query(`
     SELECT to_regclass('public._prisma_migrations') IS NOT NULL
     AND NOT EXISTS (
@@ -158,5 +187,7 @@ export async function verifyLocalEmptySchema(client: MetadataClient): Promise<vo
       AND nspname !~ '^pg_') AS empty
   `);
   if (result.rows[0]?.["empty"] !== true)
-    throw new Error("Local initial replay requires a genuinely empty schema; inspect existing objects.");
+    throw new Error(
+      "Local initial replay requires a genuinely empty schema; inspect existing objects.",
+    );
 }
