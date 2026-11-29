@@ -1,0 +1,48 @@
+{
+  "backendVerified": false,
+  "evidenceType": "Synthetic intercepted Expo Web responses only",
+  "results": [
+    {
+      "mode": "image",
+      "width": 390,
+      "passed": true,
+      "mediaRequests": 1,
+      "credentialsOmitted": true
+    },
+    {
+      "mode": "image",
+      "width": 768,
+      "passed": true,
+      "mediaRequests": 1,
+      "credentialsOmitted": true
+    },
+    {
+      "mode": "missing",
+      "width": 320,
+      "passed": true,
+      "mediaRequests": 0,
+      "credentialsOmitted": true
+    },
+    {
+      "mode": "invalid",
+      "width": 390,
+      "passed": true,
+      "mediaRequests": 0,
+      "credentialsOmitted": true
+    },
+    {
+      "mode": "unavailable",
+      "width": 390,
+      "passed": true,
+      "mediaRequests": 1,
+      "credentialsOmitted": true
+    },
+    {
+      "mode": "decode-error",
+      "width": 390,
+      "passed": true,
+      "mediaRequests": 1,
+      "credentialsOmitted": true
+    }
+  ]
+}
