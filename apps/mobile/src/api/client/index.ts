@@ -3,6 +3,11 @@ import type { paths } from "../contracts/generated";
 import { successEnvelope } from "../contracts/envelope";
 import { ApiError, responseError } from "../errors";
 import { validateApiBaseUrl } from "./environment";
+import {
+  fetchPublicMedia,
+  loadPublicMedia,
+  type PublicMediaFetcher,
+} from "./public-media";
 
 export type PublicReadPath =
   | Extract<keyof paths, "/public/capabilities" | "/public/services">
@@ -23,9 +28,13 @@ export function createApiClient(
   baseUrl: string,
   fetcher: typeof fetch = fetch,
   timeoutMs = 15000,
+  mediaFetcher: PublicMediaFetcher = fetchPublicMedia,
 ) {
   const base = validateApiBaseUrl(baseUrl);
   return {
+    async loadServiceImage(value: string, signal: AbortSignal): Promise<string> {
+      return loadPublicMedia(base, value, mediaFetcher, signal);
+    },
     async get<T extends z.ZodType>(
       path: PublicReadPath,
       schema: T,

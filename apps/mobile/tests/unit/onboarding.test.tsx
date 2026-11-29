@@ -7,6 +7,7 @@ import * as SecureStore from "expo-secure-store";
 import { LaunchIntroduction } from "../../src/features/onboarding/LaunchIntroduction";
 import { Text } from "../../src/components/ui";
 import { Alert } from "react-native";
+import * as ReactNative from "react-native";
 import PendingOnboardingStep from "../../app/onboarding/[step]";
 import {
   DevelopmentOnboardingPreview,
@@ -25,6 +26,11 @@ jest.mock("expo-router", () => ({
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("expo-font", () => ({ useFonts: () => [true, null] }));
 jest.mock("../../src/design/typography", () => ({ useBrandFonts: () => true }));
+// RN exposes these components through lazy getters. Resolve their cold Jest/Babel
+// transforms during module setup, rather than inside the first timed render.
+for (const component of ["Image", "Pressable", "ScrollView"] as const) {
+  void ReactNative[component];
+}
 beforeEach(async () => {
   await secureStorage.remove("onboarding.v1");
 });

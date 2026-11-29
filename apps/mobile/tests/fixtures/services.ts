@@ -2,6 +2,8 @@
 export const serviceId = "00000000-0000-4000-8000-000000000001";
 export const otherServiceId = "00000000-0000-4000-8000-000000000002";
 export const serviceFixture = {
+  image: null,
+  category: null,
   id: serviceId,
   name: "Synthetic contract fixture",
   description: "Synthetic full description returned by the API.",

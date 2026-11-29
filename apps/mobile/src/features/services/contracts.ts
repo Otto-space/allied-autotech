@@ -4,6 +4,23 @@ import { asKoboString, formatNaira } from "../../money";
 // Runtime projection of publicServiceSchema in the existing backend OpenAPI.
 // Unknown fields are stripped; no private/staff fields are consumed here.
 export const serviceSchema = z.object({
+  image: z
+    .object({
+      id: z.uuid(),
+      url: z.string(),
+      altText: z.string().nullable(),
+      sortOrder: z.number().int(),
+      isPrimary: z.boolean(),
+      width: z.number().int().positive(),
+      height: z.number().int().positive(),
+    })
+    .nullable()
+    .default(null)
+    .catch(null),
+  category: z
+    .object({ id: z.uuid(), name: z.string(), slug: z.string() })
+    .nullable()
+    .default(null),
   id: z.uuid(),
   name: z.string().trim().min(1),
   description: z.string().nullable(),
