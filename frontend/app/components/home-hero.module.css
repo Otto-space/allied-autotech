@@ -362,6 +362,10 @@
     inset: 0;
     height: auto;
   }
+  .photo {
+    /* Keep the people, vehicles and parts toward the visual centre on phones. */
+    object-position: 75% center;
+  }
   .controls {
     left: 16px;
     right: auto;
