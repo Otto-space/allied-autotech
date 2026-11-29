@@ -110,9 +110,9 @@ body:has(.mobile-menu--open) .support-controls {
     display: none;
   }
 
-  /* Booking detail inputs need the full mobile width. Keep support reachable
-     after the workspace instead of covering dates and actions during scroll. */
-  body:has(.workforce-booking-detail) .support-controls {
+  /* Booking and job detail inputs need the full mobile width. Keep support
+     after the workspace instead of covering forms and actions during scroll. */
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail)) .support-controls {
     position: static;
     inset: auto;
     width: auto;
@@ -126,7 +126,7 @@ body:has(.mobile-menu--open) .support-controls {
     border-radius: 12px;
     box-shadow: 0 4px 20px #0714221f;
   }
-  body:has(.workforce-booking-detail)
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail))
     .support-controls
     :is(.support-trigger, .whatsapp-control) {
     width: auto;
@@ -137,7 +137,7 @@ body:has(.mobile-menu--open) .support-controls {
     padding-inline: 14px;
     border-radius: 4px;
   }
-  body:has(.workforce-booking-detail) .support-control-label {
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail)) .support-control-label {
     display: inline;
   }
 }
