@@ -100,3 +100,58 @@
     font-size: 25px;
   }
 }
+
+/* Keep link verification prominent and manual-token fallback readable. */
+.verify-form h1 {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.verify-form .login-intro {
+  max-width: 48ch;
+  margin-bottom: 18px;
+  line-height: 1.6;
+}
+.verify-form .login-field {
+  margin-bottom: 10px;
+}
+.verify-hint {
+  max-width: 55ch;
+  line-height: 1.55;
+}
+.verify-links {
+  gap: 4px;
+  margin: 8px 0 12px;
+}
+.verify-switch {
+  font-size: 13px;
+  text-underline-offset: 4px;
+}
+.verify-result {
+  padding-block: 12px 22px;
+  text-align: left;
+}
+.verify-result > svg {
+  margin: 0 0 18px;
+  color: var(--brand-red);
+}
+.verify-result h1 {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+.verify-result p {
+  max-width: 55ch;
+  line-height: 1.65;
+}
+.verify-form .login-submit {
+  margin-top: 16px;
+}
+.verify-secondary {
+  min-height: 44px;
+  border-color: var(--border-control);
+}
+@media (max-width: 430px) {
+  .verify-form .login-intro {
+    margin-bottom: 16px;
+  }
+}

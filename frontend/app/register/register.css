@@ -104,3 +104,61 @@
     gap: 0 10px;
   }
 }
+
+/* Registration uses the same quiet, compact form hierarchy as sign-in. */
+.register-page .login-form-area {
+  padding-block: clamp(18px, 3vh, 30px);
+}
+.register-form h1 {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+}
+.register-form .login-intro {
+  margin-bottom: 18px;
+  line-height: 1.55;
+}
+.register-fields {
+  gap: 0 16px;
+}
+.register-form .login-field {
+  margin-bottom: 14px;
+}
+.register-form .login-field label {
+  margin-bottom: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.register-form .login-submit {
+  margin-top: 16px;
+}
+.register-hint {
+  max-width: 64ch;
+  line-height: 1.5;
+}
+.register-accepted {
+  padding-block: 20px 26px;
+  text-align: left;
+}
+.register-accepted > svg {
+  margin: 0 0 18px;
+  color: var(--brand-red);
+}
+.register-accepted h2 {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.register-accepted p {
+  line-height: 1.6;
+}
+.register-form .register-error {
+  line-height: 1.5;
+}
+@media (max-width: 430px) {
+  .register-fields {
+    gap: 0;
+  }
+  .register-form h1 {
+    line-height: 1.2;
+  }
+}

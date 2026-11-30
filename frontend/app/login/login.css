@@ -391,9 +391,8 @@ html:has(.login-page) {
     inset: 0 auto 0 0;
     width: 44%;
     z-index: -1;
-    background:
-      linear-gradient(90deg, rgb(6 10 13 / 8%), transparent 80%),
-      url("/images/allied-autotech/workshop-editorial.webp") 50% center / cover no-repeat;
+    background: url("/images/allied-autotech/family-editorial.webp") center / cover
+      no-repeat;
   }
   .login-page:has(.login-photo) .login-layout {
     max-width: 620px;
@@ -481,8 +480,8 @@ html:has(.login-page) {
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
-    padding: 18px clamp(24px, 4vw, 64px) 12px
-      calc(min(32vw, 460px) + clamp(24px, 4vw, 64px));
+    padding: 16px clamp(24px, 4.8vw, 72px) 12px
+      calc(min(42vw, 600px) + clamp(24px, 4.8vw, 72px));
     background: #fff;
   }
 
@@ -490,12 +489,12 @@ html:has(.login-page) {
     position: fixed;
     inset: 0 auto 0 0;
     z-index: 0;
-    width: min(32vw, 460px);
+    width: min(42vw, 600px);
     min-width: 300px;
     height: 100dvh;
-    background:
-      linear-gradient(180deg, rgb(6 10 13 / 8%), rgb(6 10 13 / 22%)),
-      url("/images/allied-autotech/family-editorial.webp") 52% center / cover no-repeat;
+    background: url("/images/allied-autotech/family-editorial.webp") 52% center / cover
+      no-repeat;
+    border-right: 1px solid rgb(0 0 0 / 8%);
   }
 
   .login-page:has(.login-photo) .login-masthead,
@@ -507,7 +506,7 @@ html:has(.login-page) {
 
   .login-page:has(.login-photo) .login-masthead {
     align-self: center;
-    margin: 0;
+    margin: 0 0 4px;
     text-align: left;
   }
 
@@ -536,14 +535,14 @@ html:has(.login-page) {
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
-    padding: 8px 10px 20px 0;
+    padding: 4px 10px 14px 0;
   }
 
   .login-page:has(.login-photo) .login-form-area {
     width: 100%;
     max-width: 520px;
     margin-inline: auto;
-    padding: 12px 0 20px;
+    padding: 8px 0 12px;
   }
 
   .login-page:has(.login-photo) .login-masthead,
