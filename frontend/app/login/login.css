@@ -374,3 +374,96 @@ html:has(.login-page) {
     animation: none;
   }
 }
+
+/* Editorial authentication layout: one photographic moment, quiet form chrome. */
+@media (min-width: 900px) {
+  .login-page:has(.login-photo) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 72px 5vw 28px calc(44% + 4vw);
+    background: #fff;
+    isolation: isolate;
+  }
+  .login-photo {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 44%;
+    z-index: -1;
+    background:
+      linear-gradient(90deg, rgb(6 10 13 / 8%), transparent 80%),
+      url("/images/allied-autotech/workshop-editorial.webp") 50% center / cover no-repeat;
+  }
+  .login-page:has(.login-photo) .login-layout {
+    max-width: 620px;
+  }
+  .login-page:has(.login-photo) .login-masthead {
+    margin-bottom: clamp(40px, 7vh, 80px);
+  }
+  .login-page:has(.login-photo) .login-footer {
+    margin-top: clamp(48px, 8vh, 96px);
+  }
+}
+.login-page:has(.login-photo) .login-form-area,
+.register-page .login-form-area {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.login-page:has(.login-photo) .login-form-area {
+  padding: 20px 0 12px;
+}
+.login-page:has(.login-photo) .login-form h1 {
+  font-size: clamp(34px, 3.6vw, 52px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+.login-page:has(.login-photo) .login-intro {
+  margin-bottom: 32px;
+}
+.login-page :is(.login-field input, .mfa-form .field input) {
+  border-color: #bec6cb;
+  background: #fff;
+}
+.login-page .login-submit {
+  min-height: 52px;
+  border-color: var(--brand-red);
+  border-radius: 8px;
+  font-size: 15px;
+}
+.register-page .login-editorial {
+  background:
+    linear-gradient(180deg, rgb(7 12 16 / 50%), rgb(7 12 16 / 83%)),
+    url("/images/allied-autotech/showroom-neutral-editorial.webp") center / cover
+      no-repeat;
+  box-shadow: none;
+}
+.login-footer {
+  justify-content: space-between;
+  gap: 4px 24px;
+  max-width: 1120px;
+}
+.login-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+}
+@media (max-width: 899px) {
+  .login-photo {
+    display: none;
+  }
+  .login-page:has(.login-photo) {
+    background: #fff;
+  }
+  .login-page:has(.login-photo) .login-form-area,
+  .register-page .login-form-area {
+    padding-inline: 0;
+  }
+  .login-footer {
+    justify-content: center;
+    text-align: center;
+  }
+}
