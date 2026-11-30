@@ -134,10 +134,10 @@ export function MfaChallenge({
           : options?.method === "recovery-code"
             ? "Enter one of your saved recovery codes."
             : options?.method === "webauthn"
-              ? "Your security key is ready. Continue to your browser?s prompt to verify."
+              ? "Your device is ready. Continue to your browser's secure verification prompt."
               : replacement
                 ? "Verify with a saved recovery code or another linked method. Then scan a new QR code to replace your old authenticator registration."
-                : "Choose a method already linked to your account."}
+                : "Choose a verification method linked to your account. A passkey or security key can save you from typing a code."}
       </p>
       {!options && (
         <div className="mfa-methods" role="group" aria-label="MFA method">
@@ -147,13 +147,13 @@ export function MfaChallenge({
               [
                 "webauthn",
                 "Prepare security key",
-                "Use your device or a physical key",
+                "Use your device's screen lock or a physical key",
                 KeyRound,
               ],
               [
                 "recovery-code",
                 "Recovery code",
-                "Use one of your saved codes once",
+                "Use a saved one-time code if your device is unavailable",
                 FileKey,
               ],
             ] as const

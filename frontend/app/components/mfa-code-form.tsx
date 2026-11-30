@@ -104,7 +104,7 @@ export function MfaCodeForm({
         <p className="mfa-hint" id="mfa-code-hint">
           {recovery
             ? "Each recovery code can be used once."
-            : "Codes change regularly. Use the current one."}
+            : "Paste the six-digit code from your authenticator app, or use your device's autofill suggestion."}
         </p>
         {form.formState.errors.code && (
           <p id="mfa-code-error" role="alert" className="field-error">
