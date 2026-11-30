@@ -1208,7 +1208,7 @@
     width: 36px;
   }
 }
-@media (max-width: 1199px) {
+@media (width < 1200px) {
   .dashboard {
     display: block;
   }
