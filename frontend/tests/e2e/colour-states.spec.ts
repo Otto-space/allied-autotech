@@ -256,7 +256,7 @@ for (const role of ["CUSTOMER", "ADMIN", "SUPER_ADMIN"]) {
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     await expect(page.locator(".sidebar")).toBeVisible();
     expect(await css(page, ".sidebar", "background-image")).toBe("none");
-    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(16, 20, 25)");
+    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(21, 25, 31)");
     const active = page.locator('.side-nav a[aria-current="page"]').first();
     await active.hover();
     await expect(active).toHaveCSS("background-color", "rgb(101, 12, 18)");
