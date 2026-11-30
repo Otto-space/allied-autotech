@@ -132,6 +132,20 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
       await expect(nav).toBeHidden();
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();
       await expect(nav).toBeVisible();
+      const drawer = page.locator("dialog.dashboard-drawer");
+      await expect(drawer).toHaveCSS("margin-left", "0px");
+      await expect(drawer).toHaveCSS("top", "0px");
+      await expect(drawer).toHaveCSS("left", "0px");
+      await expect(drawer).toHaveCSS("height", `${960}px`);
+      await expect
+        .poll(async () =>
+          drawer.evaluate((element) => element.getBoundingClientRect().left),
+        )
+        .toBe(0);
+      const bounds = await drawer.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.width).toBeLessThanOrEqual(336);
+      expect(bounds!.width).toBeLessThanOrEqual(width - 16);
     }
     const shop = nav.locator("summary").filter({ hasText: /^Shop$/ });
     await shop.focus();
@@ -174,7 +188,14 @@ test("expanded sidebar leaves room for desktop records and mobile support stays 
   await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto("/dashboard");
   const dashboard = page.locator(".dashboard");
-  await expect(dashboard).toHaveCSS("grid-template-columns", /208px/);
+  await expect(dashboard).toHaveCSS("grid-template-columns", /256px/);
+  const sidebar = page.locator(".sidebar");
+  const overview = sidebar.getByRole("link", { name: "Overview", exact: true });
+  await expect(overview).toBeVisible();
+  const label = overview.locator("span").first();
+  expect(
+    await label.evaluate((element) => element.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(25);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
@@ -314,7 +335,7 @@ for (const evictHiddenFocus of [false, true])
       await expect(
         page.getByRole("dialog", { name: "Dashboard navigation" }),
       ).toBeHidden();
-      await expect(page.locator(".sidebar")).toHaveCSS("width", "208px");
+      await expect(page.locator(".sidebar")).toHaveCSS("width", "256px");
     }
   });
 
