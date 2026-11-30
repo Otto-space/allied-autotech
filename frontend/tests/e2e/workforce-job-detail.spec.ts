@@ -22,6 +22,39 @@ async function reviewUpdate(page: Page) {
 async function confirm(page: Page) {
   await page.getByRole("button", { name: "Confirm change", exact: true }).click();
 }
+for (const width of [320, 390, 768])
+  test(`mobile job detail support does not cover work controls at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 780 });
+    const state = await ready(page);
+    const dock = page.getByRole("navigation", { name: "Customer support" });
+    await expect(dock).toHaveCSS("position", "static");
+    await expect(dock.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
+    const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (const y of [0, pageHeight / 3, (2 * pageHeight) / 3, pageHeight]) {
+      await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), y);
+      expect(
+        await page.evaluate(() => {
+          const support = document
+            .querySelector(".support-controls")!
+            .getBoundingClientRect();
+          return [
+            ...document.querySelectorAll("main input, main textarea, main button"),
+          ].some((control) => {
+            const rect = control.getBoundingClientRect();
+            return (
+              rect.left < support.right &&
+              rect.right > support.left &&
+              rect.top < support.bottom &&
+              rect.bottom > support.top
+            );
+          });
+        }),
+      ).toBe(false);
+    }
+    expect(state.writes).toEqual([]);
+  });
 for (const width of [360, 390, 430, 768, 1024, 1280, 1440])
   test(`workforce job detail layout and accessibility ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1050 });
