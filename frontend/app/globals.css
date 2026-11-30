@@ -3272,7 +3272,7 @@ html:has(.public-site) {
 .dashboard-nav-compact[data-active="true"] {
   box-shadow: inset 3px 0 var(--brand-red);
 }
-@media (min-width: 901px) {
+@media (min-width: 1200px) {
   .dashboard[data-sidebar-collapsed="true"] {
     grid-template-columns: 80px minmax(0, 1fr);
   }
@@ -3419,7 +3419,7 @@ html:has(.public-site) {
     display: none;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1199px) {
   .dashboard-collapse-toggle {
     display: none;
   }
@@ -3534,7 +3534,7 @@ html:has(.public-site) {
 .dashboard .side-nav .notification-badge-dot {
   background: #ff6b6b;
 }
-@media (min-width: 901px) {
+@media (min-width: 1200px) {
   .dashboard[data-sidebar-collapsed="true"] .side-nav > a > .notification-badge,
   .dashboard-nav-compact > .notification-badge {
     display: inline-flex;

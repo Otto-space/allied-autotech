@@ -78,7 +78,14 @@ export function DashboardShell({
   const [busy, setBusy] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("allied-dashboard-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
   const menuButton = useRef<HTMLButtonElement>(null);
   const collapseButton = useRef<HTMLButtonElement>(null);
   const mobileDialog = useRef<HTMLDialogElement>(null);
@@ -213,11 +220,11 @@ export function DashboardShell({
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      if (window.matchMedia("(max-width: 900px)").matches) opener?.focus();
+      if (window.matchMedia("(max-width: 1199px)").matches) opener?.focus();
     };
   }, [menuOpen, session]);
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 900px)");
+    const mobile = window.matchMedia("(max-width: 1199px)");
     let previousMobile = mobile.matches;
     let breakpointFocus: Element | null = null;
     function rememberBreakpointFocus(event: FocusEvent) {
@@ -422,7 +429,15 @@ export function DashboardShell({
             aria-expanded={!sidebarCollapsed}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setSidebarCollapsed((value) => !value)}
+            onClick={() => {
+              const next = !sidebarCollapsed;
+              setSidebarCollapsed(next);
+              try {
+                localStorage.setItem("allied-dashboard-sidebar-collapsed", String(next));
+              } catch {
+                // The collapse control works even when storage is unavailable.
+              }
+            }}
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen size={20} />
