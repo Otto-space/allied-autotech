@@ -63,6 +63,7 @@ export function AccessShell({
         <p>Built on trust, driven by quality.</p>
       </div>
       <div className="login-layout">
+        {mode === "login" && <aside className="login-photo" aria-hidden="true" />}
         {mode === "register" && showRegistrationPanel && (
           <aside className="login-editorial" aria-label="Your customer account">
             <div className="login-story">
@@ -101,9 +102,11 @@ export function AccessShell({
         </section>
       </div>
       <footer className="login-footer">
-        <span>Allied AutoTech</span>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/help">Help Centre</Link>
+        <span>© {new Date().getFullYear()} Allied AutoTech. All rights reserved.</span>
+        <nav aria-label="Account footer links">
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/help">Help Centre</Link>
+        </nav>
       </footer>
     </main>
   );
