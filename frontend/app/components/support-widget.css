@@ -110,6 +110,24 @@ body:has(.mobile-menu--open) .support-controls {
     display: none;
   }
 
+  /* Keep dashboard support available at the end of the page, without a
+     floating dock obscuring booking summaries, links or form fields. */
+  body:has(.dashboard) .support-controls {
+    position: static;
+    inset: auto;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 24px 16px max(24px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px #07142214;
+  }
+
   /* Booking and job detail inputs need the full mobile width. Keep support
      after the workspace instead of covering forms and actions during scroll. */
   body:has(:is(.workforce-booking-detail, .workforce-job-detail)) .support-controls {

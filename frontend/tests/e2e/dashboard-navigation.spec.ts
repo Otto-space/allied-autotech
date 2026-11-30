@@ -181,7 +181,7 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
   });
 }
 
-test("expanded sidebar leaves room for desktop records and mobile support stays compact", async ({
+test("expanded sidebar leaves room for desktop records and mobile support stays out of the way", async ({
   page,
 }) => {
   await session(page, "CUSTOMER");
@@ -204,10 +204,11 @@ test("expanded sidebar leaves room for desktop records and mobile support stays 
   const support = page.getByRole("navigation", { name: "Customer support" });
   await expect(support).toBeVisible();
   await expect(support.locator(".support-control-label").first()).toBeHidden();
+  await expect(support).toHaveCSS("position", "static");
   const box = await support.boundingBox();
   expect(box).not.toBeNull();
-  expect(box!.width).toBeLessThanOrEqual(120);
-  expect(box!.x).toBeGreaterThan(200);
+  expect(box!.width).toBeLessThanOrEqual(160);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
@@ -279,7 +280,7 @@ for (const evictHiddenFocus of [false, true])
   }) => {
     if (evictHiddenFocus)
       await page.addInitScript(() => {
-        const mobile = matchMedia("(max-width: 1199px)");
+        const mobile = matchMedia("(width < 1200px)");
         // Exercise engines that clear hidden focus before React's resize handler.
         mobile.addEventListener("change", () => {
           if (

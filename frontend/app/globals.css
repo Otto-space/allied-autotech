@@ -3419,7 +3419,7 @@ html:has(.public-site) {
     display: none;
   }
 }
-@media (max-width: 1199px) {
+@media (width < 1200px) {
   .dashboard-collapse-toggle {
     display: none;
   }
