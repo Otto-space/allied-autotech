@@ -36,24 +36,34 @@ import { formatBusinessDate } from "@/lib/format/date";
 import "./workforce-overview.css";
 
 const queues = [
-  { key: "jobs", title: "Workshop jobs", detail: "All jobs in your scope", icon: Wrench },
+  {
+    key: "jobs",
+    title: "Workshop jobs",
+    detail: "Service jobs you can manage",
+    icon: Wrench,
+  },
   {
     key: "bookings",
     title: "Bookings",
-    detail: "All bookings in your scope",
+    detail: "Review workshop bookings",
     icon: CalendarDays,
   },
   {
     key: "enquiries",
     title: "Enquiries",
-    detail: "Unresolved enquiries",
+    detail: "Reply to customer questions",
     icon: MessageSquare,
   },
-  { key: "complaints", title: "Complaints", detail: "Unresolved complaints", icon: Info },
+  {
+    key: "complaints",
+    title: "Complaints",
+    detail: "Follow up on complaints",
+    icon: Info,
+  },
   {
     key: "orders",
     title: "Order progress",
-    detail: "All orders in your scope",
+    detail: "Check order updates",
     icon: ClipboardList,
   },
 ] as const;
@@ -110,8 +120,8 @@ export function WorkforceOverview({
       </nav>
       <header className="wfo-heading">
         <div>
-          <h1>Operational overview</h1>
-          <p>Current work across your active responsibilities.</p>
+          <h1>Work overview</h1>
+          <p>See the work you can manage.</p>
         </div>
         <div className="wfo-refresh">
           <button className="button secondary" onClick={refresh} disabled={working}>
@@ -170,7 +180,7 @@ export function WorkforceOverview({
         >
           <header>
             <h2 id="wfo-work-title">Your work</h2>
-            <p>Counts reflect the records your current responsibilities allow.</p>
+            <p>Open a section to see its records and next steps.</p>
           </header>
           {working ? (
             <div className="wfo-loading" role="status">
@@ -344,7 +354,7 @@ export function WorkforceOverview({
           aria-labelledby="wfo-responsibilities-title"
         >
           <header>
-            <h2 id="wfo-responsibilities-title">Active responsibilities</h2>
+            <h2 id="wfo-responsibilities-title">Your responsibilities</h2>
             <p>Branch, coverage and review dates for your current assignments.</p>
           </header>
           {active.assignments.length ? (

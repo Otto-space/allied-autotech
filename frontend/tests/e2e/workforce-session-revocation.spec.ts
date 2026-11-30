@@ -157,7 +157,7 @@ test("adding responsibilities reveals tools without changing tier or opening a m
   const state = await workforceAccessFixture(page, true, undefined, true);
   await page.goto("/admin");
   await expect(
-    page.getByRole("heading", { name: "Operational overview", exact: true }),
+    page.getByRole("heading", { name: "Work overview", exact: true }),
   ).toBeVisible();
   state.access.assignments.push({
     ...state.access.assignments[0],

@@ -1,9 +1,11 @@
 .dashboard .dashboard-content .workforce-overview {
-  --wfo-line: #ccd6df;
-  --wfo-muted: #465866;
+  --wfo-line: #dce0e4;
+  --wfo-muted: #47515b;
+  --wfo-accent: #b92330;
+  --wfo-charcoal: #171b20;
   color: var(--ink);
   font-family: var(--font-quicksand), sans-serif;
-  padding-bottom: 32px;
+  padding-bottom: 40px;
 }
 .workforce-overview * {
   min-width: 0;
@@ -14,7 +16,7 @@
   box-shadow: var(--focus-shadow);
 }
 .workforce-overview .wfo-breadcrumb {
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   color: var(--wfo-muted);
   font-size: 14px;
 }
@@ -28,16 +30,20 @@
   align-items: start;
   justify-content: space-between;
   gap: 24px;
-  margin-bottom: 22px;
+  margin-bottom: 28px;
 }
 .dashboard .dashboard-content .workforce-overview h1 {
-  font-size: 28px;
-  line-height: 1.3;
-  margin: 0 0 6px;
+  font-size: clamp(27px, 2.4vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  margin: 0 0 10px;
 }
 .dashboard .dashboard-content .workforce-overview h2 {
-  font-size: 19px;
-  line-height: 1.4;
+  font-size: 21px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
   margin: 0;
 }
 .dashboard .dashboard-content .workforce-overview h3 {
@@ -46,8 +52,8 @@
   margin: 0 0 6px;
 }
 .dashboard .dashboard-content .workforce-overview p {
-  font-size: 14px;
-  line-height: 1.65;
+  font-size: 15px;
+  line-height: 1.6;
   margin: 6px 0 0;
   color: var(--wfo-muted);
   overflow-wrap: anywhere;
@@ -60,10 +66,14 @@
 }
 .workforce-overview .button {
   min-height: 44px;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
   gap: 8px;
-  border: 1px solid #aebecb;
+  border: 1px solid #aeb7c1;
+}
+.workforce-overview .button:hover:not(:disabled) {
+  border-color: var(--wfo-accent);
 }
 .dashboard .dashboard-content .workforce-overview .wfo-refresh p {
   font-size: 12px;
@@ -71,13 +81,13 @@
 }
 .workforce-overview .wfo-main {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 1.8fr) minmax(280px, 0.95fr);
+  gap: 20px;
   align-items: start;
 }
 .workforce-overview .wfo-independent {
   border-top: 1px solid var(--wfo-line);
-  padding: 20px;
+  padding: 24px;
 }
 .workforce-overview .wfo-independent ul {
   display: grid;
@@ -86,12 +96,22 @@
 }
 .workforce-overview .wfo-panel {
   border: 1px solid var(--wfo-line);
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fff;
-  box-shadow: 0 3px 12px #01121a03;
+  box-shadow: 0 8px 30px rgb(10 20 30 / 3%);
 }
 .workforce-overview .wfo-panel > header {
-  padding: 20px 20px 14px;
+  padding: 24px 24px 14px;
+}
+.workforce-overview .wfo-panel > header::before,
+.workforce-overview .wfo-access::before {
+  content: "";
+  display: block;
+  width: 38px;
+  height: 3px;
+  background: var(--wfo-accent);
+  border-radius: 3px;
+  margin-bottom: 12px;
 }
 .dashboard .dashboard-content .workforce-overview .wfo-panel > header p {
   font-size: 13px;
@@ -103,7 +123,7 @@
   margin: 0;
 }
 .workforce-overview .wfo-queues {
-  padding: 0 20px 8px;
+  padding: 0 24px 12px;
 }
 .workforce-overview .wfo-queues li {
   border-top: 1px solid var(--wfo-line);
@@ -111,19 +131,23 @@
 .workforce-overview .wfo-queues a {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 17px 4px;
-  min-height: 80px;
+  gap: 15px;
+  padding: 18px 8px;
+  min-height: 84px;
   color: inherit;
   text-decoration: none;
-  border-radius: 3px;
+  border-radius: 7px;
   transition: background-color 160ms ease;
 }
 .workforce-overview .wfo-queues a:hover {
-  background: #f3f6f8;
+  background: #fbf5f5;
 }
 .workforce-overview .wfo-queues svg {
   flex-shrink: 0;
+  color: var(--wfo-accent);
+}
+.workforce-overview .wfo-queues a > svg:last-child {
+  color: #343d46;
 }
 .workforce-overview .wfo-queue-copy {
   display: grid;
@@ -132,17 +156,17 @@
   overflow-wrap: anywhere;
 }
 .workforce-overview .wfo-queue-copy strong {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 750;
 }
 .workforce-overview .wfo-queue-copy > span {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--wfo-muted);
   line-height: 1.5;
 }
 .workforce-overview .wfo-count {
-  font-size: 19px;
-  font-weight: 650;
+  font-size: 20px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   max-width: 35%;
@@ -155,13 +179,13 @@
 }
 .workforce-overview .wfo-side {
   display: grid;
-  gap: 16px;
+  gap: 18px;
 }
 .workforce-overview .wfo-access {
-  background: var(--ink);
+  background: linear-gradient(140deg, #24292e, var(--wfo-charcoal));
   color: white;
-  border-radius: 6px;
-  padding: 20px;
+  border-radius: 10px;
+  padding: 24px;
 }
 .dashboard .dashboard-content .workforce-overview .wfo-access h2 {
   margin-bottom: 16px;
@@ -172,7 +196,7 @@
   align-items: start;
   gap: 12px;
   margin-top: 14px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -187,17 +211,21 @@
   font-size: 13px;
 }
 .workforce-overview .wfo-personal {
-  padding: 0 18px;
+  padding: 4px 22px;
 }
 .workforce-overview .wfo-personal a {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 15px 0;
-  min-height: 56px;
+  min-height: 62px;
   color: inherit;
   text-decoration: none;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 650;
+}
+.workforce-overview .wfo-personal a > svg:first-child {
+  color: var(--wfo-accent);
 }
 .workforce-overview .wfo-personal a + a {
   border-top: 1px solid var(--wfo-line);
@@ -213,8 +241,8 @@
   flex-shrink: 0;
 }
 .workforce-overview .wfo-responsibilities {
-  margin-top: 24px;
-  padding: 0 20px 16px;
+  margin-top: 28px;
+  padding: 0 24px 20px;
 }
 .workforce-overview .wfo-responsibilities > header {
   padding-left: 0;
@@ -227,15 +255,15 @@
   font-size: 13px;
 }
 .workforce-overview .wfo-responsibilities thead {
-  background: #f3f5f7;
-  color: #405260;
+  background: #f1f2f4;
+  color: #303a43;
 }
 .workforce-overview .wfo-responsibilities :is(th, td) {
   border: 0;
   background: transparent;
   text-align: left;
   vertical-align: top;
-  padding: 14px 10px;
+  padding: 16px 12px;
   overflow-wrap: anywhere;
   line-height: 1.6;
 }
@@ -271,7 +299,7 @@
   display: inline-block;
   background: #eef2f4;
   padding: 2px 7px;
-  border-radius: 3px;
+  border-radius: 6px;
   font-size: 12px;
 }
 .workforce-overview .wfo-responsibilities .wfo-coverage.is-temporary {
@@ -301,7 +329,7 @@
   height: 54px;
   margin-top: 16px;
   background: #f1f4f6;
-  border-radius: 4px;
+  border-radius: 7px;
 }
 .workforce-overview .wfo-feedback {
   padding: 16px 20px;
@@ -380,19 +408,19 @@
 }
 @media (max-width: 600px) {
   .dashboard .dashboard-content .workforce-overview h1 {
-    font-size: 24px;
+    font-size: 28px;
   }
   .workforce-overview .wfo-breadcrumb {
     margin-bottom: 10px;
   }
   .workforce-overview .wfo-main {
-    gap: 16px;
+    gap: 20px;
   }
   .workforce-overview .wfo-panel > header {
-    padding: 16px;
+    padding: 20px 16px 12px;
   }
   .workforce-overview .wfo-queues {
-    padding: 0 16px 4px;
+    padding: 0 12px 8px;
   }
   .workforce-overview .wfo-queues a {
     gap: 10px;
@@ -401,11 +429,11 @@
     font-size: 17px;
   }
   .workforce-overview .wfo-access {
-    padding: 18px;
+    padding: 22px;
   }
   .workforce-overview .wfo-responsibilities {
-    padding: 0 16px 16px;
-    margin-top: 16px;
+    padding: 0 18px 18px;
+    margin-top: 20px;
   }
   .workforce-overview .wfo-responsibilities > header {
     padding-left: 0;
