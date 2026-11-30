@@ -72,7 +72,9 @@ export function WorkforceFinance({
       <header className="wfc-heading">
         <div>
           <h1>Payment records</h1>
-          <p>Review recorded payments within your permitted branches.</p>
+          <p>
+            Find payments, check their status and review related records in your branches.
+          </p>
         </div>
         <div className="wfc-refresh">
           <button

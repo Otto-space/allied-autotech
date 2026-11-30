@@ -117,7 +117,7 @@ for (const destination of [
   });
 }
 
-for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
+for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 1655]) {
   test(`shared navigation is accessible at ${width}px`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -125,10 +125,10 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
     await page.setViewportSize({ width, height: width === 1655 ? 1133 : 960 });
     await page.goto("/admin");
     await expect(
-      page.getByRole("heading", { name: "Workshop overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-    if (width <= 900) {
+    if (width < 1200) {
       await expect(nav).toBeHidden();
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();
       await expect(nav).toBeVisible();
@@ -149,7 +149,7 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
     await page.screenshot({
       path: path.join(os.tmpdir(), `allied-dashboard-shell-${width}.png`),
     });
-    if (width <= 900) {
+    if (width < 1200) {
       await page.keyboard.press("Escape");
       await expect(nav).toBeHidden();
       await expect(
@@ -171,7 +171,7 @@ test("expanded sidebar leaves room for desktop records and mobile support stays 
   page,
 }) => {
   await session(page, "CUSTOMER");
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1280, height: 768 });
   await page.goto("/dashboard");
   const dashboard = page.locator(".dashboard");
   await expect(dashboard).toHaveCSS("grid-template-columns", /208px/);
@@ -197,7 +197,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     page,
   }) => {
     await session(page, role);
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 1280, height: 768 });
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     const nav = page.getByRole("navigation", {
       name: role === "CUSTOMER" ? "Customer dashboard" : "Administration",
@@ -258,7 +258,7 @@ for (const evictHiddenFocus of [false, true])
   }) => {
     if (evictHiddenFocus)
       await page.addInitScript(() => {
-        const mobile = matchMedia("(max-width: 900px)");
+        const mobile = matchMedia("(max-width: 1199px)");
         // Exercise engines that clear hidden focus before React's resize handler.
         mobile.addEventListener("change", () => {
           if (
@@ -287,7 +287,7 @@ for (const evictHiddenFocus of [false, true])
     await expect(
       page.getByRole("button", { name: "Open dashboard navigation", exact: true }),
     ).toBeFocused();
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 1280, height: 768 });
     await expect(
       page.getByRole("button", { name: "Expand sidebar", exact: true }),
     ).toBeFocused();
@@ -307,7 +307,7 @@ for (const evictHiddenFocus of [false, true])
     if (evictHiddenFocus) {
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(mobile).toBeFocused();
-      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.setViewportSize({ width: 1280, height: 768 });
       await expect(
         page.getByRole("button", { name: "Collapse sidebar", exact: true }),
       ).toBeFocused();
@@ -331,7 +331,7 @@ test("sidebar preserves the desktop choice across mobile without moving content 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(from).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Dashboard navigation" })).toBeHidden();
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(from).toBeFocused();
   await expect(page.locator(".sidebar")).toHaveCSS("width", "80px");
 });
@@ -350,7 +350,7 @@ test("sidebar preserves the desktop choice across mobile with an open drawer", a
     page.getByRole("button", { name: "Close dashboard navigation", exact: true }),
   ).toBeFocused();
   await page.screenshot({ path: info.outputPath("sidebar-open-drawer.png") });
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(desktop).toBeFocused();
   await expect(desktop).toHaveAttribute("aria-expanded", "true");
   await expect(
