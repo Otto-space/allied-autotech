@@ -54,6 +54,7 @@ real customer communication, migration, provider setting or production release i
 part of this review-only UI batch. Complete exact-commit checks and rendered
 verification before any merge; the live production frontend remains on its
 separately verified deployment.
+
 ### 19 November: Paystack timestamped signing-secret support (source candidate)
 
 Paystack's current webhook reference adds a timestamped `Paystack-Signature`
@@ -66,6 +67,7 @@ payment decision, reference/amount/currency checks, ledger and provider mode
 remain unchanged. Source/CI verification and a real isolated test-mode Paystack
 webhook are required before any configuration or rollout. No payment, provider
 credential, deployment, database or master ref is changed by this work.
+
 ### 19 November: reconcile stale PR #91 without changing release gates (review only)
 
 Against protected master `ecb8321`, PR #91 is conflicted and carries older
@@ -83,6 +85,7 @@ master. Live migrations 113-132, immediately fresh exact-production backup,
 populated isolated restore, matched backend images and test-mode provider flows
 remain release prerequisites. No live database, payment setting, permission or
 production release was changed by this reconciliation.
+
 ### 21 November: production release resumed; confirmed frontend failures repaired locally
 
 Current master ecb8321e remains unreleased. The latest full frontend gate,
@@ -15747,6 +15750,7 @@ real MFA hardware, account mutation and physical-device acceptance are untested.
 PR98 is integrated with master026d9fe2, preserving PR97 fixture timing repair
 and all 132 migrations. Exact resulting-master CI and recovery/release checks
 remain mandatory before publication. No capability flags were changed.
+
 ### 20 November: three-PR integration and charcoal palette review candidate
 
 An unreleased review branch combines the current signed heads of PRs #106,
@@ -15763,6 +15767,7 @@ This integration is not on master or deployed. No payment capability, booking
 availability, database migration, staff permission or Paystack credential was
 enabled. Exact-head CI, browser and real signed-in role acceptance, real provider
 test-mode webhook delivery, fresh backup and isolated restore gates remain open.
+
 ### 23 November: staging-only approved-quotation 20% booking deposit (local development)
 
 Owner-approved policy: staff first approves a real appointment slot and issues the
@@ -15953,6 +15958,7 @@ backend readiness/configuration and database prerequisites; reconcile the
 master-only booking-transfer merge without duplicating it; complete the
 invoice concurrency test, signed staging CI/deployment, and the accepted
 quotation's 20% test charge/80% workshop balance acceptance.
+
 ### 2026-11-26 staging homepage visual candidate (frontend-only)
 
 Staging visual audit identified overly dark hero image treatment, one repeated alignment photograph, and a heavy workshop-gallery palette. A frontend-only candidate provides a split light editorial hero without the dark overlay, lightens workshop cards and swaps the repeated photo for an existing distinct workshop-equipment image. It preserves existing service, parts, vehicle and enquiry destinations and does not change bookings, billing or Paystack flows. Browser e2e now checks curated local homepage image uniqueness and no hero pseudo-overlay. Focused unit tests (8/8), targeted formatting/lint and optimized Next.js production build passed. Actual browser rendering is still unverified because the local Chromium launcher lacks its browser binary. The candidate requires browser verification, a signed commit, exact-head CI and staging deployment before hosted acceptance; production is unchanged.
@@ -15962,3 +15968,7 @@ Staging visual audit identified overly dark hero image treatment, one repeated a
 In a separate QA-only Zoho Books trial organisation (not Allied AutoTech's organisation), a synthetic ₦10,750 invoice was manually reconciled using simulated ₦2,150 Paystack-test deposit and ₦8,600 workshop collection entries; its QA balance is ₦0. Neither Zoho payment entry represents real funds, and the Allied staging invoice remains Draft/unissued. VAT ledger/accounting has **not** been verified: the QA organisation requires a legitimate tax registration number and registration date; no invented registration was saved. Do not treat this test as permission to send invoices, record real collections or activate production payments.
 
 Separate source-only follow-up: clarified authorised workforce quotation copy that an initial booking request has no deposit, while a confirmed booking with a customer-accepted valid quotation can require the approved 20% online deposit and leaves 80% for workshop settlement with Finance recording it through Zoho Books. Exact-head CI, a signed commit and hosted role/viewport QA remain pending. No transaction logic, permissions or tax setup were changed.
+
+### 2026-11-30 staff overview dashboard modernization — first source batch
+
+Owner approved the refined premium charcoal/white/red direction, with straightforward labels and responsive task-first layouts. An isolated frontend-only batch updates the authorized workforce overview styling and queue descriptions plus affected accessible-link test expectations. Existing record counts, access checks, roles, URLs, work queues, refresh and failure rules, and the dark/red shared shell remain intact. No financial, booking or database changes. Local Next preview cannot yet launch in the cloud environment (`uv_interface_addresses` failure), so screenshot comparison, real-role/mobile acceptance, signed commit, exact-head CI and staging publication are not claimed. Subsequent page groups: workshop operations, Finance, Customer and Admin; follow the quality register and avoid unverified global restyling.
