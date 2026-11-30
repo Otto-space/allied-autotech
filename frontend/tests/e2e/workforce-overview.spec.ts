@@ -9,7 +9,7 @@ async function ready(page: Page) {
   const state = await workforceOverviewFixture(page);
   await page.goto("/admin");
   await expect(
-    work(page).getByRole("link", { name: /All bookings in your scope/ }),
+    work(page).getByRole("link", { name: /Review workshop bookings/ }),
   ).toBeVisible();
   return state;
 }
@@ -20,7 +20,7 @@ for (const width of [360, 390, 430, 768, 1024, 1280, 1440])
     page.on("pageerror", (error) => errors.push(error.message));
     await ready(page);
     await expect(
-      page.getByRole("heading", { name: "Operational overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Position vacant", { exact: true })).toHaveCount(2);
     await expect(page.locator(".wfo-responsibilities")).toContainText(
@@ -51,7 +51,7 @@ for (const template of Object.keys(notificationResponsibilities) as Array<
     if (template === "OPERATIONS") state.notifications.role = "ADMIN";
     await page.goto("/admin");
     await expect(
-      page.getByRole("heading", { name: "Active responsibilities", exact: true }),
+      page.getByRole("heading", { name: "Your responsibilities", exact: true }),
     ).toBeVisible();
     const expected = Object.keys(state.overview.counts).map(
       (key) => `/admin/workforce/${key}`,
@@ -77,7 +77,7 @@ test("zero counts remain real work links and refresh updates the server timestam
   state.overview.generatedAt = "2026-10-19T10:50:00.000Z";
   await refresh(page).click();
   await expect(
-    work(page).getByRole("link", { name: /All bookings in your scope/ }),
+    work(page).getByRole("link", { name: /Review workshop bookings/ }),
   ).toContainText("0");
   await expect(page.locator(".wfo-refresh time")).toHaveAttribute(
     "datetime",
@@ -96,7 +96,7 @@ test("foreground failure hides old totals and successful retry restores them", a
   );
   await expect(work(page).locator("a")).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Active responsibilities", exact: true }),
+    page.getByRole("heading", { name: "Your responsibilities", exact: true }),
   ).toHaveCount(0);
   state.failOverview = false;
   await refresh(page).click();
@@ -233,7 +233,7 @@ test("large valid counters remain readable on narrow screens", async ({ page }) 
   state.overview.counts.bookings = Number.MAX_SAFE_INTEGER;
   await page.goto("/admin");
   await expect(
-    work(page).getByRole("link", { name: /All bookings in your scope/ }),
+    work(page).getByRole("link", { name: /Review workshop bookings/ }),
   ).toContainText("9,007,199,254,740,991");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
