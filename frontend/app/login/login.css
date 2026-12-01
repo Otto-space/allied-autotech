@@ -391,7 +391,7 @@ html:has(.login-page) {
     inset: 0 auto 0 0;
     width: 44%;
     z-index: -1;
-    background: url("/images/allied-autotech/family-editorial.webp") center / cover
+    background: url("/images/allied-autotech/workshop-editorial.webp") 75% center / cover
       no-repeat;
   }
   .login-page:has(.login-photo) .login-layout {
@@ -415,12 +415,35 @@ html:has(.login-page) {
   padding: 20px 0 12px;
 }
 .login-page:has(.login-photo) .login-form h1 {
-  font-size: clamp(34px, 3.6vw, 52px);
+  font-size: clamp(30px, 2.8vw, 40px);
   font-weight: 600;
   letter-spacing: -0.045em;
 }
 .login-page:has(.login-photo) .login-intro {
-  margin-bottom: 32px;
+  margin-bottom: 20px;
+}
+.login-page:has(.login-photo) .login-field {
+  margin-bottom: 14px;
+}
+.login-page:has(.login-photo) .login-submit {
+  margin-top: 16px;
+}
+.login-page:has(.login-photo) .login-register {
+  margin: 10px 0 0;
+}
+.login-page:has(.login-photo) .login-help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 16px;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.login-page:has(.login-photo) .login-help p {
+  margin-top: 0;
 }
 .login-page :is(.login-field input, .mfa-form .field input) {
   border-color: #bec6cb;
@@ -475,12 +498,12 @@ html:has(.login-page) {
     grid-template-rows: auto minmax(0, 1fr) auto;
     align-content: stretch;
     justify-content: stretch;
-    gap: 8px;
+    gap: 6px;
     width: 100%;
     height: 100dvh;
     min-height: 0;
     overflow: hidden;
-    padding: 16px clamp(24px, 4.8vw, 72px) 12px
+    padding: 12px clamp(24px, 4.8vw, 72px) 8px
       calc(min(42vw, 600px) + clamp(24px, 4.8vw, 72px));
     background: #fff;
   }
@@ -492,7 +515,7 @@ html:has(.login-page) {
     width: min(42vw, 600px);
     min-width: 300px;
     height: 100dvh;
-    background: url("/images/allied-autotech/family-editorial.webp") 52% center / cover
+    background: url("/images/allied-autotech/workshop-editorial.webp") 75% center / cover
       no-repeat;
     border-right: 1px solid rgb(0 0 0 / 8%);
   }
@@ -522,7 +545,7 @@ html:has(.login-page) {
     display: flex;
     align-items: stretch;
     width: 100%;
-    max-width: 760px;
+    max-width: 460px;
     min-height: 0;
     margin: 0 auto;
   }
@@ -540,7 +563,7 @@ html:has(.login-page) {
 
   .login-page:has(.login-photo) .login-form-area {
     width: 100%;
-    max-width: 520px;
+    max-width: 440px;
     margin-inline: auto;
     padding: 8px 0 12px;
   }
@@ -552,8 +575,38 @@ html:has(.login-page) {
 
   .login-page:has(.login-photo) .login-footer {
     width: 100%;
-    max-width: 760px;
+    max-width: 460px;
     margin: 0 auto;
     align-self: end;
+  }
+
+  .login-page:has(.login-photo) .login-breadcrumb ol {
+    margin-bottom: 4px;
+  }
+
+  .login-page:has(.login-photo) .login-footer {
+    font-size: 11px;
+    gap: 0 12px;
+  }
+}
+
+@media (max-width: 899px) {
+  .login-page:has(.login-photo) {
+    padding-top: 14px;
+  }
+  .login-page:has(.login-photo) .login-masthead {
+    margin-bottom: 14px;
+  }
+  .login-page:has(.login-photo) .login-breadcrumb ol {
+    margin-bottom: 4px;
+  }
+  .login-page:has(.login-photo) .login-form-area {
+    padding-top: 14px;
+  }
+  .login-page:has(.login-photo) .login-form h1 {
+    font-size: clamp(28px, 7vw, 36px);
+  }
+  .login-page:has(.login-photo) .login-footer {
+    margin-top: 14px;
   }
 }
