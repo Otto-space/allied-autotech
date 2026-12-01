@@ -181,6 +181,25 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
   });
 }
 
+for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+  test(`staff overview remains readable at ${width}px`, async ({ page }) => {
+    await session(page, "STAFF");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin");
+    const overview = page.locator(".work-dashboard");
+    await expect(
+      overview.getByRole("heading", { name: "Workshop overview" }),
+    ).toBeVisible();
+    await expect(overview.locator(".overview-metric")).toHaveCount(5);
+    await expect(
+      overview.getByRole("heading", { name: "Recent bookings" }),
+    ).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+  });
+}
+
 test("expanded sidebar leaves room for desktop records and mobile support stays out of the way", async ({
   page,
 }) => {

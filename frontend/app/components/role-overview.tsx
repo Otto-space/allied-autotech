@@ -531,20 +531,20 @@ export function RoleOverview({
                         <tbody>
                           {visible.recentBookings.map((booking) => (
                             <tr key={booking.id}>
-                              <td>
+                              <td data-label="Service">
                                 <strong>{booking.serviceName}</strong>
                                 <small>{bookingReferenceLabel(booking.id)}</small>
                               </td>
-                              <td>
+                              <td data-label="Appointment">
                                 {formatBusinessDate(booking.scheduledAt).replace(
                                   " (Lagos time)",
                                   "",
                                 )}
                               </td>
-                              <td>
+                              <td data-label="Status">
                                 <Status value={booking.status} />
                               </td>
-                              <td>
+                              <td data-label="Details">
                                 <OverviewLink
                                   className="overview-record-link"
                                   href={`${base}/bookings/${booking.id}`}
