@@ -134,7 +134,7 @@ export function MfaChallenge({
           : options?.method === "recovery-code"
             ? "Enter one of your saved recovery codes."
             : options?.method === "webauthn"
-              ? "Your security key is ready. Continue to your browser?s prompt to verify."
+              ? "Your security key is ready. Continue to your browser's prompt to verify."
               : replacement
                 ? "Verify with a saved recovery code or another linked method. Then scan a new QR code to replace your old authenticator registration."
                 : "Choose a method already linked to your account."}
@@ -265,8 +265,14 @@ export function MfaChallenge({
             Check session status
           </button>
         ) : !options && !replacement ? (
-          <div className="mfa-first-factor">
+          <details className="mfa-first-factor">
+            <summary>Setting up MFA for the first time?</summary>
+            <p className="mfa-hint">
+              If you have not linked an authenticator or security key yet, check whether
+              your account is ready for its first setup.
+            </p>
             <button
+              type="button"
               className="mfa-text-button"
               disabled={disabled}
               onClick={() => void checkSetup()}
@@ -274,31 +280,33 @@ export function MfaChallenge({
               Check first-factor setup
             </button>
             {canSetup && (
-              <button className="button" disabled={disabled} onClick={onSetup}>
+              <button
+                type="button"
+                className="button"
+                disabled={disabled}
+                onClick={onSetup}
+              >
                 Set up first MFA factor
               </button>
             )}
-          </div>
+          </details>
         ) : null}
-        {!replacement && (
-          <button
-            type="button"
-            className="mfa-text-button"
-            disabled={disabled}
-            onClick={() => {
-              setOptions(undefined);
-              setUnavailable(undefined);
-              setCanSetup(false);
-              operation.clearError();
-              onReplaceAuthenticator();
-              requestAnimationFrame(() => firstMethod.current?.focus());
-            }}
-          >
-            Set up authenticator again
-          </button>
-        )}
       </div>
-      <AuthenticatorHelp />
+      <AuthenticatorHelp
+        disabled={disabled}
+        onReplace={
+          replacement
+            ? undefined
+            : () => {
+                setOptions(undefined);
+                setUnavailable(undefined);
+                setCanSetup(false);
+                operation.clearError();
+                onReplaceAuthenticator();
+                requestAnimationFrame(() => firstMethod.current?.focus());
+              }
+        }
+      />
     </>
   );
 }

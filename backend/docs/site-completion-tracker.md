@@ -15980,3 +15980,14 @@ Owner approved the refined premium charcoal/white/red direction, with straightfo
 ### 30 November 2026 — shared sidebar, Customer and Finance modernization candidate
 
 On current integrated staging source 8072763c, the owner-approved local source candidate introduces the shared charcoal/red dashboard navigation with a left-sliding tablet/mobile drawer below 1200px, persistent desktop compact preference when supported, and reduced-motion support. The Customer overview uses refined vehicle-care, next-step, history and record styling. The authorized Finance payment-records page uses clearer filter/detail styling and labelled payment rows through 1279px. Navigation and finance viewport regression tests were extended. All existing role permissions, records, booking terms, finance status rules, online 20% deposit / workshop 80% Zoho Books handoff, and provider settings remain unchanged. Patch application and whitespace checks passed on exact integrated staging source. Frontend dependency checks, rendered multi-role QA, signed commit, PR checks and deployment are not yet complete; do not publish until verified.
+
+### 1 December 2026 — authentication UI restoration (staging candidate)
+
+Restored a source-only authentication flow refinement against `db8c5ef7`. The UI
+offers direct verification and recovery-token next steps, retains generic responses
+for account enumeration protection, reduces unnecessary MFA selection controls and
+puts authenticator replacement behind an explicit recovery disclosure. No backend
+permissions, MFA verification policies, session handling, delivery services, customer
+records or deployment settings were changed. The original uncommitted release draft
+was lost; this is a newly reviewed reconstruction, subject to focused browser tests,
+exact-head CI, signed release and staging acceptance before any deployment.

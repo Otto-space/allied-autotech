@@ -71,3 +71,37 @@ test("sign-in remains usable at short tablet width 800x481", async ({ page }) =>
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   ).toBe(true);
 });
+
+test("sign-in remains readable at a narrow 200% zoom equivalent", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 720 });
+  await page.goto("/login");
+  await expect(page.locator(".login-photo")).toBeHidden();
+  await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+});
+
+for (const [width, height] of [
+  [390, 844],
+  [768, 1024],
+] as const) {
+  test(`sign-in shows a compact mobile photograph at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/login");
+
+    const photo = page.locator(".login-photo");
+    await expect(photo).toBeVisible();
+    await expect(photo).toHaveCSS("position", "relative");
+    await expect(photo).toHaveCSS("background-image", /workshop-editorial\.webp/);
+    const photoBox = await photo.boundingBox();
+    expect(photoBox!.height).toBeLessThanOrEqual(116);
+    await expect(page.getByRole("textbox", { name: "Email address" })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
+  });
+}

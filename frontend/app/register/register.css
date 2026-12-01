@@ -151,6 +151,20 @@
 .register-accepted p {
   line-height: 1.6;
 }
+.register-signin-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+.register-form .notice {
+  background: #f7f8f9;
+  border-left: 2px solid var(--brand-red);
+  border-radius: 0;
+  color: #3d4c56;
+}
 .register-form .register-error {
   line-height: 1.5;
 }

@@ -105,6 +105,8 @@ export function AccessShell({
         <span>© {new Date().getFullYear()} Allied AutoTech. All rights reserved.</span>
         <nav aria-label="Account footer links">
           <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms-of-use">Terms of Use</Link>
+          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
           <Link href="/help">Help Centre</Link>
         </nav>
       </footer>

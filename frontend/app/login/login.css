@@ -610,3 +610,20 @@ html:has(.login-page) {
     margin-top: 14px;
   }
 }
+
+/* A compact photographic introduction on taller mobile screens, without
+   sacrificing the form's usable space on short or zoomed-in viewports. */
+@media (max-width: 899px) and (min-height: 760px) {
+  .login-page:has(.login-photo) .login-photo {
+    display: block;
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: clamp(80px, 18vw, 116px);
+    margin-bottom: 12px;
+    border: 0;
+    border-radius: 8px;
+    background: url("/images/allied-autotech/workshop-editorial.webp") 75% center / cover
+      no-repeat;
+  }
+}
