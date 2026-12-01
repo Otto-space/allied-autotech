@@ -15,8 +15,14 @@ for (const [width, height] of [
     const footer = page.locator(".login-footer");
     await expect(photo).toBeVisible();
     await expect(photo).toHaveCSS("position", "fixed");
+    await expect(photo).toHaveCSS("background-image", /workshop-editorial\.webp/);
     await expect(content).toHaveCSS("overflow-y", "auto");
     await expect(footer).toBeVisible();
+
+    const formWidth = await page
+      .locator(".login-form-area")
+      .evaluate((node) => node.getBoundingClientRect().width);
+    expect(formWidth).toBeLessThanOrEqual(440);
 
     const before = await page.evaluate(() => {
       const photo = document.querySelector(".login-photo")!;
