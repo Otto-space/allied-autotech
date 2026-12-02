@@ -87,7 +87,7 @@ for (const [width, height] of sizes)
         await expect(notice).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(bell).toBeFocused();
-        if (width <= 900) {
+        if (width < 1200) {
           const open = page.getByRole("button", { name: "Open dashboard navigation" });
           await open.click();
           const drawer = page.getByRole("dialog", {

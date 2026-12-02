@@ -97,9 +97,14 @@ for (const [width, height] of [
         expect(box!.height).toBeGreaterThanOrEqual(44);
         const top = await page.locator(".dashboard-top").boundingBox();
         expect(box!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
-        const dock = await page.locator(".support-controls").boundingBox();
+        const dockLocator = page.locator(".support-controls");
+        const dock = await dockLocator.boundingBox();
+        const isFloating = await dockLocator.evaluate((element) =>
+          ["fixed", "sticky"].includes(getComputedStyle(element).position),
+        );
         expect(
           Boolean(
+            isFloating &&
             dock &&
             box!.x < dock.x + dock.width &&
             box!.x + box!.width > dock.x &&
