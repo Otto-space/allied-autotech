@@ -72,6 +72,9 @@ test("accepted request is generic, clears email and supports explicit restart", 
     "href",
     "/login",
   );
+  await expect(
+    page.getByRole("link", { name: "Enter a recovery token" }),
+  ).toHaveAttribute("href", "/reset-password");
   await page.getByRole("button", { name: "Use another email" }).click();
   await expect(page.getByLabel("Email address")).toBeFocused();
   await expect(page.getByLabel("Email address")).toHaveValue("");

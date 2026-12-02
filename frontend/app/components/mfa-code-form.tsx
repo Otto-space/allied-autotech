@@ -52,7 +52,7 @@ export function MfaCodeForm({
         if (!result) form.setFocus("code");
       })}
     >
-      {factors && (
+      {chooseFactor && (
         <div className="field">
           <label htmlFor="mfa-factor">Authenticator</label>
           <div className="mfa-select">

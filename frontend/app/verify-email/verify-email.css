@@ -150,6 +150,13 @@
   min-height: 44px;
   border-color: var(--border-control);
 }
+.verify-result a.verify-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 12px;
+  text-underline-offset: 4px;
+}
 @media (max-width: 430px) {
   .verify-form .login-intro {
     margin-bottom: 16px;

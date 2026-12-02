@@ -14053,6 +14053,36 @@ pending; this is not a live deployment or production verification.
 
 **Release state:** Not committed, not merged, not deployed. No production data or live payment was touched. This checkpoint does not complete the wider dashboard modernization goal.
 
+### 1 December 2026 — authentication restoration candidate
+
+The lost 21-file authentication draft is being reconstructed from integrated staging
+`db8c5ef7`. The isolated candidate simplifies MFA by disclosing authenticator
+replacement under recovery guidance, hides the redundant single-factor selector,
+and makes the next step clearer after registration, verification-email resend and
+password-recovery requests. Related CSS and synthetic E2E assertions were updated.
+This reconstruction is not asserted to be identical to the missing original patch.
+Before staging release, verify multi-factor replacement, single-factor verification,
+mobile reflow, accessibility, signed CI and the rendered deployment.
+
+**Mobile sign-in follow-up (390x844, 768x1024):** The connected staging browser
+showed `.login-photo` hidden at 390px; no document horizontal overflow was
+observed. The isolated source candidate adds a compact, non-fixed photo band
+on taller mobile/tablet viewports, while preserving its absence on short and
+zoom-equivalent screens. New focused assertions cover both layouts. Prettier,
+TypeScript, optimized frontend build, and 25 login/MFA unit tests passed.
+Playwright execution is blocked by a missing Chromium binary; neither the
+modified mobile composition nor a live authentication journey is visually
+accepted yet. The current account footer has Privacy and Help but no public
+Terms route, which requires an approved legal destination before linking.
+
+**MFA friction follow-up:** Standard MFA verification no longer shares its
+primary choice surface with an always-visible first-factor setup action. A
+native 44px disclosure reveals the existing setup eligibility control only on
+request; no extra API call or factor enrollment occurs merely by opening it.
+Existing setup/recovery tests were updated, with a new disclosure-regression
+assertion. Server-side MFA, role restrictions, rate limits, and account-recovery
+policy are unchanged. Hosted and focused Playwright acceptance is pending.
+
 ### 28 November 2026 — hosted staging regression follow-up
 
 On deployed staging commit `0f51ac5`, the authenticated Mike Otto booking detail showed the appointment, attendance and quotation. At 1440, 800 and 390px, the page had no horizontal document overflow. However, entering an unsaved appointment-timing reason and choosing **Refresh booking** twice reproduced a full "Checking work access" interruption and loss of the draft. The shell also displayed a second breadcrumb above the page's own breadcrumb. The floating support controls intersected quotation text at narrow mobile width; this remains a separate visual acceptance item.
@@ -14084,3 +14114,19 @@ Staff quotation workspace (`/admin/workforce/bookings/[bookingId]`, authorised q
 - **Customer `/dashboard`:** Existing current care, next steps, vehicle, activity and record surfaces use a more consistent charcoal/white/red hierarchy. Counts, statuses, links and payment availability copy are unchanged.
 - **Authorized Finance `/admin/workforce/finance`:** Clearer introductory copy, styled filters and selected-record detail, and labelled payment rows at 1001–1279px. Existing small-screen record layout remains in place at 1000px and below. No new financial metrics, collection or permission operations.
 - **Verification:** Patch applies to current integrated staging 8072763c; `git diff --check` passes. Sidebar and Finance responsive tests now cover 1199/1200px. Frontend modules are absent from this isolated checkout, so Prettier, typecheck, build, Playwright and visual comparison have not run. Mark live Customer/Finance role QA, browser breakpoint checks and signed exact-head CI as pending. Existing staged work from the older local worktree was not imported.
+
+### 1 December: public terms and authentication footer (source candidate)
+
+Added two readable, distinct public legal routes using the existing privacy
+notice typography and responsive layout: Terms of Use for site/accounts and
+Terms & Conditions for services, parts and vehicle enquiries. Shared footer,
+authentication footer, registration explanation and sitemap now link to the
+pages. Copy reflects the documented enquiry-only and payment-gated release,
+does not invent a refund/warranty policy or waive statutory remedies, and
+requires business/legal review against current deployment before publication.
+Source/build checks are separate from hosted visual acceptance.
+
+Nine legal-page browser tests are now included in the account-design runtime
+project: Terms of Use and Terms & Conditions at 320/375/768/1440px with axe and
+overflow assertions, and registration link discovery. Test discovery passed,
+not browser execution. Four focused security/contract unit files passed 37/37.
