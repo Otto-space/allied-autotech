@@ -3200,8 +3200,11 @@ html:has(.public-site) {
 }
 .dashboard .side-nav a[aria-current="page"] {
   color: #fff;
-  background: var(--palette-red-deep);
-  box-shadow: inset 3px 0 var(--link-inverse);
+  background-color: var(--palette-red-deep);
+  background-image: linear-gradient(100deg, #aa182b, #6f1221);
+  box-shadow:
+    inset 3px 0 var(--link-inverse),
+    0 8px 20px #00000025;
 }
 .dashboard .side-nav a[aria-current="page"]:focus-visible {
   box-shadow:

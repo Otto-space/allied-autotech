@@ -3,11 +3,13 @@ import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "../fixtures/security";
 
 const sizes = [
+  [1440, 900],
   [1280, 720],
   [1024, 768],
   [768, 1024],
   [430, 932],
   [390, 844],
+  [375, 812],
   [360, 800],
   [320, 720],
 ];
@@ -59,13 +61,38 @@ for (const [width, height] of sizes)
         ).toHaveCount(0);
         await page.evaluate(() => scrollTo(0, 0));
         const initialHeaderTop = (await toolbar.boundingBox())!.y;
+        const dock = page.locator(".support-controls");
         const dockInitial = await rect(page);
+        const inlineSupport = width <= 850;
+        await expect(dock).toHaveCSS("position", inlineSupport ? "static" : "fixed");
+        const initialDocumentY = dockInitial.y + (await page.evaluate(() => scrollY));
         for (const y of [500, 900, 0]) {
           await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
           await expect
             .poll(async () => Math.round((await toolbar.boundingBox())!.y))
             .toBe(y === 0 ? Math.round(initialHeaderTop) : width <= 900 ? 72 : 0);
-          expect(await rect(page)).toEqual(dockInitial);
+          const current = await rect(page);
+          if (inlineSupport) {
+            // Mobile support follows the document, rather than covering forms.
+            expect(current.x).toBe(dockInitial.x);
+            expect(current.width).toBe(dockInitial.width);
+            expect(current.height).toBe(dockInitial.height);
+            expect(current.y + (await page.evaluate(() => scrollY))).toBeCloseTo(
+              initialDocumentY,
+              0,
+            );
+            expect(
+              await dock.evaluate((el) => {
+                const main = document.querySelector(".dashboard");
+                return (
+                  main !== null &&
+                  el.getBoundingClientRect().top >= main.getBoundingClientRect().bottom
+                );
+              }),
+            ).toBe(true);
+          } else {
+            expect(current).toEqual(dockInitial);
+          }
         }
         const account = page.locator(".dashboard-account-menu summary");
         await account.click();
@@ -87,7 +114,7 @@ for (const [width, height] of sizes)
         await expect(notice).toBeVisible();
         await page.keyboard.press("Escape");
         await expect(bell).toBeFocused();
-        if (width <= 900) {
+        if (width < 1200) {
           const open = page.getByRole("button", { name: "Open dashboard navigation" });
           await open.click();
           const drawer = page.getByRole("dialog", {

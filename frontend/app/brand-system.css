@@ -816,12 +816,6 @@
     background-color 150ms ease,
     color 150ms ease;
 }
-.dashboard .side-nav a[aria-current="page"] {
-  background: linear-gradient(100deg, #aa182b, #6f1221);
-  box-shadow:
-    inset 3px 0 #ff6b79,
-    0 8px 20px #00000025;
-}
 .dashboard .sidebar :is(.dashboard-collapse-toggle, .dashboard-menu-toggle) {
   border-color: #ffffff30;
   border-radius: 12px;
