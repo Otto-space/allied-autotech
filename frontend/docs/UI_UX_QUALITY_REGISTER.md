@@ -14130,3 +14130,14 @@ Nine legal-page browser tests are now included in the account-design runtime
 project: Terms of Use and Terms & Conditions at 320/375/768/1440px with axe and
 overflow assertions, and registration link discovery. Test discovery passed,
 not browser execution. Four focused security/contract unit files passed 37/37.
+
+### 2 December 2026 â€” Group 5 editorial authentication follow-up
+
+Baseline failure captures at 320px show the shared photograph and caption
+pushing verification resend, MFA enrollment and invitation retry below the
+first screen. Compact layouts now put the task first, keep the photograph
+below the form and omit decorative verification and MFA icons. Desktop keeps
+the existing brand assets and editorial two-column composition. The recovery
+outage assertion now synchronizes with provider hydration. Local Edge:
+169/170 on the first matrix, including all 11 prior failures. The remaining reset outage test exposed the same hydration race. Both outage cases passed after applying the shared fix. Four additional viewport capture cases passed.
+Hosted role journeys and owner visual acceptance remain open.

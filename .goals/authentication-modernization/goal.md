@@ -90,3 +90,37 @@ reconstruction is byte-for-byte identical to that candidate or verified.
   approval remain pending because the Linux Chromium binary is unavailable.
 - Continue with complete browser acceptance for sign-in, registration,
   verification, recovery, MFA, then owner legal review. Keep release isolated.
+
+### 2 December 2026 — visual redesign candidate
+
+- PR #156 was merged into staging at `fead8364`; the owner did not accept the
+  visual result. Functional pass counts do not constitute design acceptance.
+- Replace the shared shell stylesheet with a consistent editorial layout,
+  existing automotive imagery, natural document scrolling and clear controls.
+- Preserve existing authentication handlers, security checks and legal routes.
+- Capture desktop, tablet and phone evidence and run all existing functional
+  regressions before release. Candidate visual approval remains pending.
+- Deliver one consolidated patch; promote integrated staging only after all
+  release gates and owner approval. Retire branches only after release audit.
+
+### 2 December 2026 â€” responsive and fixture acceptance follow-up
+
+- Connected GitHub confirmed PR #156 merged and integrated staging still at
+  `fead8364d66a3742fe27c0b8120d1642a6ff2a0e`.
+- Saved failure screenshots and traces showed that the mobile photograph and
+  caption preceded the form and displaced email resend, security-key setup and
+  invitation retry. On narrow screens the form now comes first. The photograph
+  follows the form and verification/MFA omit the decorative icon on narrow
+  screens. The wide two-column composition and document scrolling are retained.
+- The recovery test now waits for the availability provider to subscribe after
+  hydration. The complementary landmark and recovery assertions still apply.
+- The old local build pointed its proxy at port 5000. Build the localhost candidate
+  with `BACKEND_ORIGIN=http://127.0.0.1:5024` and verify the rewrite destination in
+  `.next/routes-manifest.json` before starting the runtime suite.
+- Local Edge: 169/170 on the first matrix, including all 11 prior failures. The remaining reset outage test exposed the same hydration race. Both outage cases passed after applying the shared fix. Four additional viewport capture cases passed.
+- Hosted staging still serves the previous sign-in composition. A fresh Edge
+  session reached the staging access prompt. Authorized hosted role journeys,
+  owner visual approval and signed feature-head CI remain release gates.
+- Keep dashboard work in its existing worktree. Continue through dashboard
+  acceptance, workshop and bookings, payments and invoices, full site audit,
+  production integration and verification, then audited branch retirement.

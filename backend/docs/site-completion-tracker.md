@@ -1,3 +1,16 @@
+### 2 December 2026 â€” authentication editorial candidate
+
+Authentication is the active acceptance item in `C:/Users/PC/Desktop/allied-auth-release`
+on `feat/staging-auth-editorial-20261202`, based on verified integrated staging
+`fead8364` (merged PR #156). The local candidate puts actions before photography
+on compact layouts and verifies recovery availability after hydration. The local
+production build uses isolated fixture port 5024. Local Edge: 169/170 on the first matrix, including all 11 prior failures. The remaining reset outage test exposed the same hydration race. Both outage cases passed after applying the shared fix. Four additional viewport capture cases passed.
+Hosted staging still shows the previous sign-in composition. Complete authorized
+staging role journeys, signed feature-head CI and owner visual approval before
+promotion. Continue concurrent dashboard work in its existing worktree, then
+complete dashboard acceptance, workshop and bookings, payments and invoices,
+full audit, production integration and verification, and audited branch cleanup.
+
 ### 28 November 2026 — workforce booking staging QA regression
 
 Hosted staging after PR #137 merge (`0f51ac5`) is READY, but workforce booking acceptance is blocked: manual refresh unmounts an unsaved appointment-timing reason while checking access, and two breadcrumbs appear. A source-only follow-up on `fix/staging-workforce-refresh-20261128` changes that action to background access/record revalidation and removes the duplicate breadcrumb; scoped browser regression coverage was added. Pending exact-source execution, signed commit, CI, deployment and hosted acceptance. A mobile floating-support overlap remains a separate open visual issue. No production or payment activation is authorized by this checkpoint.
