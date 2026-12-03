@@ -1,6 +1,19 @@
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import {
+  copyFileSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { recoverHistoricalMigration } from "./historical-migration.js";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import pg from "pg";
@@ -133,8 +146,14 @@ export function assertNonDestructiveMigration(sql: string, migrationName?: strin
     );
 }
 
-export async function inspectMigrationHistory(settings: Settings) {
-  const local = localMigrations();
+const workspaceRecovery = Symbol("private migration workspace");
+
+export async function inspectMigrationHistory(
+  settings: Settings,
+  directory = migrationsDirectory,
+  recoverHistoricalBytes?: symbol,
+) {
+  let local = localMigrations(directory);
   const client = new pg.Client({
     host: settings.DB_HOST,
     port: settings.DB_PORT,
@@ -148,6 +167,15 @@ export async function inspectMigrationHistory(settings: Settings) {
   });
   await client.connect();
   try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const identity = await client.query<{ database: string; username: string }>(
+      "SELECT current_database() AS database, current_user AS username",
+    );
+    if (
+      identity.rows[0]?.database !== settings.DB_NAME ||
+      identity.rows[0]?.username !== settings.DB_USER
+    )
+      throw new Error("Migration database identity mismatch.");
     const tables = await client.query<{ count: number }>(
       "SELECT COUNT(*)::int AS count FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
     );
@@ -159,6 +187,22 @@ export async function inspectMigrationHistory(settings: Settings) {
             'SELECT migration_name, checksum, finished_at, rolled_back_at FROM public."_prisma_migrations" ORDER BY started_at',
           )
         ).rows;
+    if (recoverHistoricalBytes === workspaceRecovery) {
+      const completed = new Set<string>();
+      for (const row of applied) {
+        if (row.rolled_back_at !== null) continue;
+        if (row.finished_at === null || completed.has(row.migration_name))
+          throw new Error("Unresolved or duplicate completed migration history.");
+        completed.add(row.migration_name);
+        if (!local.has(row.migration_name))
+          throw new Error("Historical migration is missing.");
+        const path = join(directory, row.migration_name, "migration.sql");
+        const bytes = readFileSync(path);
+        const recovered = recoverHistoricalMigration(bytes, row.checksum);
+        if (!bytes.equals(recovered)) writeFileSync(path, recovered);
+      }
+      local = localMigrations(directory);
+    }
     // A reviewed first-statement recovery retains its failed attempt as history.
     // Only that exact rolled-back, unchanged initial attempt can still represent
     // an empty initial deployment. Never treat a populated/partially run schema
@@ -188,9 +232,10 @@ export async function inspectMigrationHistory(settings: Settings) {
 export async function runPrisma(
   args: string[],
   environment = process.env,
+  workspace = backendDirectory,
 ): Promise<void> {
   const child = spawn(process.execPath, [cli, ...args], {
-    cwd: backendDirectory,
+    cwd: workspace,
     env: environment,
     stdio: "inherit",
     shell: false,
@@ -212,20 +257,69 @@ export async function runPrisma(
   });
 }
 
+export async function withMigrationWorkspace<T>(
+  settings: Settings,
+  action: (workspace: string, directory: string) => Promise<T>,
+): Promise<T> {
+  const workspace = mkdtempSync(join(tmpdir(), "aat-migrations-"));
+  try {
+    const directory = join(workspace, "prisma", "migrations");
+    mkdirSync(join(workspace, "src", "config"), { recursive: true });
+    mkdirSync(join(workspace, "prisma"), { recursive: true });
+    cpSync(migrationsDirectory, directory, {
+      recursive: true,
+      errorOnExist: true,
+      force: false,
+    });
+    for (const file of [
+      "prisma.config.ts",
+      "package.json",
+      "prisma/schema.prisma",
+      "src/config/database-tls.ts",
+      "src/config/database-url.ts",
+      "src/config/prisma-command-safety.ts",
+    ])
+      copyFileSync(join(backendDirectory, file), join(workspace, file));
+    symlinkSync(
+      join(backendDirectory, "node_modules"),
+      join(workspace, "node_modules"),
+      "junction",
+    );
+    await inspectMigrationHistory(settings, directory, workspaceRecovery);
+    return await action(workspace, directory);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
+  }
+}
+
 export async function checkDatabase(settings = databaseSettings()): Promise<void> {
-  const history = await inspectMigrationHistory(settings);
+  await withMigrationWorkspace(settings, async (workspace, directory) => {
+    await checkPreparedDatabase(settings, workspace, directory);
+  });
+}
+
+export async function checkPreparedDatabase(
+  settings: Settings,
+  workspace: string,
+  directory: string,
+): Promise<void> {
+  const history = await inspectMigrationHistory(settings, directory);
   if (history.pending.length)
     throw new Error(
       `${history.pending.length} pending migrations. Run npm run db:migrate before starting the updated backend.`,
     );
-  await runPrisma(["validate"]);
-  await runPrisma(["migrate", "status"]);
-  await runPrisma([
-    "migrate",
-    "diff",
-    "--from-config-datasource",
-    "--to-schema",
-    "prisma/schema.prisma",
-    "--exit-code",
-  ]);
+  await runPrisma(["validate"], process.env, workspace);
+  await runPrisma(["migrate", "status"], process.env, workspace);
+  await runPrisma(
+    [
+      "migrate",
+      "diff",
+      "--from-config-datasource",
+      "--to-schema",
+      "prisma/schema.prisma",
+      "--exit-code",
+    ],
+    process.env,
+    workspace,
+  );
 }
