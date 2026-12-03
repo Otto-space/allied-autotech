@@ -178,6 +178,24 @@
     padding: 14px 16px;
   }
   .dashboard .dashboard-top:has(.dashboard-page-search) {
+    position: sticky;
     top: var(--dashboard-mobile-brand-height);
+  }
+
+  .dashboard {
+    --dashboard-mobile-toolbar-height: 60px;
+    --dashboard-scroll-clearance: calc(
+      var(--dashboard-mobile-brand-height) + var(--dashboard-mobile-toolbar-height) + 16px
+    );
+  }
+
+  html:has(.dashboard) {
+    scroll-padding-block-start: 148px;
+  }
+
+  .dashboard
+    .dashboard-content
+    :is(a, button, summary, input, select, textarea, [tabindex]) {
+    scroll-margin-block-start: 12px;
   }
 }
