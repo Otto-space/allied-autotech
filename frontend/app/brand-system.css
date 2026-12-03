@@ -1189,7 +1189,12 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
-@media (min-width: 1200px) {
+@media (1024px <= width < 1200px) {
+  .dashboard:not([data-sidebar-collapsed="true"]) {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
   .dashboard[data-sidebar-collapsed="true"] .sidebar .brand-logo {
     width: 48px;
     height: 48px;
@@ -1202,7 +1207,7 @@
     width: 36px;
   }
 }
-@media (width < 1200px) {
+@media (width < 1024px) {
   .dashboard {
     display: block;
   }
@@ -1607,6 +1612,10 @@
 
 .dashboard-breadcrumbs a {
   color: var(--brand-red-dark);
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 24px;
+  min-block-size: 28px;
 }
 
 .auth-main .text-link {

@@ -72,6 +72,20 @@
 }
 .wa-breadcrumb a {
   color: #ba0807;
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 24px;
+  min-block-size: 44px;
+}
+
+@media (max-width: 600px) {
+  .wa-breadcrumb {
+    padding-block-start: 16px;
+  }
+
+  .wa-breadcrumb ol {
+    flex-wrap: wrap;
+  }
 }
 .wa-heading {
   display: flex;

@@ -495,11 +495,6 @@
   height: 350px;
   background: #f8f9fb;
 }
-@media (min-width: 1600px) {
-  .dashboard {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-}
 @media (max-width: 1250px) {
   .overview-metrics {
     gap: 10px;

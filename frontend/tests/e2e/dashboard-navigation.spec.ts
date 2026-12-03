@@ -26,11 +26,20 @@ async function session(page: Page, role: string) {
               expiresAt: "2027-01-01T00:00:00Z",
               idleExpiresAt: "2027-01-01T00:00:00Z",
             }
-          : endpoint.endsWith("/overview")
-            ? overviewFixture(role)
-            : endpoint === "/admin/operations/status"
-              ? { queues: [], openPaymentAnomalies: 0, lastReconciliation: null }
-              : { items: [] };
+          : endpoint === "/staff/profile"
+            ? {
+                id: "b0000000-0000-4000-8000-000000000002",
+                email: "dashboard@example.test",
+                role,
+                status: "ACTIVE",
+                capabilities: [],
+                staffProfile: null,
+              }
+            : endpoint.endsWith("/overview")
+              ? overviewFixture(role)
+              : endpoint === "/admin/operations/status"
+                ? { queues: [], openPaymentAnomalies: 0, lastReconciliation: null }
+                : { items: [] };
     await route.fulfill({
       json: {
         success: true,
@@ -56,7 +65,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     });
     await expect(nav).toBeVisible();
     expect(await nav.locator(":scope > a, :scope > details").count()).toBe(
-      role === "CUSTOMER" ? 7 : role === "STAFF" ? 8 : 9,
+      role === "CUSTOMER" || role === "STAFF" ? 7 : 9,
     );
     await expect(nav.locator("details[open]")).toHaveCount(0);
     const search = page.getByRole("searchbox", { name: "Search dashboard pages" });
@@ -117,7 +126,9 @@ for (const destination of [
   });
 }
 
-for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 1655]) {
+for (const width of [
+  320, 360, 390, 768, 850, 900, 901, 1023, 1024, 1199, 1200, 1440, 1655,
+]) {
   test(`shared navigation is accessible at ${width}px`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -125,10 +136,10 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
     await page.setViewportSize({ width, height: width === 1655 ? 1133 : 960 });
     await page.goto("/admin");
     await expect(
-      page.getByRole("heading", { name: "Work overview", exact: true }),
+      page.getByRole("heading", { name: "Workshop overview", exact: true }),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-    if (width < 1200) {
+    if (width < 1024) {
       await expect(nav).toBeHidden();
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();
       await expect(nav).toBeVisible();
@@ -146,6 +157,18 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
       expect(bounds).not.toBeNull();
       expect(bounds!.width).toBeLessThanOrEqual(336);
       expect(bounds!.width).toBeLessThanOrEqual(width - 16);
+    } else {
+      await expect(nav).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open dashboard navigation" }),
+      ).toBeHidden();
+      await expect(page.locator(".sidebar")).toHaveCSS(
+        "width",
+        width < 1200 ? "220px" : "256px",
+      );
     }
     const shop = nav.locator("summary").filter({ hasText: /^Shop$/ });
     await shop.focus();
@@ -163,7 +186,7 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1199, 1200, 1440, 
     await page.screenshot({
       path: path.join(os.tmpdir(), `allied-dashboard-shell-${width}.png`),
     });
-    if (width < 1200) {
+    if (width < 1024) {
       await page.keyboard.press("Escape");
       await expect(nav).toBeHidden();
       await expect(
@@ -256,7 +279,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     await expect(expand).toBeFocused();
     await expect(nav).toBeVisible();
     expect(await nav.locator(":scope > a, :scope > button").count()).toBe(
-      role === "CUSTOMER" || role === "STAFF" ? 7 : 8,
+      role === "CUSTOMER" || role === "STAFF" ? 7 : 9,
     );
     for (const icon of await nav.locator("svg").all()) await expect(icon).toBeVisible();
     await expect(page.locator(".sidebar")).toHaveCSS("width", "80px");
@@ -299,7 +322,7 @@ for (const evictHiddenFocus of [false, true])
   }) => {
     if (evictHiddenFocus)
       await page.addInitScript(() => {
-        const mobile = matchMedia("(width < 1200px)");
+        const mobile = matchMedia("(width < 1024px)");
         // Exercise engines that clear hidden focus before React's resize handler.
         mobile.addEventListener("change", () => {
           if (
@@ -420,7 +443,7 @@ test("short laptop sidebar scrolls every group while keeping its controls visibl
   expect(box!.y + box!.height).toBeLessThan(480);
   const scroller = page.locator(".dashboard-navigation-container");
   expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await expect(scroller).toHaveCSS("scrollbar-width", "thin");
+  await expect(scroller).toHaveCSS("scrollbar-width", "none");
   expect(
     await scroller.evaluate(
       (element) => getComputedStyle(element, "::-webkit-scrollbar").display,
