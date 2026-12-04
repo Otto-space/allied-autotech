@@ -220,11 +220,11 @@ export function DashboardShell({
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      if (window.matchMedia("(width < 1200px)").matches) opener?.focus();
+      if (window.matchMedia("(width < 1024px)").matches) opener?.focus();
     };
   }, [menuOpen, session]);
   useEffect(() => {
-    const mobile = window.matchMedia("(width < 1200px)");
+    const mobile = window.matchMedia("(width < 1024px)");
     let previousMobile = mobile.matches;
     let breakpointFocus: Element | null = null;
     function rememberBreakpointFocus(event: FocusEvent) {

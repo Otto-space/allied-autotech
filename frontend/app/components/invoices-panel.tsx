@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, FileText, ChevronRight, RefreshCw } from "lucide-react";
@@ -376,7 +376,9 @@ export function InvoicesPanel() {
         <p>Dates shown in Lagos time.</p>
         <p>
           Need help with an invoice?{" "}
-          <Link href="/dashboard/support">Contact support</Link>
+          <Link href="/dashboard/support" prefetch={false}>
+            Contact support
+          </Link>
         </p>
       </footer>
     </div>

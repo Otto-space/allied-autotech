@@ -14141,3 +14141,25 @@ the existing brand assets and editorial two-column composition. The recovery
 outage assertion now synchronizes with provider hydration. Local Edge:
 169/170 on the first matrix, including all 11 prior failures. The remaining reset outage test exposed the same hydration race. Both outage cases passed after applying the shared fix. Four additional viewport capture cases passed.
 Hosted role journeys and owner visual acceptance remain open.
+
+### 2 December 2026 — production integration dashboard regression candidate
+
+Run 46867973719: three active-gradient assertions, mobile customer attention
+focus geometry and the 1024px sidebar breakpoint failed. The candidate preserves
+the approved red gradient and the drawer below 1200px, checks contrast and
+focus, samples geometry atomically with pointer hit-testing, and adds 375px and
+1440px coverage. No runtime design change is included; focused browser validation
+and hosted visual acceptance remain pending. See the dashboard goal evidence record.
+
+### 2 December 2026 - Local production regression acceptance
+
+All 68 focused Microsoft Edge browser tests passed against the final
+production build. The five originally reported CI failures are resolved
+in local focused testing. Browser CSS diagnostics established that the
+active navigation background shorthand was resetting the premium gradient.
+The competing declarations were consolidated while retaining the solid
+fallback, white text, active indicator and keyboard focus treatment.
+
+Full exact-head GitHub CI, hosted acceptance, independent standalone
+packaging, production database readiness and business approval remain
+required. No production deployment or live payment activation is claimed.

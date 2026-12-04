@@ -46,3 +46,9 @@ Owner-supplied **Allied AutoTech Dashboard Modernization Goal**, 27 November 202
 - [ ] Capture desktop, tablet and mobile screenshots and update the quality register with evidence.
 
 This is an implementation checkpoint only. It is not a completed acceptance or release. No commit, push to a release branch, merge, deployment, production-data mutation or live payment was performed.
+
+## 2 December 2026 — production CI regression candidate
+
+See [production CI regression repair](production-ci-regression-20261202.md) for the exact
+failed run, focused test changes and remaining release gates. The candidate is not yet
+browser-accepted or deployed. Keep the broader dashboard modernization goal open.

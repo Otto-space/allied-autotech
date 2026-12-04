@@ -16004,3 +16004,27 @@ permissions, MFA verification policies, session handling, delivery services, cus
 records or deployment settings were changed. The original uncommitted release draft
 was lost; this is a newly reviewed reconstruction, subject to focused browser tests,
 exact-head CI, signed release and staging acceptance before any deployment.
+
+### 2 December 2026 — production integration frontend regression candidate
+
+PR #159 integration parent `580ba76b` preserves staging and master. Frontend CI
+run 46867973719 stopped at five failures (910 passed, 610 not run). Candidate
+updates navigation gradient assertions, the customer attention geometry check,
+and shared shell breakpoint/support positioning coverage without modifying runtime
+business logic. See `.goals/dashboard-modernization/production-ci-regression-20261202.md`.
+Focused browser execution, full exact-head CI, hosted acceptance and production
+database/backup/payment/legal gates remain open.
+
+
+### 2 December 2026 - Local production regression acceptance
+
+All 68 focused Microsoft Edge browser tests passed against the final
+production build. The five originally reported CI failures are resolved
+in local focused testing. Browser CSS diagnostics established that the
+active navigation background shorthand was resetting the premium gradient.
+The competing declarations were consolidated while retaining the solid
+fallback, white text, active indicator and keyboard focus treatment.
+
+Full exact-head GitHub CI, hosted acceptance, independent standalone
+packaging, production database readiness and business approval remain
+required. No production deployment or live payment activation is claimed.
