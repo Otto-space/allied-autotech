@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import {
   copyFileSync,
   cpSync,
+  lstatSync,
   mkdirSync,
+  unlinkSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
@@ -257,11 +259,48 @@ export async function runPrisma(
   });
 }
 
+export function cleanupMigrationWorkspace(workspace: string): void {
+  const dependencyLink = join(workspace, "node_modules");
+
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const entry = lstatSync(dependencyLink, {
+        throwIfNoEntry: false,
+      });
+
+      if (entry) {
+        if (!entry.isSymbolicLink())
+          throw new Error(
+            "Refusing to remove an unexpected migration workspace dependency directory.",
+          );
+
+        unlinkSync(dependencyLink);
+      }
+
+      break;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+
+      if (attempt >= 4 || !["EPERM", "EBUSY", "EACCES"].includes(code ?? "")) throw error;
+
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100 * (attempt + 1));
+    }
+  }
+
+  rmSync(workspace, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 200,
+  });
+}
+
 export async function withMigrationWorkspace<T>(
   settings: Settings,
   action: (workspace: string, directory: string) => Promise<T>,
 ): Promise<T> {
   const workspace = mkdtempSync(join(tmpdir(), "aat-migrations-"));
+  let result: T;
   try {
     const directory = join(workspace, "prisma", "migrations");
     mkdirSync(join(workspace, "src", "config"), { recursive: true });
@@ -286,10 +325,29 @@ export async function withMigrationWorkspace<T>(
       "junction",
     );
     await inspectMigrationHistory(settings, directory, workspaceRecovery);
-    return await action(workspace, directory);
-  } finally {
-    rmSync(workspace, { recursive: true, force: true });
+    result = await action(workspace, directory);
+  } catch (error) {
+    try {
+      cleanupMigrationWorkspace(workspace);
+    } catch {
+      process.stderr.write(
+        "Temporary migration workspace cleanup also failed; the original operation error is preserved.\n",
+      );
+    }
+
+    throw error;
   }
+
+  try {
+    cleanupMigrationWorkspace(workspace);
+  } catch (cleanupError) {
+    throw new Error(
+      "Migration workspace operation completed, but temporary workspace cleanup failed. Verify database state before retrying.",
+      { cause: cleanupError },
+    );
+  }
+
+  return result;
 }
 
 export async function checkDatabase(settings = databaseSettings()): Promise<void> {
