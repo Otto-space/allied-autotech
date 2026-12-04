@@ -12,6 +12,7 @@ import os from "node:os";
 import path from "node:path";
 import { product, service } from "../fixtures/public-account-actions";
 import { PublicHome } from "../../app/components/public-home";
+import heroStyles from "../../app/components/home-hero.module.css";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/lib/api/public-seed-server", () => ({
@@ -20,7 +21,13 @@ vi.mock("@/lib/api/public-seed-server", () => ({
       items: endpoint.includes("products")
         ? [{ ...product, availability: [], priceKobo: "1250000" }]
         : endpoint.includes("services")
-          ? [service]
+          ? [
+              {
+                ...service,
+                name: "Comprehensive Vehicle Diagnostics",
+                slug: "comprehensive-vehicle-diagnostics",
+              },
+            ]
           : [],
     }),
   }),
@@ -51,15 +58,31 @@ describe.skipIf(process.env.RUN_VISUAL_AUDIT_COMPONENTS !== "true")(
       [
         "app/colour-tokens.css",
         "app/globals.css",
+        "app/overview.css",
+        "app/feedback.css",
+        "app/dashboard-forms.css",
+        "app/status-progress.css",
+        "app/dashboard-spacing.css",
+        "app/learning.css",
         "app/public-site.css",
         "app/brand-system.css",
         "app/home.css",
         "app/components/home-feedback.css",
         "app/components/campaign-artwork.css",
+        "app/components/site-footer.css",
+        "app/components/service-journey.css",
       ]
         .map(read)
         .join("\n")
         .replace(/@import[^;]+;/g, "");
+    const heroModuleCss = read("app/components/home-hero.module.css").replace(
+      /\.([A-Za-z_][A-Za-z0-9_-]*)/g,
+      (selector, name: string) => {
+        const mapped = heroStyles[name];
+        return typeof mapped === "string" ? `.${mapped}` : selector;
+      },
+    );
+
     const font = fs
       .readFileSync("public/fonts/quicksand-variable.ttf")
       .toString("base64");
@@ -104,12 +127,127 @@ describe.skipIf(process.env.RUN_VISUAL_AUDIT_COMPONENTS !== "true")(
           await page.setContent(`<!doctype html><html lang="en"><head><base href="http://fixture.invalid/"><title>Isolated sparse Home</title>
             <style>@font-face {font-family:Quicksand;src:url(data:font/ttf;base64,${font});font-weight:300 700;}
             @font-face {font-family:Nippo;src:url(data:font/woff2;base64,${displayFont});font-weight:200 700;}
-            :root{--font-quicksand:Quicksand;--font-nippo:Nippo;} ${styles}</style></head><body>${html}</body></html>`);
+            :root{--font-quicksand:Quicksand;--font-nippo:Nippo;} ${styles}${heroModuleCss}</style></head><body>${html}</body></html>`);
           await page.evaluate(() => document.fonts.ready);
-          await expect(page.locator(".home-services__image")).toHaveCount(0);
-          await expect(page.locator(".service-discovery__item")).toHaveCount(1);
-          await expect(page.locator(".home-product-card")).toHaveCount(0);
-          await expect(page.locator(".home-product-note")).toBeVisible();
+          const services = page.locator(".home-services");
+          const serviceCards = services.locator(".home-feature-card");
+
+          await expect(serviceCards).toHaveCount(3);
+
+          const diagnostics = serviceCards.filter({
+            has: page.getByRole("heading", {
+              name: "Comprehensive Vehicle Diagnostics",
+              exact: true,
+            }),
+          });
+
+          await expect(diagnostics).toHaveCount(1);
+          await expect(diagnostics).toBeVisible();
+
+          await expect(
+            diagnostics.getByRole("link", {
+              name: "View Comprehensive Vehicle Diagnostics",
+            }),
+          ).toHaveAttribute("href", `/services/${service.id}`);
+
+          await expect(diagnostics).toContainText("Estimated job time: 60 min");
+
+          const alignment = serviceCards.filter({
+            has: page.getByRole("heading", {
+              name: "Wheel Alignment",
+              exact: true,
+            }),
+          });
+
+          await expect(alignment).toHaveCount(1);
+
+          await expect(
+            alignment.getByRole("link", {
+              name: "Ask about Wheel Alignment",
+            }),
+          ).toHaveAttribute("href", "/contact?serviceInterest=alignment#enquiry");
+
+          await expect(alignment).toContainText(
+            "Discuss scope and pricing with the team",
+          );
+
+          const oilService = serviceCards.filter({
+            has: page.getByRole("heading", {
+              name: "Generic Lube Oil Service",
+              exact: true,
+            }),
+          });
+
+          await expect(oilService).toHaveCount(1);
+
+          await expect(
+            oilService.getByRole("link", {
+              name: "Ask about Generic Lube Oil Service",
+            }),
+          ).toHaveAttribute("href", "/contact?serviceInterest=oil-service#enquiry");
+
+          await expect(oilService).toContainText("Illustrative oil-service image.");
+
+          await expect(
+            services.locator('.home-feature-card a[href^="/services/"]'),
+          ).toHaveCount(1);
+
+          const shop = page.locator(".home-shop");
+
+          await expect(shop.locator(".home-product-card")).toHaveCount(0);
+
+          const discovery = shop.locator(".home-shop-discovery");
+
+          await expect(discovery).toBeVisible();
+          await expect(discovery.locator(".home-feature-card")).toHaveCount(3);
+
+          await expect(
+            discovery.getByRole("heading", {
+              name: "Engine oils",
+              exact: true,
+            }),
+          ).toBeVisible();
+
+          await expect(
+            discovery.getByRole("heading", {
+              name: "Filters",
+              exact: true,
+            }),
+          ).toBeVisible();
+
+          await expect(
+            discovery.getByRole("heading", {
+              name: "Replacement parts",
+              exact: true,
+            }),
+          ).toBeVisible();
+
+          await expect(
+            discovery.getByRole("link", {
+              name: "Browse engine oils",
+            }),
+          ).toHaveAttribute("href", "/parts?family=ENGINE_OIL");
+
+          await expect(
+            discovery.getByRole("link", {
+              name: "Ask about filters",
+            }),
+          ).toHaveAttribute("href", "/contact?parts=1&part_search=Filters#enquiry");
+
+          await expect(
+            discovery.getByRole("link", {
+              name: "Ask about replacement parts",
+            }),
+          ).toHaveAttribute(
+            "href",
+            "/contact?parts=1&part_search=Replacement+parts#enquiry",
+          );
+
+          await expect(discovery.locator(".home-discovery-note")).toBeVisible();
+
+          await expect(discovery.locator(".home-discovery-note")).toContainText(
+            "confirm product specifications",
+          );
           await expect(page.locator(".home-feedback")).toHaveCount(0);
           const vehicleBand = page.locator(".home-vehicles");
           await expect(vehicleBand).toHaveAttribute("data-state", "empty");
@@ -123,19 +261,57 @@ describe.skipIf(process.env.RUN_VISUAL_AUDIT_COMPONENTS !== "true")(
               parseFloat(getComputedStyle(node).outlineWidth),
             ),
           ).toBeGreaterThanOrEqual(2);
+          fs.mkdirSync(evidence, { recursive: true });
+
+          await page.screenshot({
+            path: path.join(evidence, `home-full-${width}.png`),
+            fullPage: true,
+            animations: "disabled",
+          });
+
           const overflow = await page.evaluate(() => ({
+            body: document.body.scrollWidth,
+            scrollX: window.scrollX,
+            rootClientWidth: document.documentElement.clientWidth,
+            rootOverflowX: getComputedStyle(document.documentElement).overflowX,
+            bodyOverflowX: getComputedStyle(document.body).overflowX,
+            containers: Array.from(
+              document.querySelectorAll<HTMLElement>(
+                "header, main, footer, main > section",
+              ),
+            ).map((node) => ({
+              tag: node.tagName,
+              class: node.className,
+              clientWidth: node.clientWidth,
+              scrollWidth: node.scrollWidth,
+              position: getComputedStyle(node).position,
+              overflowX: getComputedStyle(node).overflowX,
+              left: node.getBoundingClientRect().left,
+              right: node.getBoundingClientRect().right,
+            })),
             width: innerWidth,
             document: document.documentElement.scrollWidth,
             nodes: [...document.querySelectorAll("body *")]
               .filter((node) => {
                 const rect = node.getBoundingClientRect();
-                return rect.width > 0 && (rect.right > innerWidth + 1 || rect.left < -1);
+                return (
+                  rect.width > 0 &&
+                  (rect.right > innerWidth + 1 ||
+                    rect.left < -1 ||
+                    node.scrollWidth > node.clientWidth + 1)
+                );
               })
               .slice(0, 16)
               .map((node) => ({
                 tag: node.tagName,
                 class: node.className,
                 width: node.getBoundingClientRect().width,
+                left: node.getBoundingClientRect().left,
+                right: node.getBoundingClientRect().right,
+                clientWidth: node.clientWidth,
+                scrollWidth: node.scrollWidth,
+                position: getComputedStyle(node).position,
+                overflowX: getComputedStyle(node).overflowX,
               })),
           }));
           expect(overflow.document, JSON.stringify(overflow)).toBeLessThanOrEqual(width);
