@@ -256,10 +256,32 @@ for (const role of ["CUSTOMER", "ADMIN", "SUPER_ADMIN"]) {
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     await expect(page.locator(".sidebar")).toBeVisible();
     expect(await css(page, ".sidebar", "background-image")).toBe("none");
-    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(16, 20, 25)");
-    const active = page.locator('.side-nav a[aria-current="page"]').first();
+    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(21, 25, 31)");
+    const active = page.locator('.sidebar .side-nav a[aria-current="page"]:visible');
+    await expect(active).toHaveCount(1);
+    await expect(active).toBeVisible();
+    const gradient = "linear-gradient(100deg, rgb(170, 24, 43), rgb(111, 18, 33))";
+    await expect(active).toHaveCSS("background-image", gradient);
+    await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
+    const inactive = page
+      .locator('.sidebar .side-nav a:not([aria-current="page"])')
+      .first();
+    await expect(inactive).not.toHaveCSS("background-image", gradient);
     await active.hover();
-    await expect(active).toHaveCSS("background-color", "rgb(101, 12, 18)");
+    await expect(active).toHaveCSS("background-image", gradient);
+    await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
+    // White text must meet AA against both stops of the approved red gradient.
+    for (const rgb of [
+      [170, 24, 43],
+      [111, 18, 33],
+    ]) {
+      const linear = rgb.map((value) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+      });
+      const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+      expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
     for (
       let step = 0;
       step < 30 && !(await active.evaluate((el) => el === document.activeElement));
@@ -267,6 +289,7 @@ for (const role of ["CUSTOMER", "ADMIN", "SUPER_ADMIN"]) {
     )
       await page.keyboard.press("Tab");
     await expect(active).toBeFocused();
+    await expect(active).toHaveCSS("background-image", gradient);
     expect(await active.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
       "255, 255, 255",
     );

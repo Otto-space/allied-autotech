@@ -340,7 +340,8 @@
     grid-column: 1/-1;
   }
 }
-@media (max-width: 1100px) {
+/* The expanded sidebar reduces usable ledger space well before 1100px. */
+@media (max-width: 1200px) {
   .work-booking-table,
   .work-booking-table tbody {
     display: block;
@@ -393,6 +394,21 @@
   }
   .work-booking-action a > span {
     display: inline;
+  }
+}
+/* One labelled field per row remains readable when the open sidebar shrinks the ledger. */
+@media (min-width: 601px) and (max-width: 900px) {
+  .work-booking-table tr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .work-booking-table td.work-booking-service,
+  .work-booking-table td.work-booking-status,
+  .work-booking-table td.work-booking-action {
+    grid-column: 1;
+  }
+  .work-booking-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 600px) {
@@ -503,7 +519,7 @@
 .work-booking-table :is(th, td) {
   padding-block: 12px;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .work-booking-table td {
     padding-block: 0;
   }

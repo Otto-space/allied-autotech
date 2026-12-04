@@ -26,11 +26,20 @@ async function session(page: Page, role: string) {
               expiresAt: "2027-01-01T00:00:00Z",
               idleExpiresAt: "2027-01-01T00:00:00Z",
             }
-          : endpoint.endsWith("/overview")
-            ? overviewFixture(role)
-            : endpoint === "/admin/operations/status"
-              ? { queues: [], openPaymentAnomalies: 0, lastReconciliation: null }
-              : { items: [] };
+          : endpoint === "/staff/profile"
+            ? {
+                id: "b0000000-0000-4000-8000-000000000002",
+                email: "dashboard@example.test",
+                role,
+                status: "ACTIVE",
+                capabilities: [],
+                staffProfile: null,
+              }
+            : endpoint.endsWith("/overview")
+              ? overviewFixture(role)
+              : endpoint === "/admin/operations/status"
+                ? { queues: [], openPaymentAnomalies: 0, lastReconciliation: null }
+                : { items: [] };
     await route.fulfill({
       json: {
         success: true,
@@ -56,7 +65,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     });
     await expect(nav).toBeVisible();
     expect(await nav.locator(":scope > a, :scope > details").count()).toBe(
-      role === "CUSTOMER" || role === "STAFF" ? 7 : 8,
+      role === "CUSTOMER" || role === "STAFF" ? 7 : 9,
     );
     await expect(nav.locator("details[open]")).toHaveCount(0);
     const search = page.getByRole("searchbox", { name: "Search dashboard pages" });
@@ -117,7 +126,9 @@ for (const destination of [
   });
 }
 
-for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
+for (const width of [
+  320, 360, 390, 768, 850, 900, 901, 1023, 1024, 1199, 1200, 1440, 1655,
+]) {
   test(`shared navigation is accessible at ${width}px`, async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -128,10 +139,36 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
       page.getByRole("heading", { name: "Workshop overview", exact: true }),
     ).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-    if (width <= 900) {
+    if (width < 1024) {
       await expect(nav).toBeHidden();
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();
       await expect(nav).toBeVisible();
+      const drawer = page.locator("dialog.dashboard-drawer");
+      await expect(drawer).toHaveCSS("margin-left", "0px");
+      await expect(drawer).toHaveCSS("top", "0px");
+      await expect(drawer).toHaveCSS("left", "0px");
+      await expect(drawer).toHaveCSS("height", `${960}px`);
+      await expect
+        .poll(async () =>
+          drawer.evaluate((element) => element.getBoundingClientRect().left),
+        )
+        .toBe(0);
+      const bounds = await drawer.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.width).toBeLessThanOrEqual(336);
+      expect(bounds!.width).toBeLessThanOrEqual(width - 16);
+    } else {
+      await expect(nav).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Open dashboard navigation" }),
+      ).toBeHidden();
+      await expect(page.locator(".sidebar")).toHaveCSS(
+        "width",
+        width < 1200 ? "220px" : "256px",
+      );
     }
     const shop = nav.locator("summary").filter({ hasText: /^Shop$/ });
     await shop.focus();
@@ -149,7 +186,7 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
     await page.screenshot({
       path: path.join(os.tmpdir(), `allied-dashboard-shell-${width}.png`),
     });
-    if (width <= 900) {
+    if (width < 1024) {
       await page.keyboard.press("Escape");
       await expect(nav).toBeHidden();
       await expect(
@@ -167,12 +204,64 @@ for (const width of [320, 360, 390, 768, 850, 900, 901, 1024, 1440, 1655]) {
   });
 }
 
+for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+  test(`staff overview remains readable at ${width}px`, async ({ page }) => {
+    await session(page, "STAFF");
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin");
+    const overview = page.locator(".work-dashboard");
+    await expect(
+      overview.getByRole("heading", { name: "Workshop overview" }),
+    ).toBeVisible();
+    await expect(overview.locator(".overview-metric")).toHaveCount(5);
+    await expect(
+      overview.getByRole("heading", { name: "Recent bookings" }),
+    ).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+      .toBe(true);
+  });
+}
+
+test("expanded sidebar leaves room for desktop records and mobile support stays out of the way", async ({
+  page,
+}) => {
+  await session(page, "CUSTOMER");
+  await page.setViewportSize({ width: 1280, height: 768 });
+  await page.goto("/dashboard");
+  const dashboard = page.locator(".dashboard");
+  await expect(dashboard).toHaveCSS("grid-template-columns", /256px/);
+  const sidebar = page.locator(".sidebar");
+  const overview = sidebar.getByRole("link", { name: "Overview", exact: true });
+  await expect(overview).toBeVisible();
+  const label = overview.locator("span").first();
+  expect(
+    await label.evaluate((element) => element.getBoundingClientRect().height),
+  ).toBeLessThanOrEqual(25);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const support = page.getByRole("navigation", { name: "Customer support" });
+  await expect(support).toBeVisible();
+  await expect(support.locator(".support-control-label").first()).toBeHidden();
+  await expect(support).toHaveCSS("position", "static");
+  const box = await support.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.width).toBeLessThanOrEqual(160);
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
+});
+
 for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
   test(`${role} can collapse and restore the laptop sidebar without losing navigation`, async ({
     page,
   }) => {
     await session(page, role);
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 1280, height: 768 });
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     const nav = page.getByRole("navigation", {
       name: role === "CUSTOMER" ? "Customer dashboard" : "Administration",
@@ -190,7 +279,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     await expect(expand).toBeFocused();
     await expect(nav).toBeVisible();
     expect(await nav.locator(":scope > a, :scope > button").count()).toBe(
-      role === "CUSTOMER" || role === "STAFF" ? 7 : 8,
+      role === "CUSTOMER" || role === "STAFF" ? 7 : 9,
     );
     for (const icon of await nav.locator("svg").all()) await expect(icon).toBeVisible();
     await expect(page.locator(".sidebar")).toHaveCSS("width", "80px");
@@ -233,7 +322,7 @@ for (const evictHiddenFocus of [false, true])
   }) => {
     if (evictHiddenFocus)
       await page.addInitScript(() => {
-        const mobile = matchMedia("(max-width: 900px)");
+        const mobile = matchMedia("(width < 1024px)");
         // Exercise engines that clear hidden focus before React's resize handler.
         mobile.addEventListener("change", () => {
           if (
@@ -262,7 +351,7 @@ for (const evictHiddenFocus of [false, true])
     await expect(
       page.getByRole("button", { name: "Open dashboard navigation", exact: true }),
     ).toBeFocused();
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.setViewportSize({ width: 1280, height: 768 });
     await expect(
       page.getByRole("button", { name: "Expand sidebar", exact: true }),
     ).toBeFocused();
@@ -272,13 +361,17 @@ for (const evictHiddenFocus of [false, true])
     await expect(
       page.getByRole("button", { name: "Collapse sidebar", exact: true }),
     ).toBeFocused();
+    await expect(page.locator(".dashboard")).toHaveAttribute(
+      "data-sidebar-collapsed",
+      "false",
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
     if (evictHiddenFocus) {
       await page.setViewportSize({ width: 390, height: 844 });
       await expect(mobile).toBeFocused();
-      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.setViewportSize({ width: 1280, height: 768 });
       await expect(
         page.getByRole("button", { name: "Collapse sidebar", exact: true }),
       ).toBeFocused();
@@ -302,7 +395,7 @@ test("sidebar preserves the desktop choice across mobile without moving content 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(from).toBeFocused();
   await expect(page.getByRole("dialog", { name: "Dashboard navigation" })).toBeHidden();
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(from).toBeFocused();
   await expect(page.locator(".sidebar")).toHaveCSS("width", "80px");
 });
@@ -321,7 +414,7 @@ test("sidebar preserves the desktop choice across mobile with an open drawer", a
     page.getByRole("button", { name: "Close dashboard navigation", exact: true }),
   ).toBeFocused();
   await page.screenshot({ path: info.outputPath("sidebar-open-drawer.png") });
-  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.setViewportSize({ width: 1280, height: 768 });
   await expect(desktop).toBeFocused();
   await expect(desktop).toHaveAttribute("aria-expanded", "true");
   await expect(
@@ -350,7 +443,7 @@ test("short laptop sidebar scrolls every group while keeping its controls visibl
   expect(box!.y + box!.height).toBeLessThan(480);
   const scroller = page.locator(".dashboard-navigation-container");
   expect(await scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-  await expect(scroller).toHaveCSS("scrollbar-width", "thin");
+  await expect(scroller).toHaveCSS("scrollbar-width", "none");
   expect(
     await scroller.evaluate(
       (element) => getComputedStyle(element, "::-webkit-scrollbar").display,

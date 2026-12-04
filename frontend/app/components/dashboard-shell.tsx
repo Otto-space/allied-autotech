@@ -78,7 +78,14 @@ export function DashboardShell({
   const [busy, setBusy] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem("allied-dashboard-sidebar-collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
   const menuButton = useRef<HTMLButtonElement>(null);
   const collapseButton = useRef<HTMLButtonElement>(null);
   const mobileDialog = useRef<HTMLDialogElement>(null);
@@ -87,7 +94,9 @@ export function DashboardShell({
     session?.workforceManaged ? "/staff/workforce/access" : null,
     parseWorkforceAccess,
   );
-  useWorkforceRefresh(workforce.refresh, workforce.data);
+  // Routine checks preserve mounted forms. Explicit access changes still use
+  // the strict foreground refresh below.
+  useWorkforceRefresh(workforce.revalidate, workforce.data);
   // Retain a mounted workspace while a fresh check is pending. It stays hidden
   // and inert until verified; failures and scope changes still discard it.
   const retainedWorkforce =
@@ -211,11 +220,11 @@ export function DashboardShell({
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      if (window.matchMedia("(max-width: 900px)").matches) opener?.focus();
+      if (window.matchMedia("(width < 1024px)").matches) opener?.focus();
     };
   }, [menuOpen, session]);
   useEffect(() => {
-    const mobile = window.matchMedia("(max-width: 900px)");
+    const mobile = window.matchMedia("(width < 1024px)");
     let previousMobile = mobile.matches;
     let breakpointFocus: Element | null = null;
     function rememberBreakpointFocus(event: FocusEvent) {
@@ -420,7 +429,15 @@ export function DashboardShell({
             aria-expanded={!sidebarCollapsed}
             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setSidebarCollapsed((value) => !value)}
+            onClick={() => {
+              const next = !sidebarCollapsed;
+              setSidebarCollapsed(next);
+              try {
+                localStorage.setItem("allied-dashboard-sidebar-collapsed", String(next));
+              } catch {
+                // The collapse control works even when storage is unavailable.
+              }
+            }}
           >
             {sidebarCollapsed ? (
               <PanelLeftOpen size={20} />
@@ -528,7 +545,9 @@ export function DashboardShell({
             ) && (
               <p className="notice" role="status">
                 Your existing records remain available.{" "}
-                {!checkoutEnabled ? "New online payments are unavailable. " : ""}
+                {!checkoutEnabled
+                  ? "Regular online payments are unavailable. Any previously confirmed payment remains recorded. "
+                  : ""}
                 {!bookingRequestsEnabled
                   ? "New booking requests and appointment changes are unavailable. "
                   : ""}
@@ -615,6 +634,7 @@ export function DashboardShell({
             !/^\/admin\/services\/[^/]+$/.test(pathname) &&
             !/^\/admin\/service-categories\/[^/]+$/.test(pathname) &&
             !/^\/admin\/bookings\/[^/]+$/.test(pathname) &&
+            !/^\/admin\/workforce\/bookings\/[^/]+$/.test(pathname) &&
             pathname !== (audience === "staff" ? "/admin" : "/dashboard") && (
               <nav className="breadcrumbs dashboard-breadcrumbs" aria-label="Breadcrumb">
                 <Link href={audience === "staff" ? "/admin" : "/dashboard"}>
@@ -657,9 +677,19 @@ export function DashboardShell({
                 }
               >
                 {session.workforceManaged ? (
-                  <>
+                  <div
+                    aria-busy={!verifiedWorkforce || workforce.refreshing}
+                    style={
+                      retainedWorkforce && !verifiedWorkforce
+                        ? { minHeight: "min(65vh, 40rem)" }
+                        : undefined
+                    }
+                  >
                     {retainedWorkforce && (
-                      <div hidden={!verifiedWorkforce} inert={!verifiedWorkforce}>
+                      <div
+                        hidden={!verifiedWorkforce}
+                        inert={!verifiedWorkforce || workforce.refreshing}
+                      >
                         {workforcePage?.id === "profile" ||
                         workforcePage?.id === "security" ||
                         workforcePage?.id === "notifications" ||
@@ -670,6 +700,7 @@ export function DashboardShell({
                             key={workforceAccessKey(retainedWorkforce)}
                             access={retainedWorkforce}
                             refreshAccess={workforce.refresh}
+                            revalidateAccess={workforce.revalidate}
                           >
                             {children}
                           </WorkforceWorkspace>
@@ -710,7 +741,7 @@ export function DashboardShell({
                         </button>
                       </>
                     )}
-                  </>
+                  </div>
                 ) : (
                   children
                 )}

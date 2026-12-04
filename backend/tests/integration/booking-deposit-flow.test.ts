@@ -1,4 +1,8 @@
-import { testBranchCapacity, testCapability } from "../helpers/owner-policy.js";
+import {
+  testBranchCapacity,
+  testBranchResources,
+  testCapability,
+} from "../helpers/owner-policy.js";
 import { randomUUID } from "node:crypto";
 
 import request from "supertest";
@@ -14,7 +18,6 @@ import {
 import { prisma } from "../../src/config/database.js";
 import type { UserRole } from "../../src/generated/prisma/enums.js";
 import { ExpirationWorker } from "../../src/workers/expiration.worker.js";
-import { BookingReminderWorker } from "../../src/workers/booking-reminder.worker.js";
 
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === "true";
 const origin = "http://localhost:3000";
@@ -91,7 +94,7 @@ describe.skipIf(!runDatabaseTests)(
   () => {
     afterAll(async () => prisma.$disconnect());
 
-    it("serializes a requested slot, requires staff confirmation, and invalidates reminders on reschedule", async () => {
+    it("serializes a requested slot, requires staff confirmation, and preserves reminders when rescheduling validation fails", async () => {
       const app = createApp({ checkReadiness: async () => undefined });
       const branch = await prisma.branch.create({
         data: {
@@ -120,10 +123,18 @@ describe.skipIf(!runDatabaseTests)(
           pricingType: "FIXED",
           priceKobo: 1005n,
           durationMinutes: 60,
+          preparationMinutes: 0,
+          cleanupMinutes: 0,
         },
       });
       await testCapability(staff.id, "BOOKING_CONFIRM");
       await testBranchCapacity(branch.id, admin.id);
+      await testBranchResources(
+        branch.id,
+        admin.id,
+        [service.id],
+        [staff.staffProfile!.id],
+      );
       const startsAt = new Date(Date.now() + 8 * 24 * 3_600_000);
       startsAt.setUTCHours(10, 0, 0, 0);
       const published = await request(app)
@@ -135,7 +146,7 @@ describe.skipIf(!runDatabaseTests)(
           staffId: staff.staffProfile!.id,
           startsAt: startsAt.toISOString(),
         });
-      expect(published.status).toBe(201);
+      expect(published.status, JSON.stringify(published.body)).toBe(201);
       const slotId = published.body.data.id as string;
 
       const publicSlots = await request(app).get(
@@ -177,7 +188,7 @@ describe.skipIf(!runDatabaseTests)(
         .get(`/api/v1/customers/bookings/${bookingId}`)
         .set("Cookie", winningSession.cookie);
       expect(confirmed.body.data.status).toBe("CONFIRMED");
-      expect(confirmed.body.data.reminders).toHaveLength(1);
+      expect(confirmed.body.data.reminders).toHaveLength(3);
       expect(confirmed.body.data.depositPaidAt).toBeNull();
 
       const privateDraft = await request(app)
@@ -211,48 +222,36 @@ describe.skipIf(!runDatabaseTests)(
         .patch(`/api/v1/customers/bookings/${bookingId}/schedule`)
         .set(mutation(winningSession, "booking-reschedule-once"))
         .send({ slotId: replacement.body.data.id, expectedVersion: 1 });
-      expect(moved.status).toBe(200);
-      expect(moved.body.data.customerRescheduleCount).toBe(1);
-      expect(moved.body.data.reminders).toHaveLength(1);
-      expect(moved.body.data.status).toBe("REQUESTED");
-      expect(moved.body.data.quotes).toEqual([]);
-      const movedReplay = await request(app)
-        .patch(`/api/v1/customers/bookings/${bookingId}/schedule`)
-        .set(mutation(winningSession, "booking-reschedule-once"))
-        .send({ slotId: replacement.body.data.id, expectedVersion: 1 });
-      expect(movedReplay.status).toBe(200);
-      expect(movedReplay.body.data.replayed).toBe(true);
-      expect(movedReplay.body.data.customerRescheduleCount).toBe(1);
-      expect(movedReplay.body.data.quotes).toEqual([]);
-      const dueReminder = await prisma.bookingReminder.findFirstOrThrow({
-        where: { bookingId },
+
+      // The current contract requires a reason and staff-reviewed approval.
+      expect(moved.status, JSON.stringify(moved.body)).toBe(422);
+
+      const unchanged = await prisma.booking.findUniqueOrThrow({
+        where: { id: bookingId },
       });
-      expect(dueReminder.status).toBe("CANCELLED");
-      await new BookingReminderWorker().runOnce(100);
+
+      expect(unchanged.status).toBe("CONFIRMED");
+      expect(unchanged.bookingSlotId).toBe(slotId);
+      expect(unchanged.customerRescheduleCount).toBe(0);
+
       expect(
-        await prisma.notification.count({
-          where: { resourceId: bookingId, deduplicationKey: { contains: "reminder" } },
+        await prisma.bookingRescheduleRequest.count({
+          where: { bookingId },
         }),
       ).toBe(0);
-      const secondMove = await request(app)
-        .patch(`/api/v1/customers/bookings/${bookingId}/schedule`)
-        .set(mutation(winningSession, "booking-reschedule-twice"))
-        .send({ slotId, expectedVersion: 2 });
-      expect(secondMove.status).toBe(409);
-      const reconfirmed = await request(app)
-        .post(`/api/v1/staff/bookings/${bookingId}/status`)
-        .set(mutation(staffSession))
-        .send({
-          status: "CONFIRMED",
-          expectedVersion: moved.body.data.version,
-          resourceReviewNote: "Synthetic replacement resources checked",
-        });
-      expect(reconfirmed.status).toBe(200);
+
+      const reminders = await prisma.bookingReminder.findMany({
+        where: { bookingId },
+      });
+
+      expect(reminders).toHaveLength(3);
+      expect(reminders.every((reminder) => reminder.status === "PENDING")).toBe(true);
+
       const disruption = await request(app)
         .post(`/api/v1/staff/bookings/${bookingId}/disruption`)
         .set(mutation(staffSession))
         .send({
-          expectedVersion: reconfirmed.body.data.version,
+          expectedVersion: unchanged.version,
           reason: "Synthetic workshop disruption",
         });
       expect(disruption.status).toBe(200);

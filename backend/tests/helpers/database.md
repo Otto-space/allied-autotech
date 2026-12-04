@@ -56,3 +56,91 @@ fixtures on the verified isolated target. The backend's 30-second test and 60-se
 setup limits accommodate complete PostgreSQL/cryptographic flows; their data and
 permission assertions are unchanged. The 1,000-attempt reconciliation scenario has
 its own 60-second limit.
+
+## Self-contained workforce booking discovery acceptance
+
+The workforce booking discovery suite no longer depends on historical
+fixture manifests or a hardcoded database name and port.
+
+It reuses the synthetic workforce fixture and isolated database guard.
+The suite remains explicitly separate from ordinary database CI runs.
+
+### Required environment
+
+- A newly created and migrated disposable local database ending in
+  _test or _ci.
+- No existing users, bookings, sessions, payments, orders or invoices.
+- NODE_ENV=test.
+- RUN_DATABASE_TESTS=true.
+- RUN_WORKFORCE_DISCOVERY_TESTS=true.
+- CONFIRM_EMPTY_MIGRATION_DATABASE=true.
+- TEST_DB_NAME matching DB_NAME.
+- Verified local PostgreSQL host, port and database identity.
+- Restricted runtime credentials without elevated privileges,
+  database or table ownership, or TRUNCATE permissions.
+- External payment, email and SMS delivery disabled.
+
+Provision the schema using separate migration administration
+credentials. Execute the tests using restricted runtime credentials.
+
+Do not grant the runtime role access to the migration ledger or
+schema creation privileges.
+
+### Focused execution
+
+From the backend directory, after safe database provisioning:
+
+    $env:RUN_DATABASE_TESTS = "true"
+    $env:RUN_WORKFORCE_DISCOVERY_TESTS = "true"
+
+    & .\node_modules\.bin\vitest.cmd run tests/integration/workforce-bookings.test.ts --maxWorkers=1
+
+The suite verifies:
+
+- Scoped customer, vehicle and branch projections.
+- Operations and Customer Service authorization.
+- Complete scoped pagination and literal multi-term search.
+- Booking status filtering and foreign-branch exclusion.
+- Rejection of technicians, revoked responsibilities, suspended staff,
+  customers and anonymous callers.
+- Rejection of invalid and duplicated query parameters.
+- Preservation of domain records included in the test snapshot.
+- Exact reconciliation between successful reads and audit events.
+- Removal of temporary authenticated sessions.
+
+Retain test reports and preservation receipts outside the repository.
+Remove only the disposable database and runtime role created for the
+execution. Never substitute an existing application database.
+
+### Release integration evidence - 4 December 2026
+
+Base candidate:
+
+    e052ffd0719618dc3e419d719ac949d8f056e6ac
+
+The corrected suite was executed using PostgreSQL 18.6 and a verified
+restricted runtime role.
+
+Results:
+
+- All 135 migrations applied successfully.
+- No representable Prisma schema drift detected.
+- Four workforce tests passed, zero failed and zero skipped.
+- Eleven successful reads and eleven corresponding audit events.
+- Original domain snapshot hashes unchanged.
+- Zero remaining authenticated sessions, independently verified.
+- Temporary database and runtime role removed successfully.
+- All four homepage visual tests passed.
+- All eight customer dashboard visual tests passed.
+- All sixteen conditional acceptance cases passed locally.
+
+Visual acceptance covered 360, 390, 768 and 1440 pixel viewports.
+
+Non-blocking Web Crypto experimental warnings and a PostgreSQL client
+concurrent-query deprecation warning were observed. Review these
+before future dependency major-version upgrades.
+
+These results concern the tested local candidate and corrections.
+Hosted staging acceptance, production database compatibility,
+payment-provider settlement and deployment readiness remain separate
+release gates.

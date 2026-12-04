@@ -46,6 +46,8 @@ it("scans all three public catalogues without cookies and includes later-page ID
   expect(xml).toContain(`https://allied.example/vehicles/${id(3)}`);
   expect(xml).not.toContain("lastmod");
   expect(xml).not.toContain("dashboard");
+  expect(xml).toContain("https://allied.example/terms-of-use");
+  expect(xml).toContain("https://allied.example/terms-and-conditions");
   expect(fetch).toHaveBeenCalledTimes(4);
   for (const [, options] of fetch.mock.calls) {
     expect(options?.credentials).toBe("omit");

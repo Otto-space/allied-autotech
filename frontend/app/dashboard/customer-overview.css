@@ -8,11 +8,11 @@
   gap: 20px;
 }
 .customer-overview .overview-welcome h1 {
-  font-size: 30px;
+  font-size: clamp(25px, 2.2vw, 32px);
   line-height: 1.25;
 }
 .dashboard .dashboard-content .customer-overview h2 {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.35;
   margin: 0 0 10px;
 }
@@ -23,8 +23,8 @@
   overflow-wrap: anywhere;
 }
 .dashboard .dashboard-content .customer-overview p {
-  font-size: 13px;
-  line-height: 1.7;
+  font-size: 14px;
+  line-height: 1.6;
   margin: 6px 0 12px;
   color: #435563;
 }
@@ -44,7 +44,7 @@
   box-shadow: var(--focus-shadow);
 }
 .customer-care {
-  margin: 24px 0 36px;
+  margin: 18px 0 28px;
 }
 .overview-release-note {
   max-width: 80ch;
@@ -62,8 +62,8 @@
 }
 .care-primary-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
   align-items: start;
 }
 .care-service-column {
@@ -78,11 +78,12 @@
 .care-review,
 .customer-care-next,
 .customer-care-secondary {
-  border: 1px solid #cbd5df;
-  border-radius: 8px;
+  border: 1px solid #dce1e6;
+  border-radius: 14px;
   background: white;
-  padding: 24px;
+  padding: 22px;
   min-width: 0;
+  box-shadow: 0 8px 26px #141a2208;
 }
 .care-service {
   background: var(--ink);
@@ -91,6 +92,7 @@
 }
 .customer-care-next {
   color: var(--ink);
+  border-top: 3px solid var(--brand-red);
 }
 .customer-overview .customer-care-next :is(h2, h3) {
   color: var(--ink);
@@ -246,7 +248,7 @@
   overflow-wrap: anywhere;
 }
 .customer-care-secondary {
-  margin-top: 20px;
+  margin-top: 16px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 24px;
@@ -366,7 +368,7 @@
 }
 @media (max-width: 600px) {
   .customer-overview .overview-welcome h1 {
-    font-size: 27px;
+    font-size: 25px;
   }
   .care-service,
   .care-empty,
@@ -374,7 +376,7 @@
   .care-review,
   .customer-care-next,
   .customer-care-secondary {
-    padding: 18px;
+    padding: 18px 16px;
   }
   .care-vehicle {
     gap: 12px;
@@ -522,4 +524,85 @@
 }
 .care-attention-grid .care-status {
   margin-top: 8px;
+}
+
+/* Premium customer overview: distinct next steps and calm, scannable history. */
+.customer-overview .overview-welcome {
+  padding: 6px 0 16px;
+  border-bottom: 1px solid #dce0e4;
+}
+.customer-overview .overview-welcome h1 {
+  font-weight: 750;
+  letter-spacing: -0.045em;
+  color: #171a20;
+}
+.customer-overview .overview-welcome p {
+  font-size: 14px;
+  color: #515a66;
+}
+.customer-overview .care-service {
+  background: linear-gradient(145deg, #1d2028, #12151b 72%, #331019);
+  border-color: #393139;
+  box-shadow: 0 18px 40px #171a201a;
+}
+.customer-overview
+  :is(
+    .care-empty,
+    .care-vehicle-summary,
+    .care-review,
+    .customer-care-next,
+    .customer-care-secondary
+  ) {
+  border-color: #e0e1e5;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px #171a2008;
+}
+.customer-overview .care-attention-grid > section {
+  border: 1px solid #e0e1e5;
+  border-top: 3px solid #b52238;
+  border-radius: 12px;
+  box-shadow: 0 8px 26px #171a2008;
+}
+.customer-overview .overview-metrics {
+  gap: 12px;
+  border: 0;
+  background: transparent;
+}
+.customer-overview .overview-metric {
+  background: #fff;
+  border: 1px solid #e1e3e7;
+  border-top: 3px solid #a71b30;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px #171a2008;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+.customer-overview .overview-metric:hover {
+  border-color: #b52238;
+  box-shadow: 0 10px 28px #171a2014;
+}
+.customer-overview .overview-metric-label svg {
+  color: #ac2035;
+  opacity: 1;
+}
+.customer-overview .overview-panel {
+  border-color: #e0e1e5;
+  border-radius: 14px;
+  box-shadow: 0 8px 26px #171a2008;
+}
+.customer-overview .customer-activity-heading {
+  border-top-color: #e0e1e5;
+}
+.customer-overview .care-timeline li::before {
+  background: #f25e70;
+  box-shadow: 0 0 0 3px #ffffff35;
+}
+.customer-overview .care-timeline li:not(:last-child)::after {
+  background: #ed8b97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .customer-overview .overview-metric {
+    transition: none;
+  }
 }

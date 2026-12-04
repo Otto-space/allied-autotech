@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures/authentication-test";
+import { test, expect, expectAvailabilityOutage } from "../fixtures/authentication-test";
 import AxeBuilder from "@axe-core/playwright";
 import { expectAuthControlReachable } from "../fixtures/auth-layout";
 import { resetFixture, resetToken, resetPassword } from "../fixtures/password-reset";
@@ -158,10 +158,7 @@ test("complete reset clears secrets, announces session change and offers sign in
     route.fulfill({ status: 503, json: { success: false } }),
   );
   await page.goto(linked);
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(
-    page.getByRole("complementary", { name: "Online availability" }),
-  ).toBeVisible();
+  await expectAvailabilityOutage(page);
   await page.evaluate(() => {
     (window as typeof window & { resetEvents?: number }).resetEvents = 0;
     window.addEventListener("aat:session-changed", () => {

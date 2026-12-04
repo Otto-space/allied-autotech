@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight, KeyRound, Mail } from "lucide-react";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
-import "../login/login.css";
+import "./access-shell.css";
 
 const contexts = {
   mfa: {
@@ -51,7 +51,8 @@ export function AccessShell({
   return (
     <main
       id="main"
-      className={`login-page${mode === "register" && showRegistrationPanel ? " register-page" : ""}`}
+      className={`login-page access-experience${mode === "register" && showRegistrationPanel ? " register-page" : ""}`}
+      data-access-mode={mode}
     >
       <a className="login-skip" href={`#${anchor}`}>
         {skip}
@@ -60,24 +61,19 @@ export function AccessShell({
         <Link className="login-brand" href="/" aria-label="Allied AutoTech home">
           <Brand />
         </Link>
-        <p>Built on trust, driven by quality.</p>
+        <span className="access-header-label">Account services</span>
       </div>
       <div className="login-layout">
-        {mode === "register" && showRegistrationPanel && (
-          <aside className="login-editorial" aria-label="Your customer account">
-            <div className="login-story">
-              <span className="login-kicker">Your Allied AutoTech account</span>
-              <h2>An account for your vehicle care.</h2>
-              <p>Keep your vehicle details and enquiries together.</p>
-              <div className="login-story-help">
-                <p>
-                  Use your own email address and a password you haven’t used elsewhere.
-                </p>
-                <Link href="/help/account-security">Help with your account</Link>
-              </div>
-            </div>
-          </aside>
-        )}
+        <aside
+          className={`access-visual${mode === "login" ? " login-photo" : ""}${mode === "register" && showRegistrationPanel ? " login-editorial" : ""}`}
+          aria-hidden="true"
+        >
+          <div className="access-visual-image" />
+          <div className="access-visual-copy">
+            <span>Allied AutoTech</span>
+            <p>Expert care. Connected experience.</p>
+          </div>
+        </aside>
         <section className="login-content" aria-label={label}>
           <nav className="login-breadcrumb" aria-label="Breadcrumb">
             <ol>
@@ -101,9 +97,13 @@ export function AccessShell({
         </section>
       </div>
       <footer className="login-footer">
-        <span>Allied AutoTech</span>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/help">Help Centre</Link>
+        <span>© {new Date().getFullYear()} Allied AutoTech. All rights reserved.</span>
+        <nav aria-label="Account footer links">
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms-of-use">Terms of Use</Link>
+          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
+          <Link href="/help">Help Centre</Link>
+        </nav>
       </footer>
     </main>
   );

@@ -15,6 +15,13 @@ for (const width of [320, 375, 430, 768, 1280, 1440, 1920])
     await expect(
       page.getByRole("heading", { name: "Update · Branch", exact: true }),
     ).toBeVisible();
+    const overviewLink = page
+      .getByRole("navigation", { name: "Breadcrumb", exact: true })
+      .getByRole("link", { name: "Overview", exact: true });
+    await expect(overviewLink).toBeVisible();
+    const target = await overviewLink.boundingBox();
+    expect(target!.height).toBeGreaterThanOrEqual(24);
+    expect(target!.width).toBeGreaterThanOrEqual(24);
     const reads = f.reads.length;
     await page
       .locator(".wa-event")

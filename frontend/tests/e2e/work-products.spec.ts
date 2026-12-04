@@ -71,7 +71,11 @@ for (const width of [320, 768, 1440])
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
     if (width === 1440) {
-      // A full navigation intentionally starts a fresh dashboard shell.
+      // The signed-in sidebar choice persists across dashboard navigation.
+      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
+      await expect(
+        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+      ).toBeVisible();
       await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

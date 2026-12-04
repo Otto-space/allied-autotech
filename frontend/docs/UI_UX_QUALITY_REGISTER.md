@@ -13788,3 +13788,378 @@ several purchase and dashboard CSS files is replaced with charcoal. All remainin
 cool-blue literals across page-specific CSS, state variants and media still need
 an explicit contrast and browser pass. No all-pages visual acceptance is claimed.
 Retain status semantics, 44px controls and the existing production no-write gates.
+
+### 23 November: staging-only approved-booking deposit checkout (local, unverified UI)
+
+- Route: `/dashboard/bookings/[bookingId]` (customer, confirmed booking with an
+  accepted latest quotation) and `/dashboard/payments/[paymentId]`.
+- User-visible preparation: server-advertised staging-only capability, explicit
+  20% deposit and 80% workshop balance, cancellation/reschedule summary, opt-in
+  checkbox, request creation with stable idempotency, uncertainty guidance and
+  Paystack-only provider choice for booking deposits. Shop checkout remains
+  independently gated. No auto-payment or claims of payment success.
+- Evidence: code review and backend focused gates only. **Not rendered or browser
+  accepted:** frontend dependencies are unavailable locally (offline install
+  stopped on uncached `zod-validation-error`); desktop/mobile layout, focus,
+  screen reader and real authenticated customer journeys remain pending.
+- Priority: P0 checkout correctness. Status: local implementation, hold release.
+  Next: real PostgreSQL 17 isolated replay; frontend full checks and browser QA
+  at 320/390/1440px; Paystack verified test-mode webhook and refund review.
+
+Follow-up: frontend dependencies were installed successfully. `next typegen &&
+tsc --noEmit`, lint, a focused 14-test checkout/capabilities suite and the
+Next.js optimized production build passed. Rendered authenticated acceptance is
+still pending; no test-mode charge has been created.
+
+### 25 November: accepted quotation with disabled deposit checkout
+
+- Route: `/dashboard/bookings/[bookingId]`, customer, confirmed booking with
+  accepted latest quotation and no linked deposit payment.
+- Observed on hosted staging: the accepted quote was visible while online
+  payments were unavailable, but the deposit checkout component returned no
+  next-step explanation. P1 customer clarity.
+- Local candidate: show an explicit accepted-quotation and payment-unavailable
+  state, without enabling the payment button or claiming a charge. Existing
+  permission/provider gates and the enabled 20% checkout remain unchanged.
+- Focused unit coverage added; hosted desktop/mobile visual verification and
+  real Paystack test-mode acceptance remain pending. No live transaction.
+
+### 25 November: workforce permission-refresh layout stability
+
+- Route: `/admin/workforce/bookings/[id]`, managed staff, periodic access
+  verification. P1 layout disruption reported while the page repeatedly checks
+  access; source inspection confirms a 30-second workforce refresh hides the
+  permitted workspace until its access check settles.
+- Local candidate: retain the workspace's approximate vertical space while its
+  contents are hidden and inert, and announce the in-progress verification.
+  Existing 30-second access checks, failure handling and authorization remain.
+- This reduces the page collapse rather than removing access rechecks. Real-role
+  hosted visual checks at desktop/mobile widths and observation through several
+  refresh cycles remain required; no security or UI acceptance is claimed yet.
+
+Complete local frontend regression: 1,617 passed and 12 skipped, 233 test files
+passed and two skipped. Optimized Next.js production build, typecheck and lint
+also passed. No authenticated booking UI or mobile browser screenshot was
+collected on this uncommitted source; hosted evidence remains mandatory.
+
+### 26 November: staging dashboard layout and collection-copy repair (candidate)
+
+- Scope: customer/admin dashboard shell, record table containers, customer
+  support dock and customer Orders introduction. Based on observed staging
+  mobile overlap and cramped expanded-sidebar/table layouts.
+- The expanded desktop sidebar is narrowed from 256px to 224px, preserving
+  the 80px collapsed navigation and the existing mobile menu breakpoint.
+  Dashboard content gutters and semantic table scrolling are made more
+  responsive; table cell density is slightly reduced without hiding columns.
+- The dashboard mobile support controls are compact and icon-only rather than
+  a full-width bar. The public site support treatment remains unchanged.
+- Customer Orders now describes branch collection, consistent with the
+  collection-only cart flow; no shipping or checkout policy is altered.
+- Added an isolated browser regression for desktop sidebar geometry and mobile
+  support dock reachability. **Pending:** run that browser regression and
+  visually inspect 320/390/768/1024/1440px layouts before publication.
+  No staging deployment, transaction or database changes have been made.
+
+### 26 November: narrow-phone order, invoice and vehicle-purchase cards (candidate)
+
+- Routes: `/dashboard/orders`, `/dashboard/invoices`, and
+  `/dashboard/vehicle-transactions`. The existing responsive card presentation
+  stays in place below the laptop breakpoints; no table columns or actions are
+  removed.
+- At 420px and below, status/page-size filters can use full-width rows and
+  record-card values/actions are stacked instead of competing for half-width
+  columns. Vehicle-purchase related filters and action cells receive the same
+  treatment.
+- Source formatting and whitespace checks pass. **Pending:** rendered checks
+  with representative rows at 320/390px and desktop table views. The isolated
+  local Next.js dev server could not start because the execution environment
+  returned `uv_interface_addresses` before serving any page; this is not an
+  application layout assertion or a completed browser test.
+
+### 26 November: admin invoice laptop-density correction (candidate)
+
+- Route: `/admin/invoices`, at expanded-sidebar laptop widths. The invoice
+  ledger's fixed minimum amount column competes with five other columns at
+  roughly 1024px, even after narrowing the dashboard sidebar.
+- Move the existing semantic invoice record-card layout to 1150px and below.
+  Preserve the desktop ledger at wider widths, the invoice detail links, source
+  disclosures, totals, status badges and keyboard focus behaviour.
+- Add fixture-based checks at 1024px (card) and 1440px (table), including
+  horizontal document overflow and a no-write assertion. Rendered execution
+  remains pending; no financial records or API contracts were changed.
+
+### 26 November: payment deadline clarity and laptop-width detail layout (local candidate)
+
+An existing unpaid request can retain the server's `REQUIRES_PAYMENT` state
+after its deadline, while new attempts are correctly blocked. The customer
+payment summary now explicitly explains the elapsed deadline without relabeling
+the authoritative record as expired or implying payment occurred. The payment
+detail switches to a single-column layout by 1200px viewport width, accounting
+for the narrower but still-open dashboard sidebar. Synthetic browser assertions
+cover the unchanged status, blocked checkout, no payment writes, horizontal
+overflow and payment layout at 1024/1200/1440px. Source changes do not activate
+staging checkout or touch existing payments. Compiled browser acceptance remains
+pending; this is not a live deployment or production verification.
+
+### 26 November: customer quotations and workshop booking list density (local candidate)
+
+- Customer booking quotations: use the existing labelled record layout through
+  900px viewport width so long item descriptions, amounts and quantities do not
+  compete for four narrow columns beside the dashboard sidebar. Preserve the
+  semantic table above that breakpoint and all quotation review controls.
+- Workshop booking list: use the existing two-column record cards through
+  1200px, leaving the six-column ledger for wider desktops. Keep filter fields,
+  appointment links, status values and accessibility labels intact.
+- Synthetic browser assertions now distinguish record/table layout at 900/1024px
+  and 1024/1150/1280px respectively, check document overflow and assert no
+  unexpected writes. Rendered browser acceptance is still pending.
+
+### 26 November: admin booking detail and quotation editor spacing (local candidate)
+
+- Widen the existing single-column breakpoint for booking detail operation panels,
+  summary facts and the staff quotation editor to 1200px, giving each form enough
+  usable space beside the open sidebar.
+- Extend the booking detail's established narrow-screen form and labelled line-item
+  presentation to 800px so tablet-width layouts avoid compressed field pairs.
+- Add synthetic work-order geometry checks at 768/1024/1280px, with unchanged
+  record values, no horizontal document scrolling and no writes. Interactive
+  browser execution and screenshot acceptance are still pending.
+
+### 26 November: admin order and parts-inventory table density (local candidate)
+
+- Admin orders: extend the existing labelled order cards and two-column filter
+  treatment through 1200px so fulfilment status, amount and customer details
+  remain legible with the expanded sidebar open.
+- Admin inventory: keep the established labelled stock records through 1199px
+  without also collapsing desktop filter and inventory-creation controls.
+- Synthetic viewport assertions cover 1024/1200/1440px for orders and
+  1024/1199/1440px for inventory, checking row visibility, document overflow
+  and no writes. Rendered browser execution is still pending.
+
+### 26 November: customer directory and admin payment review density (local candidate)
+
+- Customer directory: use the existing single-column customer record treatment
+  through 850px, preventing identity details, contact information and status
+  from squeezing into narrow paired columns. The wide-screen four/two-column
+  record arrangements remain intact.
+- Admin payments: stack expanded attempt evidence and reviewer inputs through
+  1250px so the open sidebar does not compress sensitive finance form fields.
+- Add synthetic viewport geometry and no-write checks for 768/850/1024px
+  customers and 1024/1200/1440px payments. Source validation is separate from
+  still-pending rendered browser and authorized-role acceptance.
+
+### 26 November: combined responsive candidate production-build checkpoint
+
+- The combined sidebar, dashboard record/table, booking-detail, quotation and
+  payment-detail changes from responsive batches 1–8 compiled successfully with
+  `npm run build` on Next.js 16.4.6 (webpack). TypeScript, static route generation,
+  build tracing and standalone preparation all completed successfully.
+- The compiled standalone server started locally; focused Playwright execution
+  could not launch because the bundled headless Chromium executable was absent.
+  The available `/usr/bin/chromium` wrapper also failed because its underlying
+  `/usr/lib/chromium/chromium` binary is missing. These are browser-environment
+  failures, not layout assertion results. No page-level visual or authenticated
+  device acceptance is claimed; no live payment or booking action was taken.
+
+### 26 November: staging homepage editorial and image-uniqueness candidate
+
+- Observed staging homepage: a near-opaque black hero image overlay obscured workshop photography; the wheel-alignment photo appeared both in featured services and the workshop gallery; the dark workshop gallery made the page visually heavy. Some product image areas appeared blank in a full-page capture, which may reflect lazy loading and needs scrolled browser verification before treating it as a missing-asset defect.
+- Source candidate: replace the full-bleed overlaid hero with readable dark editorial text on an off-white left panel and unoverlaid photographs on the right; stack image beneath copy on phones. Retain carousel controls, accessible labels, slide destinations and reduced-motion handling. Use a 49vw desktop responsive image hint instead of treating the photo as full viewport width.
+- Source candidate: switch the workshop-gallery background to light grey, cards to white, text to charcoal and links/focus to accessible red; replace the repeated alignment photograph with the distinct existing workshop-equipment photograph. Do not claim a new or invented piece of equipment from imagery.
+- Add homepage browser assertions for unique curated local image sources and absence of the hero pseudo-overlay at all reference breakpoints. Focused unit tests (8/8), targeted lint/format checks, and the optimized Next.js production build passed. Browser rendering acceptance remains blocked by the absent Chromium binary in this execution environment; a signed staging deployment remains a separate release gate.
+
+### 26 November: public-facing hero refinement — batch 1, local candidate
+
+- Repository public-route inventory covers Home, Services (catalogue, service detail, request), Parts (catalogue and product detail), Vehicles (catalogue and listing detail), About, Contact, Help (index and article), Learn/Practice, Search, Reviews, Privacy, authentication/recovery and public cart/checkout/payment/purchase surfaces. Customer dashboards and staff/admin workspaces are tracked separately. This is a source inventory, **not** a claim that every route was visually accepted.
+- Rendered staging baseline inspected at desktop: Home, Services, Parts, Vehicles, About and Contact. Contact's split photographic hero and About's readable separate image column are retained. Services, Parts and Vehicles each had nearly opaque uniform `#080d10d9` hero overlays; vehicle and parts images were visibly obscured despite adequate source assets.
+- Batch 1: replace uniform catalogue overlay fills with page-appropriate directional charcoal fades, preserving white hero text, real image assets and existing enquiry/booking capability conditions. Keep Services image more shaded at its left text region, with clearer right-side workshop photography; give Shop and Vehicles distinct image visibility profiles. No inventory or business-action semantics change.
+- Batch 1: remove visible Home previous/next carousel arrows, preserve four accessible slide dots, pause/play, keyboard Left/Right and touch swipes, and tighten the control pill. Update the focused carousel and E2E navigation assertions accordingly.
+- Rendered acceptance for **these new source edits** is pending a signed staging deployment and browser inspection at 375, 768 and 1440 CSS pixels. Do not count staging baseline screenshots as candidate QA. Remaining groups: catalogues' detail pages and filters, Help/auth/public forms, shared navigation/breadcrumbs/buttons, empty/loading/error states, and cross-route keyboard/mobile acceptance.
+- Local verification: focused Home carousel/audit unit tests passed (8/8), targeted Prettier and ESLint passed, and `npm run build` completed including TypeScript, all 89 static page generations and standalone preparation. The Home E2E tests were updated but not run in a real browser against this candidate.
+
+### 27 November: dashboard modernization goal — staff booking refresh candidate
+
+- Goal tracker: `.goals/dashboard-modernization/goal.md`. Scope is every authenticated dashboard role and route; the existing dashboard page inventory remains the authoritative coverage list. No unreviewed page is marked complete.
+- Highest-priority source finding: `WorkforceBookingDetail` currently suppresses its entire record and all nested forms whenever `useResource` enters a background `refreshing` state. The shared resource hook intentionally preserves cached data during such revalidation; this consumer discards the visual tree, which can cause flicker and draft/focus loss on tab return or reconnect. This is a **source-identified cause**, pending reproduction against an authenticated staff session.
+- Bounded candidate: keep the prior permitted record mounted during recoverable background revalidation and expose a small inline updating message. Continue to suppress a record on initial/fatal loading, changed workforce scope or a mutation response below its required version. Do not change the backend, booking rules, payment flags or permissions.
+- Verification needed: focused unit tests and frontend lint/types; hosted staff booking interaction over repeated background refreshes, stale errors, a changed permission scope, a saved mutation and 375/768/1024/1440px layouts. Inspect the separate `/admin/bookings/[bookingId]` page too; do not assume its refresh behavior is identical.
+- Local checks completed in an isolated clean staging-branch checkout: 3/3 focused visibility tests passed; targeted ESLint, Prettier and frontend TypeScript passed; `git diff --check` passed. No signed commit, push, deployment or authenticated hosted reproduction occurred. The complete route audit and workshop improvements remain open.
+
+### 27 November: consolidated dashboard system candidate — navigation and workflow clarity
+
+- Reduce the expanded shared dashboard sidebar column from 224px to 208px so operational records retain more usable width at laptop breakpoints. Preserve the existing compact/mobile drawer behavior; update the navigation width assertion. Real rendered mobile/table overflow checks remain pending.
+- Move seven existing policy/configuration destinations into a single **Policies & Guidelines** navigation group without changing destination paths, role eligibility or individual action authorization. Add role-visibility and duplicate-destination regression coverage. Staff and administrator group-count expectations change intentionally.
+- Refine the shared booking/workflow status rail with tighter responsive cards, clearer current-step emphasis and controlled word wrapping. This is a shared surface candidate, not an assertion that every feature-specific workflow is verified.
+- Clarify the disabled-payment banner as applying to **regular** online payments and explicitly preserve the distinction between already confirmed payment records and ordinary purchases. This is wording only; capability gates, staging QA test mode and Paystack security are unchanged.
+- Consolidated source changes include the P0 workforce booking background-refresh candidate above. These improvements do not constitute acceptance of the full 273-entry dashboard E2E inventory. Signed-in hosted role workflows, payment callbacks, keyboard/accessibility checks and physical mobile review are still open.
+- Consolidated local gate: `npm run check` passed end to end (repository Prettier, zero-warning ESLint, TypeScript, 1,622 passing Vitest tests / 12 skipped, optimized Next.js build, 89 generated static pages and standalone preparation). Browser E2E execution and authenticated staging acceptance were not part of this local gate.
+- Follow-on staff booking review: the regular `/admin/bookings/[bookingId]` detail already preserves its cached record and unsaved form state during background revalidation, unlike the workforce detail fixed above. Add an explicit non-blocking update explanation while operations remain conservatively disabled until the read settles. Add a held-network-response Playwright regression for mounted summary, unchanged unsaved notes and no writes; execution requires a working Chromium binary (the system wrapper currently points to a missing executable). Do not claim the new browser test passed locally.
+- Appointment-slot source review: the five-column work-slot table remained in dense table mode at 768–1100px, even though the expanded dashboard sidebar substantially narrows the content column. Extend its existing labelled mobile record layout through 1100px while retaining semantic table markup and 1280px desktop rows. Add synthetic 375/768/900/1024/1280px geometry assertions; browser execution remains pending.
+- Workshop capacity and resources source review: resource working-period forms retained three equal columns down to 640px, creating cramped time selectors beside the sidebar. Stack periods through 1050px, and stack resource editor grids and capacity edit fields through 800px. Refine card padding/radius consistently without altering schedule calculations, review confirmations or permissions. Add read-only responsive viewport assertions for 375/768/900/1024/1280px; live browser acceptance remains open.
+- Booking work-order and quotation-adjacent layout review: long service-line descriptions, prices and status forms retained cramped two-column/table layouts at 801–1100px. Extend the existing semantic labelled-row work-order presentation and single-column action forms through 1100px, retaining the complete table on wide desktops. Update the 768/1024/1280px synthetic layout expectation; actual rendered Playwright testing is still pending. Existing quotation editor already stacks at 1200px and was not altered needlessly.
+- Shared ledger and timeline audit: orders already switch to labelled cards through 1200px; payments use a readable evidence/editor stack through 1250px; customer cards collapse through 850px. Workshop booking rows, however, retained two dense columns at 601–900px. Collapse those records to one column and reduce filter density at that range; add 768/844px assertions. Restore the branded workflow progress surface within the shared dashboard spacing rules, which previously overrode the new progress card to transparent. Browser/device acceptance remains open; no customer, order or payment semantics changed.
+- Workforce booking state audit: the responsibility-scoped list deliberately hides results on access mismatch, denied/error and revalidation failure, unlike the ordinary staff booking draft; retain these fail-closed controls. Add a visible **Check bookings again** action directly beside the error explanation, refreshing access and records together, so staff do not have to discover the header refresh control. Adapt the isolated recovery test to exercise this action. No stale or unauthorized records are exposed; browser test execution remains pending.
+- Customer record-list audit: customer bookings, orders and invoices already switch from semantic tables to labelled cards before narrow desktops, but the cards retained two value columns down to 421px, creating awkward label and amount wrapping on common phones. Use one full-width column through 600px on all three surfaces, retaining the wide-screen two-column card layout and existing link/action rules. Extend the existing 320/360/375/390/430px viewport assertions to check this layout; real browser verification remains pending.
+- Customer profile/mobile navigation source pass: the dashboard drawer already uses a viewport-constrained modal surface with a 44px close button, scrollable navigation and a separate mobile breakpoint; preserve its behavior. Shared copy actions were only 36px high and the profile refresh control dropped to 40px on phones. Increase both to 44px minimum and extend existing profile viewport assertions. Customer profile, vehicle garage and support forms already have responsive grid rules; avoid needless overrides. Browser touch-target acceptance remains pending.
+- Shared feedback and disclosure review: the existing feedback component already provides an error alert/status announcement and avoids unsolicited scroll jumps on passive load failures; no behavioral rewrite is needed. Increase shared dashboard disclosure summaries from a 40px to a 44px minimum touch area and add a multi-viewport slot-filter assertion. Browser execution remains pending.
+- Staff customer-directory laptop pass: the four-filter and two-record-column layout still became cramped at 900–1100px with the expanded sidebar. Extend two-column filters and single-column identity records through 1100px, retaining the desktop grid at 1280px and existing role-based visibility. Expand viewport assertions to 375, 768, 850, 1024, 1100 and 1280px. The browser runner remains unavailable locally; responsive assertions have not been executed.
+
+## 2026-11-27 — Workforce booking detail redesign (implementation checkpoint)
+
+**Scope:** `/admin/workforce/bookings/[bookingId]` — workforce/admin booking detail route.
+
+**Branch:** `codex/workforce-booking-details-redesign-20261127`
+
+### Implemented in source
+
+- Replaced the vertically stacked list link, title and refresh action with a compact breadcrumb, page heading and responsive action toolbar.
+- Added a distinct appointment summary with booking status, scheduled time, service, customer, phone, vehicle, branch, assigned staff and duration.
+- Added responsive desktop two-column operational layout; collapses into a single column on tablet and mobile.
+- Retained existing attendance, attendance history, quotation, work estimate, work review, timing review, reschedule, alternative-time and confirmation components.
+- Preserved the existing permission predicates, workforce scope checks, mutation review flows, optimistic-version gates and API calls.
+- During background refresh or refresh failure, the last verified booking remains mounted and visible but becomes inert. This preserves local form drafts while preventing actions against a record that may be stale. Initial loading, initial read errors, scope changes and minimum-version verification continue to withhold the record.
+
+### Files changed
+
+- `frontend/app/components/workforce-booking-detail.tsx`
+- `frontend/app/components/workforce-bookings.css`
+- `.goals/dashboard-modernization/goal.md`
+- `frontend/docs/UI_UX_QUALITY_REGISTER.md`
+
+### Verification status
+
+| Check                                                  | Status                 |
+| ------------------------------------------------------ | ---------------------- |
+| Source changes written to isolated branch              | Complete               |
+| Permission/business logic preserved by component reuse | Source inspection only |
+| Formatting                                             | Not run                |
+| ESLint                                                 | Not run                |
+| TypeScript                                             | Not run                |
+| Unit tests                                             | Not run                |
+| Playwright role/workflow tests                         | Not run                |
+| Responsive browser verification                        | Not run                |
+| Accessibility audit                                    | Not run                |
+| Production build                                       | Not run                |
+| Staging screenshots                                    | Not captured           |
+
+### Outstanding review
+
+1. Verify at 320, 360, 390, 768, 1024, 1366 and 1440 CSS pixels.
+2. Exercise STAFF, ADMIN and SUPER_ADMIN with existing authenticated fixtures.
+3. Verify refresh and reconnect preserve drafts and that controls remain inert until a fresh, permitted record is verified.
+4. Exercise attendance, quotation author/reviewer separation, payment/deposit presentation, estimate review, rescheduling and confirmation.
+5. Inspect Allie and WhatsApp floating controls in the rendered detail page; no global widget implementation was changed in this checkpoint.
+6. Capture desktop/tablet/mobile screenshots and record results here.
+
+**Release state:** Not committed, not merged, not deployed. No production data or live payment was touched. This checkpoint does not complete the wider dashboard modernization goal.
+
+### 1 December 2026 — authentication restoration candidate
+
+The lost 21-file authentication draft is being reconstructed from integrated staging
+`db8c5ef7`. The isolated candidate simplifies MFA by disclosing authenticator
+replacement under recovery guidance, hides the redundant single-factor selector,
+and makes the next step clearer after registration, verification-email resend and
+password-recovery requests. Related CSS and synthetic E2E assertions were updated.
+This reconstruction is not asserted to be identical to the missing original patch.
+Before staging release, verify multi-factor replacement, single-factor verification,
+mobile reflow, accessibility, signed CI and the rendered deployment.
+
+**Mobile sign-in follow-up (390x844, 768x1024):** The connected staging browser
+showed `.login-photo` hidden at 390px; no document horizontal overflow was
+observed. The isolated source candidate adds a compact, non-fixed photo band
+on taller mobile/tablet viewports, while preserving its absence on short and
+zoom-equivalent screens. New focused assertions cover both layouts. Prettier,
+TypeScript, optimized frontend build, and 25 login/MFA unit tests passed.
+Playwright execution is blocked by a missing Chromium binary; neither the
+modified mobile composition nor a live authentication journey is visually
+accepted yet. The current account footer has Privacy and Help but no public
+Terms route, which requires an approved legal destination before linking.
+
+**MFA friction follow-up:** Standard MFA verification no longer shares its
+primary choice surface with an always-visible first-factor setup action. A
+native 44px disclosure reveals the existing setup eligibility control only on
+request; no extra API call or factor enrollment occurs merely by opening it.
+Existing setup/recovery tests were updated, with a new disclosure-regression
+assertion. Server-side MFA, role restrictions, rate limits, and account-recovery
+policy are unchanged. Hosted and focused Playwright acceptance is pending.
+
+### 28 November 2026 — hosted staging regression follow-up
+
+On deployed staging commit `0f51ac5`, the authenticated Mike Otto booking detail showed the appointment, attendance and quotation. At 1440, 800 and 390px, the page had no horizontal document overflow. However, entering an unsaved appointment-timing reason and choosing **Refresh booking** twice reproduced a full "Checking work access" interruption and loss of the draft. The shell also displayed a second breadcrumb above the page's own breadcrumb. The floating support controls intersected quotation text at narrow mobile width; this remains a separate visual acceptance item.
+
+The isolated follow-up branch `fix/staging-workforce-refresh-20261128` switches manual refresh to background record/access revalidation, keeps the workspace inert during access checks and omits the redundant shell breadcrumb. Synthetic browser assertions cover timing and attendance draft retention and transient refresh failure. Patch verification passed; browser execution, signed commit, exact-head CI, hosted recheck and merge are **pending**. The mobile support-dock collision remains open. No booking, quotation, attendance, database, payment or production record was changed.
+
+### 29 November 2026 — workforce job detail mobile support overlap candidate
+
+- Hosted staging, signed-in workshop lead, `/admin/workforce/jobs/[bookingId]`: at 390 CSS px, the fixed vertical support dock occupied the bottom-right corner while the technician assignment editor scrolled beneath it. The **Review job assignment** button and the dock visually intersected. The same job detail otherwise loaded permitted assignment and work-order states. At 320, 390, 768, 1024 and 1440px, there was no document horizontal overflow or offscreen main form control. Selecting a listed technician was inspected without submitting an assignment; the staging job remained unchanged.
+- Cause: `support-widget.css` already places the dock after the responsive booking-detail form, but its scoped rule omitted `.workforce-job-detail`. Source-only candidate extends the same exception to job details and adds isolated no-write geometry checks at 320, 390 and 768px. Existing booking-detail behavior and all other dashboard routes retain their current rules.
+- **Pending:** formatting, Playwright execution, rendered after-fix verification and signed exact-head CI/staging deployment. No production payment, assignment, booking or database mutation was performed. The current Chrome extension also produces unrelated content-script warnings; do not attribute them to Allied without a clean browser reproduction.
+
+## 28 November 2026 — staging quotation payment-stage copy
+
+Staff quotation workspace (`/admin/workforce/bookings/[bookingId]`, authorised quotation roles): the previous introduction said booking deposits were disabled, obscuring the approved post-acceptance 20% online deposit. Updated the explanatory copy to distinguish a free booking request from the 20% deposit on a confirmed booking after quotation acceptance, and the remaining 80% workshop settlement recorded by Finance in Zoho Books. This is wording only; payment gates, percentages, invoices and permissions are unchanged. Source diff review and format verification are required; hosted staff-role visual and keyboard checks remain pending until this change is signed, checked and deployed to staging. No production or live-payment activation.
+
+## 30 November 2026 — dashboard modernization: staff overview visual foundation
+
+**Scope:** `/admin` and the equivalent Staff operational overview for authorized positions. This is the first bounded implementation batch of the owner-approved premium, simpler black/white/red dashboard direction. Shared dashboard navigation components, destinations, account roles and business permissions are deliberately unchanged; the existing shell already uses a dark sidebar and red current-page styling.
+
+- Refined the overview's spacing, heading hierarchy, work-queue rows, red icon guidance, subtle white panels, charcoal access panel, table density and 320px mobile collapse. Preserved the semantic data table, status/retry states, keyboard focus, real counts and independently granted queues.
+- Simplified the overview title to **Work overview**, the assignment section to **Your responsibilities**, and the five queue descriptions to everyday language without changing destinations, permission checks or record scope. Updated the dependent heading and accessible-link Playwright expectations.
+- This is _not_ a complete shared-dashboard redesign or a production release. The design mockups are direction references, not staging screenshots. The account shell, Customer/Finance/Admin page groups and signed mobile support PR remain separate batches.
+- Verification: targeted ESLint and TypeScript passed; optimized Next.js 16.4.6 build passed. Targeted Prettier check was run after formatting. The initial preview without an explicit localhost binding failed with `uv_interface_addresses`; explicit localhost binding started correctly. Focused Playwright tests at 390/1440px could not execute because the system Chromium launcher referred to a missing `/usr/lib/chromium/chromium`. Responsive screenshots, Axe, exact-branch CI and hosted role acceptance remain pending; browser failure is not a test assertion failure. No booking, invoice, Paystack, Zoho Books, database, permission or live payment state was changed.
+
+## 30 November 2026 — shared dashboard navigation and Customer/Finance source candidate
+
+- **Shared shell, all roles:** Below 1200px, modal navigation slides from the left; at 1200px and above the existing expanded/compact sidebar remains. Desktop collapse choice is retained in browser storage where available. Focus/Escape/backdrop behavior and role-based destinations remain unchanged. Improved charcoal/red navigation, active states and reduced-motion handling.
+- **Customer `/dashboard`:** Existing current care, next steps, vehicle, activity and record surfaces use a more consistent charcoal/white/red hierarchy. Counts, statuses, links and payment availability copy are unchanged.
+- **Authorized Finance `/admin/workforce/finance`:** Clearer introductory copy, styled filters and selected-record detail, and labelled payment rows at 1001–1279px. Existing small-screen record layout remains in place at 1000px and below. No new financial metrics, collection or permission operations.
+- **Verification:** Patch applies to current integrated staging 8072763c; `git diff --check` passes. Sidebar and Finance responsive tests now cover 1199/1200px. Frontend modules are absent from this isolated checkout, so Prettier, typecheck, build, Playwright and visual comparison have not run. Mark live Customer/Finance role QA, browser breakpoint checks and signed exact-head CI as pending. Existing staged work from the older local worktree was not imported.
+
+### 1 December: public terms and authentication footer (source candidate)
+
+Added two readable, distinct public legal routes using the existing privacy
+notice typography and responsive layout: Terms of Use for site/accounts and
+Terms & Conditions for services, parts and vehicle enquiries. Shared footer,
+authentication footer, registration explanation and sitemap now link to the
+pages. Copy reflects the documented enquiry-only and payment-gated release,
+does not invent a refund/warranty policy or waive statutory remedies, and
+requires business/legal review against current deployment before publication.
+Source/build checks are separate from hosted visual acceptance.
+
+Nine legal-page browser tests are now included in the account-design runtime
+project: Terms of Use and Terms & Conditions at 320/375/768/1440px with axe and
+overflow assertions, and registration link discovery. Test discovery passed,
+not browser execution. Four focused security/contract unit files passed 37/37.
+
+### 2 December 2026 â€” Group 5 editorial authentication follow-up
+
+Baseline failure captures at 320px show the shared photograph and caption
+pushing verification resend, MFA enrollment and invitation retry below the
+first screen. Compact layouts now put the task first, keep the photograph
+below the form and omit decorative verification and MFA icons. Desktop keeps
+the existing brand assets and editorial two-column composition. The recovery
+outage assertion now synchronizes with provider hydration. Local Edge:
+169/170 on the first matrix, including all 11 prior failures. The remaining reset outage test exposed the same hydration race. Both outage cases passed after applying the shared fix. Four additional viewport capture cases passed.
+Hosted role journeys and owner visual acceptance remain open.
+
+### 2 December 2026 — production integration dashboard regression candidate
+
+Run 46867973719: three active-gradient assertions, mobile customer attention
+focus geometry and the 1024px sidebar breakpoint failed. The candidate preserves
+the approved red gradient and the drawer below 1200px, checks contrast and
+focus, samples geometry atomically with pointer hit-testing, and adds 375px and
+1440px coverage. No runtime design change is included; focused browser validation
+and hosted visual acceptance remain pending. See the dashboard goal evidence record.
+
+### 2 December 2026 - Local production regression acceptance
+
+All 68 focused Microsoft Edge browser tests passed against the final
+production build. The five originally reported CI failures are resolved
+in local focused testing. Browser CSS diagnostics established that the
+active navigation background shorthand was resetting the premium gradient.
+The competing declarations were consolidated while retaining the solid
+fallback, white text, active indicator and keyboard focus treatment.
+
+Full exact-head GitHub CI, hosted acceptance, independent standalone
+packaging, production database readiness and business approval remain
+required. No production deployment or live payment activation is claimed.

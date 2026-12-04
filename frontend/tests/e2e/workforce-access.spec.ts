@@ -11,7 +11,7 @@ test("combined Operations home stays compact and never fetches finance or broad 
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work overview" })).toBeVisible();
   await expect(page.getByText("Position vacant", { exact: true })).toHaveCount(2);
   const nav = page.getByRole("navigation", { name: "Administration", exact: true });
   await expect(nav.getByRole("link", { name: "Overview", exact: true })).toHaveCount(1);
@@ -58,6 +58,21 @@ test("technician updates only technical fields using the existing review modal",
   await page
     .getByLabel("Diagnosis", { exact: true })
     .fill("Synthetic vibration diagnosis");
+  // Routine access polling must not replace an editor with unsaved work.
+  const diagnosisBeforePoll = await page
+    .getByLabel("Diagnosis", { exact: true })
+    .elementHandle();
+  await page.clock.fastForward(30_100);
+  await expect(page.getByLabel("Diagnosis", { exact: true })).toHaveValue(
+    "Synthetic vibration diagnosis",
+  );
+  const sameDiagnosisElement = await page
+    .getByLabel("Diagnosis", { exact: true })
+    .evaluate(
+      (element, previousElement) => element === previousElement,
+      diagnosisBeforePoll,
+    );
+  expect(sameDiagnosisElement).toBe(true);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByLabel("Diagnosis", { exact: true })).toHaveValue(
     "Synthetic vibration diagnosis",
@@ -108,13 +123,11 @@ test("permission loading and revocation discard old-tab content and navigation",
   await expect(
     page.getByText("Checking current responsibility access…", { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Operational overview" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Work overview" })).toHaveCount(0);
   expect(state.reads).not.toContain("/staff/workforce/overview");
   state.hold = false;
   state.release?.();
-  await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work overview" })).toBeVisible();
   state.access.permissions = ["BOOKINGS_READ", "ORDERS_READ"];
   state.access.assignments = [state.access.assignments[0]];
   state.access.version++;
@@ -131,9 +144,7 @@ test("permission loading and revocation discard old-tab content and navigation",
   await page.evaluate(() => {
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("heading", { name: "Operational overview" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("heading", { name: "Work overview" })).toHaveCount(0);
   await expect(
     page
       .getByRole("alert")
@@ -146,7 +157,7 @@ test("mobile technician navigation and job queue stay accessible without horizon
   await fixture(page, true);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Operational overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Work overview" })).toBeVisible();
   const menu = page.getByRole("button", {
     name: /Open.*menu|Open.*navigation|Open menu/i,
   });
