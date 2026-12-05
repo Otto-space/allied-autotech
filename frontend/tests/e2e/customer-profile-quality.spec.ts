@@ -30,10 +30,20 @@ for (const [width, height] of [
       const s = await profileFixture(page);
       await page.goto(path);
       await expect(page).toHaveTitle("Your profile \u00b7 Allied AutoTech");
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-        "content",
-        /noindex/,
-      );
+      // Wait for the private-page metadata to settle without hiding duplicates.
+      // Require exactly one robots element with both privacy directives.
+      const robots = page.locator('meta[name="robots"]');
+      const robotsDirectives = async () =>
+        robots.evaluateAll((elements) =>
+          elements.map((element) =>
+            (element.getAttribute("content") ?? "")
+              .toLowerCase()
+              .split(",")
+              .map((directive) => directive.trim())
+              .sort(),
+          ),
+        );
+      await expect.poll(robotsDirectives).toEqual([["nofollow", "noindex"]]);
       await expect(
         page.getByRole("heading", { name: "Your profile", exact: true }),
       ).toBeVisible();
@@ -59,6 +69,7 @@ for (const [width, height] of [
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       ).toBe(true);
+      await expect.poll(robotsDirectives).toEqual([["nofollow", "noindex"]]);
       expect(s.writes).toEqual([]);
       expect(errors).toEqual([]);
       expect(await page.evaluate(() => [innerWidth, innerHeight])).toEqual([

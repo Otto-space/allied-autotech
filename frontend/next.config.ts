@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   // Vercel packages Next.js routes itself; other hosts keep the standalone server.
   ...(process.env.VERCEL === "1" ? {} : { output: "standalone" as const }),
   poweredByHeader: false,
+  // Resolve metadata before HTML delivery to prevent duplicate streamed
+  // robots metadata during private-page rendering and hydration.
+  htmlLimitedBots: /.*/,
   turbopack: {
     root: projectRoot,
   },
