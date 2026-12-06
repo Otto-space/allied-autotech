@@ -92,3 +92,6 @@ backend/prisma/migrations/20261013100000_customer_profile_revision/migration.sql
 backend/prisma/migrations/20261013110000_notification_preference_revision/migration.sql text eol=lf
 backend/prisma/migrations/20261013120000_operational_scan_checkpoints/migration.sql text eol=lf
 backend/prisma/migrations/20261017153000_promotion_zero_value_configuration/migration.sql text eol=lf
+
+# Preserve the booking deposit constraint migration's original LF checksum.
+backend/prisma/migrations/20261203183000_require_complete_booking_deposit_snapshot/migration.sql text eol=lf
