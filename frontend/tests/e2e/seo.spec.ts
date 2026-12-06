@@ -206,6 +206,17 @@ for (const route of [
     expect(response.headers()["x-robots-tag"]).toBe("noindex, nofollow");
     expect(response.headers()["cache-control"]).toContain("no-store");
     const html = await response.text();
+    const head = html.match(/<head(?:\s[^>]*)?>([\s\S]*?)<\/head>/i);
+    expect(head).not.toBeNull();
+
+    const robots = Array.from(
+      head![1].matchAll(/<meta\b[^>]*\bname=["']robots["'][^>]*>/gi),
+    );
+    expect(robots).toHaveLength(1);
+    expect(robots[0][0]).toMatch(
+      /content=["'](?:noindex,\s*nofollow|nofollow,\s*noindex)["']/i,
+    );
+
     expect(html).not.toContain('rel="canonical"');
   });
 }
