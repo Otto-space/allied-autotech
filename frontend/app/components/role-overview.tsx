@@ -1,4 +1,5 @@
 "use client";
+import { PendingPanel } from "./pending-panel";
 import Link from "next/link";
 import { BrowserPushSettings } from "./browser-push-settings";
 import { bookingReferenceLabel } from "@/lib/booking-appointment";
@@ -230,7 +231,9 @@ export function RoleOverview({
         {resource.loading || resource.refreshing
           ? visible
             ? "Refreshing your overview…"
-            : "Loading your overview…"
+            : customerDesign
+              ? ""
+              : "Loading your overview…"
           : error
             ? "Overview unavailable"
             : resource.refreshError
@@ -240,7 +243,7 @@ export function RoleOverview({
                 : ""}
       </div>
       {error && (
-        <div className="overview-error" role="alert">
+        <div className="overview-error notice error" role="alert">
           <h2>We couldn’t load your overview</h2>
           <p>{error}</p>
           <button className="button secondary" onClick={resource.refresh}>
@@ -338,9 +341,7 @@ export function RoleOverview({
             />
           )}
           {!visible && !error && (
-            <div className="care-loading" role="status">
-              Loading your current vehicle care…
-            </div>
+            <PendingPanel message="Loading your current vehicle care…" />
           )}
         </>
       )}

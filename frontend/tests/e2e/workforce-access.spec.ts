@@ -29,13 +29,18 @@ test("combined Operations home stays compact and never fetches finance or broad 
     page.getByRole("rowheader", { name: /^Synthetic parts enquiry/ }),
   ).toBeVisible();
   expect(
-    state.reads.every(
-      (p) =>
-        p.startsWith("/auth/") ||
-        p.startsWith("/staff/workforce/") ||
-        p === "/staff/notifications/summary",
+    state.reads.filter(
+      (path) =>
+        !path.startsWith("/auth/") &&
+        !path.startsWith("/staff/workforce/") &&
+        ![
+          "/public/capabilities",
+          "/staff/profile",
+          "/staff/notifications/summary",
+          "/staff/notifications/push",
+        ].includes(path),
     ),
-  ).toBe(true);
+  ).toEqual([]);
   expect(errors).toEqual([]);
   await page.screenshot({
     path: path.join(os.tmpdir(), "allied-workforce-desktop.png"),

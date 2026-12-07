@@ -682,6 +682,19 @@ export class ServiceOperationsRepository {
     });
   }
 
+  issuedBookingInvoices(bookingId: string, customerId: string) {
+    return this.database.invoice.findMany({
+      where: {
+        customerId,
+        issuedAt: { not: null },
+        status: { in: ["ISSUED", "PAID"] },
+        OR: [{ bookingId }, { additionalQuote: { is: { bookingId } } }],
+      },
+      select: { id: true, invoiceNumber: true },
+      orderBy: [{ issuedAt: "desc" }, { id: "desc" }],
+    });
+  }
+
   async staffBooking(
     id: string,
     includePayment: boolean,

@@ -22,6 +22,7 @@ export type DashboardDestination = {
 export type DashboardGroup = {
   id: string;
   label: string;
+  compactLabel?: string;
   icon: LucideIcon;
   links: DashboardDestination[];
 };
@@ -35,18 +36,21 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "overview",
     label: "Overview",
+    compactLabel: "Home",
     icon: Home,
     links: [{ href: "/dashboard", label: "Overview" }],
   },
   {
     id: "bookings",
     label: "My bookings",
+    compactLabel: "Bookings",
     icon: CalendarDays,
     links: [{ href: "/dashboard/bookings", label: "Bookings" }],
   },
   {
     id: "shop",
     label: "My orders",
+    compactLabel: "Orders",
     icon: Package,
     links: [
       { href: "/dashboard/orders", label: "Orders" },
@@ -57,6 +61,7 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "vehicles",
     label: "My vehicles",
+    compactLabel: "Vehicles",
     icon: CarFront,
     links: [
       { href: "/dashboard/vehicles", label: "My vehicles" },
@@ -67,6 +72,7 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "finance",
     label: "Payments & invoices",
+    compactLabel: "Payments",
     icon: CreditCard,
     links: [
       { href: "/dashboard/payments", label: "Payments" },
@@ -98,12 +104,14 @@ const operationalGroups: DashboardGroup[] = [
   {
     id: "overview",
     label: "Overview",
+    compactLabel: "Home",
     icon: Home,
     links: [{ href: "/admin", label: "Overview" }],
   },
   {
     id: "service",
     label: "Service Centre",
+    compactLabel: "Workshop",
     icon: CalendarDays,
     links: [
       { href: "/admin/bookings", label: "Workshop bookings" },
@@ -138,6 +146,7 @@ const operationalGroups: DashboardGroup[] = [
   {
     id: "marketplace",
     label: "Vehicle Marketplace",
+    compactLabel: "Vehicles",
     icon: CarFront,
     links: [
       { href: "/admin/vehicles", label: "Vehicle stock" },
@@ -148,6 +157,7 @@ const operationalGroups: DashboardGroup[] = [
   {
     id: "support",
     label: "Customers & Support",
+    compactLabel: "Support",
     icon: MessageSquare,
     links: [
       adminOnly("/admin/customers", "Customers"),
@@ -180,6 +190,7 @@ const operationalGroups: DashboardGroup[] = [
   {
     id: "team",
     label: "Team & Access",
+    compactLabel: "People",
     icon: Users,
     links: [
       adminOnly("/admin/staff", "People"),
@@ -304,6 +315,7 @@ export function withOwnerWorkshopPolicies(
     {
       id: "workshop-policy",
       label: "Workshop policies",
+      compactLabel: "Policies",
       icon: CalendarDays,
       links: ownerLinks,
     },

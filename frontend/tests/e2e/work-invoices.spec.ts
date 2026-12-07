@@ -74,7 +74,7 @@ test("25+3 pagination, exact filters, advanced state, reload and Back preserve s
 }) => {
   const f = await workInvoiceFixture(page);
   f.records = Array.from({ length: 28 }, (_, n) => invoiceRow(n));
-  await page.goto("/admin/invoices");
+  await page.goto("/admin/invoices?utm_source=chatgpt.com");
   await expect(page.locator(".iv-record")).toHaveCount(25);
   await button(page, "Next").click();
   await expect(page.locator(".iv-record")).toHaveCount(3);

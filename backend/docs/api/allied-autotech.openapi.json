@@ -60201,7 +60201,7 @@
     },
     "/customers/bookings/{bookingId}": {
       "get": {
-        "summary": "Get an owned booking with previously issued quotations only",
+        "summary": "Get an owned booking with customer-visible quotations and issued invoice references",
         "tags": [
           "Service operations"
         ],
@@ -60226,7 +60226,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Success: Get an owned booking with previously issued quotations only.",
+            "description": "Success: Get an owned booking with customer-visible quotations and issued invoice references.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60242,19 +60242,48 @@
                     },
                     "data": {
                       "type": "object",
-                      "description": "Authorized response projection for: Get an owned booking with previously issued quotations only.",
                       "properties": {
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "description": "Public or authorized resource identifier."
+                          "description": "Identifier of the id resource; ownership is resolved server-side."
                         },
                         "status": {
                           "type": "string",
-                          "description": "Current server-owned lifecycle state when applicable."
+                          "description": "Requested or filtered lifecycle state from the documented enum."
+                        },
+                        "issuedInvoices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Identifier of the id resource; ownership is resolved server-side."
+                              },
+                              "invoiceNumber": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "Invoice Number validated by this operation's strict request contract."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "invoiceNumber"
+                            ],
+                            "description": "Boolean control for issued invoices item; authorization is still enforced server-side."
+                          },
+                          "description": "Boolean control for issued invoices; authorization is still enforced server-side."
                         }
                       },
-                      "additionalProperties": true
+                      "required": [
+                        "id",
+                        "status",
+                        "issuedInvoices"
+                      ],
+                      "additionalProperties": {},
+                      "description": "Data validated by this operation's strict request contract."
                     },
                     "meta": {
                       "type": "object",
@@ -60273,16 +60302,23 @@
                   "required": [
                     "success",
                     "message",
+                    "data",
                     "meta"
                   ],
                   "description": "Response validated by this operation's strict request contract."
                 },
                 "example": {
                   "success": true,
-                  "message": "Get an owned booking with previously issued quotations only",
+                  "message": "Get an owned booking with customer-visible quotations and issued invoice references",
                   "data": {
                     "id": "00000000-0000-4000-8000-000000000001",
-                    "status": "synthetic-status"
+                    "status": "synthetic-status",
+                    "issuedInvoices": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "invoiceNumber": "synthetic-invoicenumber"
+                      }
+                    ]
                   },
                   "meta": {
                     "requestId": "req_0000000000000001"
@@ -60453,7 +60489,7 @@
           }
         },
         "operationId": "getCustomersBookingsByBookingId",
-        "description": "Get an owned booking with previously issued quotations only. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Get an owned booking with customer-visible quotations and issued invoice references. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "x-access-boundary": "authenticated-customer",
         "x-required-roles": [
           "CUSTOMER"

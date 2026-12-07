@@ -937,7 +937,11 @@ export class ServiceOperationsService {
   async customerBooking(actor: AuthenticatedActor, id: string) {
     assertCustomerActor(actor);
     const booking = await this.ownedCustomerBooking(actor.userId, id);
-    return jsonSafe(customerSafeBooking(booking));
+    const issuedInvoices = await this.repository.issuedBookingInvoices(
+      booking.id,
+      booking.customerId,
+    );
+    return jsonSafe({ ...customerSafeBooking(booking), issuedInvoices });
   }
 
   async createBooking(

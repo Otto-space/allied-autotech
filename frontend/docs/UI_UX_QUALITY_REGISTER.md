@@ -1,3 +1,15 @@
+### 7 December · Rebuilt dashboard and public journey evidence
+
+The recovery branch restores the shared dashboard rail, mobile drawer,
+typography and overview feedback. Geometry was stable at 390, 768, 1023,
+1024, 1280, 1366 and 1440 CSS px. Keyboard focus transfers across the
+breakpoint, and the desktop panel respects reduced motion.
+
+Local fixtures cover the public entry actions, direct issued-invoice
+navigation from an owned booking, the Workforce denied-loading state,
+Finance and People access, and order preparation eligibility. Hosted
+role verification and the full browser matrix remain open.
+
 ### 22 November: Home 320px fixture teardown (release candidate only)
 
 Master `180c28e` recorded 1,509/1,510 browser passes; the sole 320x720 Home

@@ -24,10 +24,7 @@ for (const width of [320, 768, 1440])
     await page.goto(`${path}?edit=${bookingId(1000)}`);
     await expect(page.getByLabel("Minimum sourcing days (optional)")).toHaveValue("");
     if (width === 1440) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
     }
     await page.getByLabel("Minimum sourcing days (optional)").fill("3");
     await activate(review(page));
@@ -70,21 +67,6 @@ for (const width of [320, 768, 1440])
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
-    if (width === 1440) {
-      // The signed-in sidebar choice persists across dashboard navigation.
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-      ).toBeVisible();
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
-    }
   });
 async function fillCreate(page: Page) {
   await expect(page.getByLabel("Name", { exact: true })).toBeEnabled();

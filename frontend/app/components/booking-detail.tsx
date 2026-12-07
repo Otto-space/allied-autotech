@@ -342,6 +342,26 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
                 fresh={fresh}
                 onRefresh={refresh}
               />
+              {fresh && !!current.issuedInvoices?.length && (
+                <section
+                  className="booking-detail-surface"
+                  aria-labelledby="booking-invoices"
+                >
+                  <h2 id="booking-invoices">Invoices for this booking</h2>
+                  <ul>
+                    {current.issuedInvoices.map((invoice) => (
+                      <li key={invoice.id}>
+                        <Link
+                          className="text-link"
+                          href={`/dashboard/invoices/${invoice.id}`}
+                        >
+                          View invoice {invoice.invoiceNumber}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
             <BookingProgress booking={current} />
             {current.vehicleRelease ? (

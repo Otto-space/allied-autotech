@@ -1,3 +1,21 @@
+### 7 December · Rebuilt refinement candidate and local verification
+
+The disposable checkout was reset. Branch `refinement/programme-recovery` is
+rebuilt from integration source `82a8f7d`. P2 shell, typography, and shared
+feedback changes are present. Local Chromium fixtures verified zero
+content displacement at all seven widths, focus across 1024px, and usable
+notification navigation.
+
+The candidate includes QA-09 tracking-key handling, customer booking links
+to issued or paid invoices, clear public entry actions, and scoped People,
+Workshop and Finance refinements. The booking read queries invoice references
+only after checking ownership. P6 collection and exception guidance and
+the P7 worker and CI timing evidence are documented in
+`backend/docs/refinement-workflow-and-ci-evidence.md`.
+
+The test sample uses synthetic local fixtures. The full browser matrix,
+hosted candidate retests, written financial approval, and alert
+acknowledgement remain open. Production remains on hold.
 ### 2 December 2026 â€” authentication editorial candidate
 
 Authentication is the active acceptance item in `C:/Users/PC/Desktop/allied-auth-release`

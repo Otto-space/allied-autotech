@@ -47,7 +47,7 @@ export default defineConfig({
     ...(["chromium", "firefox", "webkit"] as const).map((browserName) => ({
       name: `sidebar-breakpoint-${browserName}`,
       testMatch: ["dashboard-navigation.spec.ts"],
-      grep: /sidebar preserves the desktop choice across mobile|sidebar restores browser-evicted focus/,
+      grep: /sidebar breakpoint transfers focus/,
       use: {
         browserName,
         ...(browserName === "webkit"

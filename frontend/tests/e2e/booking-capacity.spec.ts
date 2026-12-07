@@ -63,28 +63,11 @@ for (const width of [320, 768, 1440])
     expect(f.writes).toHaveLength(1);
     expect(f.writes[0]?.settings).toMatchObject({ reminderMinutes: [90, 10] });
     if (width === 1440) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
       await page.screenshot({
-        path: info.outputPath("reminder-saved-collapsed-1440.png"),
+        path: info.outputPath("reminder-saved-compact-1440.png"),
         fullPage: true,
       });
-      await expect(page.locator(".dashboard")).toHaveAttribute(
-        "data-sidebar-collapsed",
-        "true",
-      );
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-      ).toHaveAttribute("aria-expanded", "true");
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
     }
   });
 

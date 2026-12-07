@@ -729,3 +729,15 @@ for (const closed of ["booking", "work-order"] as const)
       body: { expectedRevision: 2 },
     });
   });
+
+test("booking links directly to an issued invoice", async ({ page }) => {
+  const state = await bookingDetailFixture(page);
+  const id = bookingId(94321);
+  Object.assign(state.record, {
+    issuedInvoices: [{ id, invoiceNumber: "INV-BOOKING-QA" }],
+  });
+  await page.goto(route);
+  await expect(
+    page.getByRole("link", { name: "View invoice INV-BOOKING-QA" }),
+  ).toHaveAttribute("href", `/dashboard/invoices/${id}`);
+});

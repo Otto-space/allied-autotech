@@ -73,7 +73,8 @@ export function WorkforceFinance({
         <div>
           <h1>Payment records</h1>
           <p>
-            Find payments, check their status and review related records in your branches.
+            Review payments in your permitted branches. Use the Allied payment and related
+            record references when matching an entry in Zoho Books.
           </p>
         </div>
         <div className="wfc-refresh">

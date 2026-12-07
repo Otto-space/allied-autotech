@@ -98,7 +98,7 @@ test("supported filters, 25+3 cursor history, reload and Back retain scope and s
 }) => {
   const f = await workPaymentFixture(page);
   f.payments.records = Array.from({ length: 28 }, (_, n) => paymentRow(n));
-  await page.goto(url());
+  await page.goto(`${url()}&utm_source=chatgpt.com`);
   await expect(cards(page)).toHaveCount(25);
   await button(page, "Next").click();
   await expect(cards(page)).toHaveCount(3);

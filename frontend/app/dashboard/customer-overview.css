@@ -8,7 +8,7 @@
   gap: 20px;
 }
 .customer-overview .overview-welcome h1 {
-  font-size: clamp(25px, 2.2vw, 32px);
+  font-size: 1.875rem;
   line-height: 1.25;
 }
 .dashboard .dashboard-content .customer-overview h2 {
@@ -275,15 +275,6 @@
   padding-top: 28px;
   margin-bottom: 16px;
 }
-.care-loading {
-  padding: 36px 24px;
-  margin: 24px 0;
-  border: 1px solid #cbd5df;
-  border-radius: 8px;
-  background: #edf1f5;
-  color: #435563;
-  font-size: 14px;
-}
 .customer-overview .overview-metrics {
   margin-bottom: 20px;
 }
@@ -368,7 +359,7 @@
 }
 @media (max-width: 600px) {
   .customer-overview .overview-welcome h1 {
-    font-size: 25px;
+    font-size: 1.6875rem;
   }
   .care-service,
   .care-empty,

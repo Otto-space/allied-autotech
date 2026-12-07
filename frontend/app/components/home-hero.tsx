@@ -19,7 +19,7 @@ const slides = [
   {
     image: "workshop-editorial",
     title: "Understand your vehicle’s condition.",
-    copy: "Comprehensive diagnostics, with scan results explained by our team.",
+    copy: "Explore diagnostic services and see what the workshop can check before you enquire.",
     action: "View diagnostics",
     href: "/services?search=diagnostics",
   },

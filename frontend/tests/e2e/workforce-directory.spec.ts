@@ -387,17 +387,10 @@ for (const [width, height] of [
         await region.evaluate((element) => element.scrollWidth <= element.clientWidth),
       ).toBe(true);
       if (width >= 1024) {
-        await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-        await expect(
-          page.getByRole("button", { name: "Expand sidebar", exact: true }),
-        ).toBeVisible();
+        await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
         expect(
           await region.evaluate((element) => element.scrollWidth <= element.clientWidth),
         ).toBe(true);
-        await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-        await expect(
-          page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-        ).toBeVisible();
       }
       const overflow = await page.evaluate(() =>
         [...document.querySelectorAll("body *")]
@@ -584,10 +577,7 @@ for (const { width, collapsed, measuredBand, earlierInset, tallerHeader } of [
       "Okonkwo-Emmanuel with a long recorded family name";
     await page.goto(`${base}/${s.f.member.id}`);
     if (collapsed) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
     }
     await page.getByText("Review legacy access and enroll", { exact: true }).click();
     // Model a larger shell after text/header reflow. Keep the actual sticky

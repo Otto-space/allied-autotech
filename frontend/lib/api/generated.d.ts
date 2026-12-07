@@ -2632,8 +2632,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get an owned booking with previously issued quotations only
-         * @description Get an owned booking with previously issued quotations only. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * Get an owned booking with customer-visible quotations and issued invoice references
+         * @description Get an owned booking with customer-visible quotations and issued invoice references. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
         get: operations["getCustomersBookingsByBookingId"];
         put?: never;
@@ -52230,7 +52230,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Success: Get an owned booking with previously issued quotations only. */
+            /** @description Success: Get an owned booking with customer-visible quotations and issued invoice references. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -52239,10 +52239,16 @@ export interface operations {
                     /**
                      * @example {
                      *       "success": true,
-                     *       "message": "Get an owned booking with previously issued quotations only",
+                     *       "message": "Get an owned booking with customer-visible quotations and issued invoice references",
                      *       "data": {
                      *         "id": "00000000-0000-4000-8000-000000000001",
-                     *         "status": "synthetic-status"
+                     *         "status": "synthetic-status",
+                     *         "issuedInvoices": [
+                     *           {
+                     *             "id": "00000000-0000-4000-8000-000000000001",
+                     *             "invoiceNumber": "synthetic-invoicenumber"
+                     *           }
+                     *         ]
                      *       },
                      *       "meta": {
                      *         "requestId": "req_0000000000000001"
@@ -52254,15 +52260,25 @@ export interface operations {
                         success: boolean;
                         /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
                         message: string;
-                        /** @description Authorized response projection for: Get an owned booking with previously issued quotations only. */
-                        data?: {
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
                             /**
                              * Format: uuid
-                             * @description Public or authorized resource identifier.
+                             * @description Identifier of the id resource; ownership is resolved server-side.
                              */
-                            id?: string;
-                            /** @description Current server-owned lifecycle state when applicable. */
-                            status?: string;
+                            id: string;
+                            /** @description Requested or filtered lifecycle state from the documented enum. */
+                            status: string;
+                            /** @description Boolean control for issued invoices; authorization is still enforced server-side. */
+                            issuedInvoices: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /** @description Invoice Number validated by this operation's strict request contract. */
+                                invoiceNumber: string;
+                            }[];
                         } & {
                             [key: string]: unknown;
                         };

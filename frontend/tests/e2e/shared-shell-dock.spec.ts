@@ -138,16 +138,10 @@ for (const [width, height] of sizes)
           await expect(open).toBeFocused();
           await expect(drawer).not.toBeVisible();
         } else {
-          await page
-            .getByRole("button", { name: "Collapse sidebar", exact: true })
-            .click();
-          await expect(
-            page.getByRole("button", { name: "Expand sidebar", exact: true }),
-          ).toHaveAttribute("aria-expanded", "false");
+          await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
           await expect(
             page.getByRole("button", { name: "Sign out", exact: true }),
           ).toHaveCount(1);
-          await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
         }
         const ask = page
           .locator(".support-controls")

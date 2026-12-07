@@ -5,11 +5,13 @@ import { useScrollToMessage } from "@/lib/use-scroll-to-message";
 
 export function Feedback({
   message,
+  title,
   tone = "error",
   toast,
   scrollToMessage = Boolean(toast),
 }: {
   message?: string | null;
+  title?: string;
   tone?: NoticeTone;
   toast?: string;
   scrollToMessage?: boolean;
@@ -28,6 +30,7 @@ export function Feedback({
       role={tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
+      {title && <strong className="notice-title">{title}</strong>}
       {message}
     </div>
   );

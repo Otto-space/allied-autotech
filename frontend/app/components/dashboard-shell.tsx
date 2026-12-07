@@ -2,7 +2,7 @@
 import { usePublicCapabilities } from "@/app/components/public-capabilities";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -78,16 +78,8 @@ export function DashboardShell({
   const [busy, setBusy] = useState(false);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const [menuPath, setMenuPath] = useState<string | null>(null);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
-    try {
-      return window.localStorage.getItem("allied-dashboard-sidebar-collapsed") === "true";
-    } catch {
-      return false;
-    }
-  });
   const menuButton = useRef<HTMLButtonElement>(null);
-  const collapseButton = useRef<HTMLButtonElement>(null);
+  const railHome = useRef<HTMLAnchorElement>(null);
   const mobileDialog = useRef<HTMLDialogElement>(null);
   const menuOpen = menuPath === pathname;
   const workforce = useResource(
@@ -241,14 +233,7 @@ export function DashboardShell({
       previousMobile = mobile.matches;
       breakpointFocus = null;
       if (mobile.matches) {
-        // The mobile drawer has its own full navigation. Keep the user's
-        // desktop sidebar choice when a resize crosses this breakpoint.
-        if (
-          focused?.closest(
-            ".dashboard-navigation-container, .dashboard-collapse-toggle, .dashboard-logout",
-          )
-        ) {
-          setMenuPath(pathname);
+        if (focused?.closest(".dashboard .sidebar")) {
           menuButton.current?.focus();
         }
       } else {
@@ -259,7 +244,7 @@ export function DashboardShell({
         ) {
           // Release the modal before moving focus back into the desktop sidebar.
           mobileDialog.current?.close();
-          collapseButton.current?.focus();
+          railHome.current?.focus();
         }
       }
     }
@@ -405,7 +390,6 @@ export function DashboardShell({
   return (
     <div
       className="dashboard"
-      data-sidebar-collapsed={sidebarCollapsed}
       key={`${session.id}:${session.user.id}:${session.user.role}:${pathname}`}
       onKeyDown={(event) => {
         if (event.key === "Escape" && menuOpen) {
@@ -419,49 +403,15 @@ export function DashboardShell({
       </a>
       <aside className="sidebar" data-menu-open={menuOpen}>
         <div className="dashboard-brand-row">
-          <Link href="/" aria-label="Allied AutoTech home">
-            <Brand inverse />
+          <Link href="/" ref={railHome} aria-label="Allied AutoTech home">
+            <Brand markOnly />
           </Link>
-          <button
-            className="dashboard-collapse-toggle"
-            ref={collapseButton}
-            aria-controls="dashboard-navigation"
-            aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => {
-              const next = !sidebarCollapsed;
-              setSidebarCollapsed(next);
-              try {
-                localStorage.setItem("allied-dashboard-sidebar-collapsed", String(next));
-              } catch {
-                // The collapse control works even when storage is unavailable.
-              }
-            }}
-          >
-            {sidebarCollapsed ? (
-              <PanelLeftOpen size={20} />
-            ) : (
-              <PanelLeftClose size={20} />
-            )}
-          </button>
-          <button
-            className="dashboard-menu-toggle"
-            ref={menuButton}
-            aria-controls="dashboard-mobile-navigation"
-            aria-expanded={menuOpen}
-            aria-label="Open dashboard navigation"
-            onClick={() => setMenuPath(menuOpen ? null : pathname)}
-          >
-            {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
         </div>
         <div id="dashboard-navigation" className="dashboard-navigation-container">
           <DashboardNavigation
-            collapsed={sidebarCollapsed}
+            collapsed
             unreadCounts={unreadLinks}
             unreadLinks={notificationNavigationLinks(notifications?.data)}
-            onExpand={() => setSidebarCollapsed(false)}
             groups={navigation}
             pathname={pathname}
             onNavigate={() => setMenuPath(null)}
@@ -523,6 +473,28 @@ export function DashboardShell({
       </dialog>
       <div className="dashboard-main">
         <header className="dashboard-top">
+          <div className="dashboard-workspace">
+            <button
+              className="dashboard-menu-toggle"
+              ref={menuButton}
+              aria-controls="dashboard-mobile-navigation"
+              aria-expanded={menuOpen}
+              aria-label="Open dashboard navigation"
+              onClick={() => setMenuPath(menuOpen ? null : pathname)}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <span className="dashboard-header-mark">
+              <Brand markOnly />
+            </span>
+            <span>
+              {audience === "customer"
+                ? "My account"
+                : session.workforceManaged
+                  ? "Workspace"
+                  : "Administration"}
+            </span>
+          </div>
           <DashboardPageSearch groups={navigation} />
           <div className="dashboard-account-controls">
             {(!session.workforceManaged || verifiedWorkforce) && (

@@ -76,10 +76,7 @@ for (const [width, collapsed] of [
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(root);
     if (collapsed) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
     }
     await expect(page).toHaveURL(/\/admin\/booking-resources\?branch=/);
     await expect(page).toHaveTitle(/Workshop resources/);

@@ -4963,7 +4963,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### GET `/customers/bookings/{bookingId}`
 
 - Operation ID: `getCustomersBookingsByBookingId`
-- Purpose: Get an owned booking with previously issued quotations only. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Purpose: Get an owned booking with customer-visible quotations and issued invoice references. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
 - Roles: CUSTOMER
 - Authentication: Opaque session cookie
 - CSRF: Not required
@@ -4980,10 +4980,16 @@ Success: HTTP 200.
 ```json
 {
   "success": true,
-  "message": "Get an owned booking with previously issued quotations only",
+  "message": "Get an owned booking with customer-visible quotations and issued invoice references",
   "data": {
     "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
+    "status": "synthetic-status",
+    "issuedInvoices": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "invoiceNumber": "synthetic-invoicenumber"
+      }
+    ]
   },
   "meta": {
     "requestId": "req_0000000000000001"

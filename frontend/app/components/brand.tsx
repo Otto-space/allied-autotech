@@ -3,9 +3,11 @@ import Image from "next/image";
 export function Brand({
   inverse = false,
   monochrome = false,
+  markOnly = false,
 }: {
   inverse?: boolean;
   monochrome?: boolean;
+  markOnly?: boolean;
 }) {
   return (
     <span
@@ -22,10 +24,12 @@ export function Brand({
         unoptimized
         loading="eager"
       />
-      <span className="brand-logo__wordmark" aria-hidden="true">
-        <span className="brand-logo__name">Allied</span>
-        <span className="brand-logo__descriptor">AutoTech</span>
-      </span>
+      {!markOnly && (
+        <span className="brand-logo__wordmark" aria-hidden="true">
+          <span className="brand-logo__name">Allied</span>
+          <span className="brand-logo__descriptor">AutoTech</span>
+        </span>
+      )}
     </span>
   );
 }

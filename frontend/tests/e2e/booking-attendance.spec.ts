@@ -196,11 +196,7 @@ for (const width of [390, 768, 1440]) {
     expect(writes.every((w) => Boolean(w.csrf))).toBe(true);
     expect(fixture.booking.scheduledAt).toBe(originalTime);
     expect(fixture.booking.status).toBe("CONFIRMED");
-    if (width === 1440) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await check();
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-    } else {
+    if (width < 1024) {
       await page
         .getByRole("button", { name: "Open dashboard navigation", exact: true })
         .click();

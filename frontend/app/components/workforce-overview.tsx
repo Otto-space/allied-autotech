@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { Feedback } from "./feedback";
+import { PendingPanel } from "./pending-panel";
 import { useAccountSession } from "./dashboard-shell";
 import { BrowserPushSettings } from "./browser-push-settings";
 import { useSearchParams } from "next/navigation";
@@ -153,42 +155,33 @@ export function WorkforceOverview({
         </p>
       )}
       {failure && (
-        <div className="wfo-feedback" role="alert">
-          <strong>
-            {record.denied
+        <Feedback
+          title={
+            record.denied
               ? "Overview access unavailable"
-              : "Overview could not be refreshed"}
-          </strong>
-          <p>
-            {record.denied
+              : "Overview could not be refreshed"
+          }
+          message={
+            record.denied
               ? "Your current account cannot open this overview. Check your access before continuing."
-              : "Refresh overview to check your current work. Previous counts are hidden until the check succeeds."}
-          </p>
-        </div>
+              : "Refresh overview to check your current work. Previous counts are hidden until the check succeeds."
+          }
+        />
       )}
       {mismatch && !failure && (
-        <div className="wfo-feedback" role="alert">
-          <strong>Your responsibilities changed</strong>
-          <p>Refresh overview to check your current access and work together.</p>
-        </div>
+        <Feedback
+          title="Your responsibilities changed"
+          message="Refresh overview to check your current access and work together."
+        />
       )}
       <div className="wfo-main">
-        <section
-          className="wfo-panel wfo-work"
-          aria-labelledby="wfo-work-title"
-          aria-busy={working}
-        >
+        <section className="wfo-panel wfo-work" aria-labelledby="wfo-work-title">
           <header>
             <h2 id="wfo-work-title">Your work</h2>
             <p>Open a section to see its records and next steps.</p>
           </header>
           {working ? (
-            <div className="wfo-loading" role="status">
-              Checking permitted queues…
-              <span aria-hidden="true" />
-              <span aria-hidden="true" />
-              <span aria-hidden="true" />
-            </div>
+            <PendingPanel message="Checking permitted queues…" rows={3} />
           ) : data ? (
             <>
               <ul className="wfo-queues">
