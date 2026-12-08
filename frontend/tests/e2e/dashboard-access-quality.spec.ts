@@ -142,7 +142,7 @@ for (const role of ["STAFF", "ADMIN"])
     );
     await page.goto("/admin");
     await expect(
-      page.getByRole("heading", { name: "Operational overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toBeVisible();
     unavailable = true;
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -150,7 +150,7 @@ for (const role of ["STAFF", "ADMIN"])
       page.getByRole("heading", { name: "Work access unavailable", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Operational overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toHaveCount(0);
     await expect(
       page.locator('.dashboard-navigation-container a[href^="/admin/workforce/"]'),
@@ -164,7 +164,7 @@ for (const role of ["STAFF", "ADMIN"])
     unavailable = false;
     await page.getByRole("button", { name: "Retry access check", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Operational overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toBeVisible();
   });
 

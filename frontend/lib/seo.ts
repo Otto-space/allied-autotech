@@ -11,6 +11,8 @@ export const publicPaths = [
   "/help",
   "/reviews",
   "/privacy",
+  "/terms-of-use",
+  "/terms-and-conditions",
 ] as const;
 export const privatePaths = [
   "/dashboard",

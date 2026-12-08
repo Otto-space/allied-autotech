@@ -160,18 +160,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     await expect(search).toHaveValue("");
     await expect(page.locator(".dashboard-search-results")).toHaveCount(0);
     await expect(search).toBeFocused();
-    if (role !== "CUSTOMER") {
-      const collapse = page.getByRole("button", {
-        name: "Collapse sidebar",
-        exact: true,
-      });
-      await collapse.click();
-      await search.focus();
-      await expect(page.locator(".dashboard-search")).toHaveCSS("outline-width", "3px");
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
-      ).toBe(false);
-    }
+
     await page.emulateMedia({ forcedColors: "active" });
     await search.focus();
     await expect(page.locator(".dashboard-search")).toHaveCSS("outline-style", "solid");

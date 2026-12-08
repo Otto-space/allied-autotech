@@ -1,4 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
+import os from "node:os";
+import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { workforceFinanceFixture, paymentFixtureId } from "../fixtures/workforce-finance";
 import { workforceNotificationsFixture } from "../fixtures/workforce-notifications";
@@ -22,7 +24,7 @@ async function axe(page: Page) {
     ).violations,
   ).toEqual([]);
 }
-for (const width of [320, 375, 430, 768, 1024, 1280, 1440])
+for (const width of [320, 375, 430, 768, 1024, 1199, 1200, 1280, 1440])
   test(`finance layout and accessibility ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const errors: string[] = [];
@@ -35,6 +37,11 @@ for (const width of [320, 375, 430, 768, 1024, 1280, 1440])
       page.getByRole("navigation", { name: "Breadcrumb", exact: true }),
     ).toHaveCount(1);
     await expect(detail(page)).toContainText("Recorded dates");
+    if (width >= 1001 && width <= 1279) {
+      await expect(
+        page.locator(".workforce-finance .wfc-results tbody tr").first(),
+      ).toHaveCSS("display", "block");
+    }
     await expect(detail(page)).toContainText(
       "Bank settlement and refunds are handled separately.",
     );
@@ -48,7 +55,7 @@ for (const width of [320, 375, 430, 768, 1024, 1280, 1440])
     if ([430, 768, 1280, 1440].includes(width)) {
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await page.screenshot({
-        path: `C:/Users/PC/.codex/workforce-finance-final-${width}.png`,
+        path: path.join(os.tmpdir(), `workforce-finance-final-${width}.png`),
         fullPage: true,
       });
     }

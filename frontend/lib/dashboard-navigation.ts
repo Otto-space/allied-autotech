@@ -22,6 +22,7 @@ export type DashboardDestination = {
 export type DashboardGroup = {
   id: string;
   label: string;
+  compactLabel?: string;
   icon: LucideIcon;
   links: DashboardDestination[];
 };
@@ -35,18 +36,21 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "overview",
     label: "Overview",
+    compactLabel: "Home",
     icon: Home,
     links: [{ href: "/dashboard", label: "Overview" }],
   },
   {
     id: "bookings",
     label: "My bookings",
+    compactLabel: "Bookings",
     icon: CalendarDays,
     links: [{ href: "/dashboard/bookings", label: "Bookings" }],
   },
   {
     id: "shop",
     label: "My orders",
+    compactLabel: "Orders",
     icon: Package,
     links: [
       { href: "/dashboard/orders", label: "Orders" },
@@ -57,6 +61,7 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "vehicles",
     label: "My vehicles",
+    compactLabel: "Vehicles",
     icon: CarFront,
     links: [
       { href: "/dashboard/vehicles", label: "My vehicles" },
@@ -67,6 +72,7 @@ const customerGroups: DashboardGroup[] = [
   {
     id: "finance",
     label: "Payments & invoices",
+    compactLabel: "Payments",
     icon: CreditCard,
     links: [
       { href: "/dashboard/payments", label: "Payments" },
@@ -98,12 +104,14 @@ const operationalGroups: DashboardGroup[] = [
   {
     id: "overview",
     label: "Overview",
+    compactLabel: "Home",
     icon: Home,
     links: [{ href: "/admin", label: "Overview" }],
   },
   {
     id: "service",
     label: "Service Centre",
+    compactLabel: "Workshop",
     icon: CalendarDays,
     links: [
       { href: "/admin/bookings", label: "Workshop bookings" },
@@ -133,27 +141,23 @@ const operationalGroups: DashboardGroup[] = [
       adminOnly("/admin/fitment", "Fitment evidence & review"),
       adminOnly("/admin/categories", "Product categories"),
       adminOnly("/admin/promotions", "Promotions"),
-      { href: "/admin/delivery-policy", label: "Delivery setup", roles: ["SUPER_ADMIN"] },
     ],
   },
   {
     id: "marketplace",
     label: "Vehicle Marketplace",
+    compactLabel: "Vehicles",
     icon: CarFront,
     links: [
       { href: "/admin/vehicles", label: "Vehicle stock" },
       { href: "/admin/inspections", label: "Vehicle inspections" },
       { href: "/admin/vehicle-sales", label: "Vehicle sales" },
-      {
-        href: "/admin/reservation-terms",
-        label: "Reservation agreements",
-        roles: ["SUPER_ADMIN"],
-      },
     ],
   },
   {
     id: "support",
     label: "Customers & Support",
+    compactLabel: "Support",
     icon: MessageSquare,
     links: [
       adminOnly("/admin/customers", "Customers"),
@@ -181,17 +185,12 @@ const operationalGroups: DashboardGroup[] = [
         roles: [],
         capabilitiesAny: ["DISPUTE_MANAGE"],
       },
-      { href: "/admin/finance-policy", label: "Financial policy" },
-      {
-        href: "/admin/refund-timing",
-        label: "Bank refund timing",
-        roles: ["SUPER_ADMIN"],
-      },
     ],
   },
   {
     id: "team",
     label: "Team & Access",
+    compactLabel: "People",
     icon: Users,
     links: [
       adminOnly("/admin/staff", "People"),
@@ -218,6 +217,27 @@ const operationalGroups: DashboardGroup[] = [
       { href: "/admin/profile", label: "My profile" },
       { href: "/admin/security", label: "My account security" },
       { href: "/admin/notifications", label: "Notifications" },
+      adminOnly("/admin/branches", "Branches"),
+      adminOnly("/admin/processing-jobs", "Processing jobs"),
+    ],
+  },
+  {
+    id: "policies",
+    label: "Policies & Guidelines",
+    icon: Settings,
+    links: [
+      { href: "/admin/finance-policy", label: "Financial policy" },
+      { href: "/admin/delivery-policy", label: "Delivery setup", roles: ["SUPER_ADMIN"] },
+      {
+        href: "/admin/reservation-terms",
+        label: "Reservation agreements",
+        roles: ["SUPER_ADMIN"],
+      },
+      {
+        href: "/admin/refund-timing",
+        label: "Bank refund timing",
+        roles: ["SUPER_ADMIN"],
+      },
       {
         href: "/admin/complaint-policy",
         label: "Complaint policy",
@@ -229,8 +249,6 @@ const operationalGroups: DashboardGroup[] = [
         label: "Retention policy",
         roles: ["SUPER_ADMIN"],
       },
-      adminOnly("/admin/branches", "Branches"),
-      adminOnly("/admin/processing-jobs", "Processing jobs"),
     ],
   },
 ];
@@ -297,6 +315,7 @@ export function withOwnerWorkshopPolicies(
     {
       id: "workshop-policy",
       label: "Workshop policies",
+      compactLabel: "Policies",
       icon: CalendarDays,
       links: ownerLinks,
     },

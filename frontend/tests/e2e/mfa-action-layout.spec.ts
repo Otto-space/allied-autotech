@@ -37,6 +37,7 @@ for (const [width, height] of [
         name: "Set up authenticator again",
         exact: true,
       });
+      await page.getByText("Lost access to your authenticator?").click();
       await replace.scrollIntoViewIfNeeded();
       const first = (await choose.boundingBox())!;
       const second = (await replace.boundingBox())!;
@@ -51,6 +52,8 @@ for (const [width, height] of [
         expect(box.x + box.width).toBeLessThanOrEqual(width);
       }
       await choose.focus();
+      await page.keyboard.press("Tab");
+      await expect(page.locator(".authenticator-help summary")).toBeFocused();
       await page.keyboard.press("Tab");
       await expect(replace).toBeFocused();
       await expect(replace).toBeInViewport();

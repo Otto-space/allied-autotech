@@ -28,6 +28,7 @@ export async function fixture(page: Page) {
     mfaRequired: true,
     requirePriorMfa: false,
     noMethods: false,
+    singleTotp: false,
     malformedOptions: false,
     optionsFailure: false,
     rateLimit: false,
@@ -97,7 +98,7 @@ export async function fixture(page: Page) {
           factors: [
             { id: id(11), name: "Primary app" },
             { id: id(12), name: "Backup app" },
-          ],
+          ].slice(0, state.singleTotp ? 1 : 2),
         });
       if (body.method === "recovery-code")
         return reply(route, { method: "recovery-code", available: true });

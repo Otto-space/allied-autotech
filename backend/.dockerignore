@@ -31,6 +31,7 @@ scripts/**
 !scripts/lib/
 scripts/lib/**
 !scripts/lib/database-safety.ts
+!scripts/lib/historical-migration.ts
 src/generated
 AGENTS.md
 CLAUDE.md

@@ -11,6 +11,15 @@ import { workforceAccessKey } from "@/lib/workforce-registry";
 import { useWorkforceRefresh } from "./workforce-workspace";
 import "./workforce-entry.css";
 
+function isPeopleRoute(path: string) {
+  return (
+    path === "/admin/workforce" ||
+    path === "/admin/workforce/access" ||
+    path.startsWith("/admin/workforce/access/") ||
+    path === "/admin/workforce/reviews"
+  );
+}
+
 export function WorkforceEntry() {
   const session = useAccountSession();
   const path = usePathname();
@@ -28,6 +37,15 @@ export function WorkforceEntry() {
           Return to overview
         </Link>
       </>
+    );
+  if (!isPeopleRoute(path))
+    return (
+      <section className="detail-section">
+        <h1>Workforce page unavailable</h1>
+        <Link className="button" href="/admin/workforce/access">
+          Open People
+        </Link>
+      </section>
     );
   return path === "/admin/workforce/reviews" ? (
     <WorkforceAccessReviews />
@@ -47,13 +65,8 @@ function DelegatedPeopleEntry({ path }: { path: string }) {
     own.data?.status === "ACTIVE" &&
     !own.error &&
     !own.refreshError;
-  const supported =
-    path === "/admin/workforce" ||
-    path === "/admin/workforce/access" ||
-    path.startsWith("/admin/workforce/access/") ||
-    path === "/admin/workforce/reviews";
   const retained =
-    supported &&
+    isPeopleRoute(path) &&
     identity &&
     access.data?.managed &&
     access.data.userId === session?.user.id &&

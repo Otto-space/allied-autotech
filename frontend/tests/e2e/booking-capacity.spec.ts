@@ -6,6 +6,25 @@ import {
   capacityId,
 } from "../fixtures/work-booking-capacity";
 const root = `/admin/booking-capacity?branch=${capacityId(1)}`;
+test("capacity edit fields have enough room at phone and narrow laptop widths", async ({
+  page,
+}) => {
+  const state = await workCapacityFixture(page);
+  for (const width of [375, 768, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 920 });
+    await page.goto(root);
+    const fields = page.locator(".capacity-fields").first();
+    await expect(fields).toBeVisible();
+    const columns = await fields.evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    );
+    expect(columns).toBe(width <= 800 ? 1 : 2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
+  }
+  expect(state.writes).toEqual([]);
+});
 const reviewButton = (page: Page) =>
   page.getByRole("button", { name: "Review capacity approval", exact: true });
 
@@ -44,28 +63,11 @@ for (const width of [320, 768, 1440])
     expect(f.writes).toHaveLength(1);
     expect(f.writes[0]?.settings).toMatchObject({ reminderMinutes: [90, 10] });
     if (width === 1440) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
       await page.screenshot({
-        path: info.outputPath("reminder-saved-collapsed-1440.png"),
+        path: info.outputPath("reminder-saved-compact-1440.png"),
         fullPage: true,
       });
-      await expect(page.locator(".dashboard")).toHaveAttribute(
-        "data-sidebar-collapsed",
-        "true",
-      );
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-      ).toHaveAttribute("aria-expanded", "true");
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
     }
   });
 

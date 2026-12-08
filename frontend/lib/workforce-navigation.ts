@@ -19,14 +19,24 @@ export function workforceNavigation(access: WorkforceAccess): DashboardGroup[] {
     workforceDestinationAllowed(access, "jobs") &&
     !access.permissions.includes("JOBS_ASSIGN") &&
     !workforceDestinationAllowed(access, "bookings");
-  const groups: { id: string; label: string; icon: DashboardGroup["icon"] }[] = [
-    { id: "overview", label: "Overview", icon: Home },
-    { id: "workshop", label: myWork ? "My work" : "Workshop", icon: CalendarDays },
-    { id: "support", label: "Customers & Enquiries", icon: MessageSquare },
-    { id: "catalogue", label: "Parts catalogue", icon: Package },
-    { id: "orders", label: "Sales & Orders", icon: Package },
+  const groups: Omit<DashboardGroup, "links">[] = [
+    { id: "overview", label: "Overview", compactLabel: "Home", icon: Home },
+    {
+      id: "workshop",
+      label: myWork ? "My work" : "Workshop",
+      compactLabel: myWork ? "Work" : "Workshop",
+      icon: CalendarDays,
+    },
+    {
+      id: "support",
+      label: "Customers & Enquiries",
+      compactLabel: "Support",
+      icon: MessageSquare,
+    },
+    { id: "catalogue", label: "Parts catalogue", compactLabel: "Parts", icon: Package },
+    { id: "orders", label: "Sales & Orders", compactLabel: "Sales", icon: Package },
     { id: "finance", label: "Finance", icon: CreditCard },
-    { id: "team", label: "Team & Access", icon: Users },
+    { id: "team", label: "Team & Access", compactLabel: "People", icon: Users },
     { id: "settings", label: "Settings", icon: Settings },
   ];
   const eligible = permittedWorkforceDestinations(access);
