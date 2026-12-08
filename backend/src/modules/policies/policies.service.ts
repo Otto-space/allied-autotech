@@ -7,6 +7,7 @@ import { bookingDepositTestEnabled, env } from "../../config/env.js";
 import {
   bookingRequestsEnabled,
   productPurchasesEnabled,
+  vehicleTransactionsEnabled,
 } from "../../common/contracts/public-release.js";
 import { prisma } from "../../config/database.js";
 import type { BusinessPolicyVersion, Prisma } from "../../generated/prisma/client.js";
@@ -112,7 +113,10 @@ export async function safeCapabilities(
     collection: fulfillment.collection,
     delivery: { enabled: fulfillment.delivery.enabled },
     vehicleDeposits: {
-      enabled: vehicle?.approvalStatus === "APPROVED" && fulfillment.checkoutEnabled,
+      enabled:
+        vehicleTransactionsEnabled(env) &&
+        vehicle?.approvalStatus === "APPROVED" &&
+        fulfillment.checkoutEnabled,
     },
     bookingDeposits: {
       // Independent of parts checkout: enabling a booking test does not launch the shop.

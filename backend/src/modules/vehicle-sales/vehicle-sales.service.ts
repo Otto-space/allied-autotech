@@ -7,6 +7,7 @@ import { readVehicleAssetTicket } from "../../common/security/asset-tickets.js";
 import { hashToken } from "../../common/security/session-tokens.js";
 import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
+import { vehicleTransactionsEnabled } from "../../common/contracts/public-release.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import type { ObjectStoragePort } from "../../providers/storage/object-storage.port.js";
 import { objectStorage } from "../../providers/storage/s3-object-storage.adapter.js";
@@ -519,6 +520,8 @@ export class VehicleSalesService {
           throw vehicleSaleNotFound();
         return vehicleSaleJson({ transaction: replay, replayed: true });
       }
+      if (!vehicleTransactionsEnabled(env))
+        throw vehicleSaleConflict("Online vehicle reservations are not available");
       await this.repository.createIdempotency(
         actor.userId,
         scope,
@@ -620,6 +623,8 @@ export class VehicleSalesService {
         input.reason === undefined
       )
         throw vehicleSaleConflict("A reason is required");
+      if (input.status === "PAYMENT_PENDING" && !vehicleTransactionsEnabled(env))
+        throw vehicleSaleConflict("Online vehicle payments are not available");
       if (input.status === "PAYMENT_PENDING" && sale.agreedPriceKobo === null)
         throw vehicleSaleConflict("An agreed price is required before payment");
       const now = new Date();

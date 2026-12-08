@@ -65,7 +65,10 @@ import {
   approvedQuoteDeposit,
   approvedQuoteDepositReady,
 } from "../service-operations/booking-deposit-policy.js";
-import { productPurchasesEnabled } from "../../common/contracts/public-release.js";
+import {
+  productPurchasesEnabled,
+  vehicleTransactionsEnabled,
+} from "../../common/contracts/public-release.js";
 import { PurchaseGuestAccessService } from "../orders/purchase-guest-access.service.js";
 import { trustedPurchaseOrigin } from "../../common/security/purchase-origin.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -240,12 +243,14 @@ export class PaymentsService {
       ...customerPaymentView(payment),
       // Availability is informational; initialization still enforces payable rules.
       checkoutProviders:
-        payment.purpose === "BOOKING_DEPOSIT"
-          ? bookingDepositTestEnabled(env) &&
-            this.providers.enabledProviders().includes("PAYSTACK")
-            ? ["PAYSTACK"]
-            : []
-          : this.providers.enabledProviders(),
+        payment.vehicleTransactionId && !vehicleTransactionsEnabled(env)
+          ? []
+          : payment.purpose === "BOOKING_DEPOSIT"
+            ? bookingDepositTestEnabled(env) &&
+              this.providers.enabledProviders().includes("PAYSTACK")
+              ? ["PAYSTACK"]
+              : []
+            : this.providers.enabledProviders(),
     });
   }
   async guestGet(sessionToken: string, id: string) {
@@ -570,8 +575,11 @@ export class PaymentsService {
           return paymentJsonSafe({ payment: existing, replayed: true });
         }
         const finance = await assertFinanceGate(tx);
-        if (input.targetType === "VEHICLE_TRANSACTION")
+        if (input.targetType === "VEHICLE_TRANSACTION") {
+          if (!vehicleTransactionsEnabled(env))
+            throw paymentConflict("Online vehicle payments are not available");
           await approvedPolicy(tx, "vehicle");
+        }
         await lockTarget(tx, input);
         const source = await this.resolveBuyerSource(identity, input, tx);
         if (
@@ -726,7 +734,11 @@ export class PaymentsService {
             "Booking deposits are disabled under the approved request-and-confirm policy",
           );
         await assertFinanceGate(tx);
-        if (payment.vehicleTransactionId) await approvedPolicy(tx, "vehicle");
+        if (payment.vehicleTransactionId) {
+          if (!vehicleTransactionsEnabled(env))
+            throw paymentConflict("Online vehicle payments are not available");
+          await approvedPolicy(tx, "vehicle");
+        }
         const existing = await tx.paymentAttempt.findUnique({
           where: { internalReference: reference },
         });
@@ -853,7 +865,11 @@ export class PaymentsService {
             "Booking deposits are disabled under the approved request-and-confirm policy",
           );
         await assertFinanceGate(tx);
-        if (payment.vehicleTransactionId) await approvedPolicy(tx, "vehicle");
+        if (payment.vehicleTransactionId) {
+          if (!vehicleTransactionsEnabled(env))
+            throw paymentConflict("Online vehicle payments are not available");
+          await approvedPolicy(tx, "vehicle");
+        }
         if (
           hasVerificationHold(current.redactedGatewayData) ||
           !(["INITIALIZED", "PENDING", "PROCESSING"] as string[]).includes(current.status)

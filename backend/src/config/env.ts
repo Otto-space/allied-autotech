@@ -96,6 +96,7 @@ const environmentSchema = z.object({
   // Explicit staging acceptance gate; never enables production deposits.
   BOOKING_DEPOSIT_TEST_ENABLED: booleanValue(false),
   PRODUCT_PURCHASES_ENABLED: booleanValue(true),
+  VEHICLE_TRANSACTIONS_ENABLED: booleanValue(false),
   HELP_LEARN_ENABLED: booleanValue(false),
   HELP_LEARN_GUIDES_ENABLED: booleanValue(false),
   HELP_LEARN_PRACTICE_ENABLED: booleanValue(false),
