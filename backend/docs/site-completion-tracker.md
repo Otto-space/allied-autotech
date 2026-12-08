@@ -1,3 +1,33 @@
+### 8 December · Staging candidate deployment
+
+The owner-requested candidate is deployed to staging from signed commit
+`1df17fc388bcc24b822cb4d219347596a536505a`. DigitalOcean app
+`e06d8cea-250f-4f26-ac09-78d02c3d5b57` is active at deployment
+`727f38c7-7e01-4b58-8271-8cdffc566659`; the four registry digests are recorded
+in the protected release manifest. The existing app specification was retained
+apart from image digests, including the read-only pre-deploy database check and
+deposit settings. That job passed and live and ready endpoints returned 200.
+No migration or application database write was performed for this release.
+
+Vercel deployment `dpl_Ckogi5JD567heTQVU5Jeg5FbpqgE` is READY and serves
+`staging.alliedautotech.com`. The private-gated sign-in page rendered its
+fields, and the same-origin API readiness endpoint returned 200. An actual
+sign-in, authenticated dashboard and booking-to-invoice journey, and worker
+heartbeat verification remain open. Local synthetic browser checks passed the
+invoice link and seven dashboard widths plus breakpoint focus. Backend focused
+tests, deployment contracts, lint, type check, OpenAPI, secrets and image
+acceptance passed; frontend type check and changed-application-file lint passed.
+The full frontend lint was stopped for resource use and the full browser matrix
+was not run. The isolated PostgreSQL privilege fixture passed with its database
+renamed to an isolated `_test` target; it did not test the production SQL's
+literal database-name guard.
+
+Managed backup inventory was checked, a previous separate populated staging
+restore rehearsal was reviewed, and provider documentation describes encrypted
+backups and seven-day PITR. The current exact PITR window was not independently
+verified. Production remains on hold; the original checkout's unrelated local
+work was preserved and remains unresolved.
+
 ### 7 December · Rebuilt refinement candidate and local verification
 
 The disposable checkout was reset. Branch `refinement/programme-recovery` is

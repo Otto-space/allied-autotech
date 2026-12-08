@@ -1,3 +1,16 @@
+### 8 December · Staging refinement candidate
+
+Signed commit `1df17fc388bcc24b822cb4d219347596a536505a` is deployed on the
+staging frontend as `dpl_Ckogi5JD567heTQVU5Jeg5FbpqgE`. A private-gated hosted
+browser check reached the sign-in page and rendered its fields. The completed
+sign-in, authenticated role navigation, and real booking-to-invoice journey
+remain untested. Synthetic local browser fixtures passed invoice-link rendering,
+navigation geometry at 390, 768, 1023, 1024, 1280, 1366 and 1440 pixels, and
+breakpoint focus transfer. They do not establish hosted role acceptance or full
+accessibility. The full browser matrix and full frontend lint remain unverified;
+the candidate removed prior navigation regression cases that need review before
+any production release. Production is on hold.
+
 ### 7 December · Rebuilt dashboard and public journey evidence
 
 The recovery branch restores the shared dashboard rail, mobile drawer,
