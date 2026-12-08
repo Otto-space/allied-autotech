@@ -14333,21 +14333,17 @@ The batch review now leads to explicit sequential creation and a progress/recove
 
 Batch references persist on this browser for the same account and role, while photo files remain in memory. Browser locking prevents overlapping vehicle creation or recovery clearing across tabs. Staff see when files must be reselected and when another tab is active. Synthetic Edge tests covered tab closure and contention; live integration remains open.
 
-
 ### Vehicle identity conflict regression — 4 December
 
 The synthetic Edge text-file import test now verifies that a conflicting existing make blocks all suggestions, then verifies the suggested model, year and features after the make is corrected to match. The focused test passed at 390px. Hosted and live provider acceptance remain open.
-
 
 ### Conflicting source photo protection — 4 December
 
 A folder or Drive selection whose recognized make, model or year conflicts with the current stock draft now leaves existing details and photo selection intact. Local Edge fixture tests passed for the conflict, normal folder photo handoff and Drive conflict/retry. Provider-backed behavior remains unverified.
 
-
 ### Visible imported photos before vehicle creation — 4 December
 
 The stock creation import now shows local thumbnails and filenames for selected photos and lets staff remove individual files before reviewing the vehicle. Removing a file updates the same in-memory handoff and does not upload it. Synthetic Edge at 390px verified image decoding, selection, removal, re-selection and the confirmed-record handoff; the existing conflicting-folder test also passed. Desktop, hosted and live provider acceptance remain open.
-
 
 ### Automatic vehicle lot numbers and product SKUs — 4 December, local
 
