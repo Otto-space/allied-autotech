@@ -13,7 +13,9 @@ function fakeGoogle() {
     { scope: string; client_id: string; error_callback: () => void } | undefined;
   const requestAccessToken = vi.fn();
   const client = {
-    callback: (_value: { access_token?: string; error?: string }) => {},
+    callback: (value: { access_token?: string; error?: string }) => {
+      void value;
+    },
     requestAccessToken,
   };
   const close = vi.fn();
