@@ -163,15 +163,12 @@ for (const width of [
     } else {
       await expect(nav).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Collapse sidebar", exact: true }),
+        page.locator(".sidebar").getByRole("link", { name: "Allied AutoTech home" }),
       ).toBeVisible();
       await expect(
         page.getByRole("button", { name: "Open dashboard navigation" }),
       ).toBeHidden();
-      await expect(page.locator(".sidebar")).toHaveCSS(
-        "width",
-        width < 1200 ? "220px" : "256px",
-      );
+      await expect(page.locator(".sidebar")).toHaveCSS("width", "80px");
     }
     const shop =
       width < 1024

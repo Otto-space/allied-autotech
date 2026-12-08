@@ -170,6 +170,128 @@
 .dashboard {
   --dashboard-rail-width: 80px;
   --dashboard-header-height: 60px;
+  --shell-rail: #121417;
+  --shell-header: #080f1c;
+  --shell-hover: #101a2b;
+  --shell-selected: #1b2738;
+  --shell-text: #f7f8fa;
+  --shell-muted: #c6d0dc;
+  --shell-border: #536174;
+  --shell-accent: #dc2626;
+  --shell-focus: #ffb4b4;
+  --shell-canvas: #f7f8fa;
+}
+
+/* The navigation chrome is dark; ordinary workspace surfaces remain light. */
+.dashboard .dashboard-top .dashboard-search,
+.dashboard .dashboard-top .dashboard-search-toggle {
+  color: var(--shell-text);
+  background: var(--shell-hover);
+  border: 1px solid var(--shell-border);
+}
+.dashboard .dashboard-top .dashboard-search > svg,
+.dashboard .dashboard-top .dashboard-search input,
+.dashboard .dashboard-top .dashboard-account-link,
+.dashboard .dashboard-top .dashboard-icon-link,
+.dashboard .dashboard-top .dashboard-menu-toggle {
+  color: var(--shell-text);
+}
+.dashboard .dashboard-top .dashboard-search input::placeholder {
+  color: var(--shell-muted);
+  opacity: 1;
+}
+.dashboard
+  .dashboard-top
+  :is(.dashboard-icon-link, .dashboard-search-toggle, .dashboard-menu-toggle):hover {
+  color: var(--shell-text);
+  background: var(--shell-selected);
+}
+.dashboard .dashboard-top .dashboard-avatar {
+  color: var(--shell-text);
+  background: var(--shell-selected);
+}
+.dashboard .dashboard-top .dashboard-search:focus-within {
+  border-color: var(--shell-focus);
+  outline-color: var(--shell-focus);
+  box-shadow: none;
+}
+.dashboard
+  :is(.dashboard-top, .dashboard-secondary-nav, .dashboard-drawer)
+  :is(a, button, summary, input):focus-visible {
+  outline: 3px solid var(--shell-focus);
+  outline-offset: 2px;
+}
+.dashboard :is(.dashboard-search-results, .dashboard-account-popover) {
+  color: var(--shell-text);
+  background: var(--shell-header);
+  border-color: var(--shell-border);
+  box-shadow: 0 12px 32px #0008;
+}
+.dashboard :is(.dashboard-search-results, .dashboard-account-popover) :is(a, button) {
+  color: var(--shell-text);
+}
+.dashboard
+  :is(.dashboard-search-results, .dashboard-account-popover)
+  :is(a, button):hover {
+  background: var(--shell-selected);
+}
+.dashboard :is(.dashboard-search-results, .dashboard-account-popover) :is(p, small) {
+  color: var(--shell-muted);
+}
+.dashboard .dashboard-drawer[open] {
+  color: var(--shell-text);
+  background: var(--shell-rail);
+  border-color: var(--shell-border);
+}
+.dashboard
+  .dashboard-drawer
+  :is(
+    .dashboard-nav-group summary,
+    .dashboard-nav-children a,
+    .side-nav > a,
+    .dashboard-drawer-logout
+  ) {
+  color: var(--shell-text);
+}
+.dashboard
+  .dashboard-drawer
+  :is(
+    .dashboard-nav-group summary:hover,
+    .dashboard-nav-group[open] summary,
+    .dashboard-nav-children a:hover,
+    .side-nav > a:hover,
+    .dashboard-drawer-logout:hover
+  ) {
+  color: var(--shell-text);
+  background: var(--shell-hover);
+}
+.dashboard .dashboard-drawer .side-nav a[aria-current="page"] {
+  color: var(--shell-text);
+  background: var(--shell-selected);
+  background-image: none;
+  box-shadow: inset 3px 0 var(--shell-accent);
+}
+.dashboard .notification-preview-dialog {
+  color: var(--shell-text);
+  background: var(--shell-header);
+  border-color: var(--shell-border);
+}
+.dashboard .notification-preview-dialog :is(header, footer, li + li) {
+  border-color: var(--shell-border);
+}
+.dashboard .notification-preview-dialog :is(p, time, .np-message) {
+  color: var(--shell-muted);
+}
+.dashboard .notification-preview-dialog :is(.np-close, .np-content a, footer a) {
+  color: var(--shell-text);
+}
+.dashboard .notification-preview-dialog .np-close,
+.dashboard .notification-preview-dialog .np-content a:hover {
+  background: var(--shell-selected);
+  border-color: var(--shell-border);
+}
+.dashboard .notification-preview-dialog .np-status {
+  color: var(--shell-focus);
 }
 .dashboard .dashboard-top:has(.dashboard-workspace) {
   display: flex;
@@ -177,6 +299,12 @@
   padding-block: 7px;
   justify-content: flex-start;
   z-index: var(--layer-floating);
+  color: var(--shell-text);
+  background: var(--shell-header);
+  border-bottom-color: var(--shell-border);
+}
+.dashboard .dashboard-main {
+  background: var(--shell-canvas);
 }
 .dashboard-workspace {
   display: flex;
@@ -205,8 +333,8 @@
 .dashboard .sidebar {
   z-index: calc(var(--layer-floating) - 1);
   padding: 8px;
-  background: #fff;
-  border-inline-end: 1px solid var(--line);
+  background: var(--shell-rail);
+  border-inline-end: 1px solid var(--shell-border);
 }
 .dashboard .sidebar .side-nav {
   margin-block: 12px 0;
@@ -228,28 +356,34 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--ink);
+  color: var(--shell-text);
   font: 700 11px/1.2 var(--font-body);
   cursor: pointer;
 }
 .dashboard .sidebar .side-nav > :is(a, button):hover,
 .dashboard .sidebar .dashboard-logout:hover {
-  background: #f3f3f3;
+  background: var(--shell-hover);
 }
 .dashboard
   .sidebar
   .side-nav
   > :is([aria-current="page"], [data-active="true"], [aria-expanded="true"]) {
-  background: #fce8e9;
-  color: #9c1021;
-  box-shadow: none;
+  background: var(--shell-selected);
+  color: var(--shell-text);
+  box-shadow: inset 3px 0 var(--shell-accent);
+}
+.dashboard
+  .sidebar
+  .side-nav
+  > :is([aria-current="page"], [data-active="true"], [aria-expanded="true"]):hover {
+  background: var(--shell-selected);
 }
 .dashboard .sidebar .side-nav > :is(a, button) > .notification-badge {
   position: absolute;
   inset: 5px 6px auto auto;
 }
 .dashboard .sidebar :is(a, button):focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: 2px solid var(--shell-focus);
   outline-offset: -2px;
 }
 .dashboard-secondary-nav {
@@ -258,8 +392,8 @@
   width: min(288px, calc(100vw - var(--dashboard-rail-width)));
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #f7f5f5;
-  color: var(--ink);
+  background: var(--shell-header);
+  color: var(--shell-text);
   padding: 20px 16px;
   box-shadow: 8px 0 24px #17171724;
   animation: dashboard-panel-enter 150ms ease-out;
@@ -270,15 +404,16 @@
   margin: 0 10px 12px;
 }
 .dashboard .dashboard-secondary-nav a {
-  color: var(--ink);
+  color: var(--shell-text);
 }
 .dashboard .dashboard-secondary-nav a:hover {
-  background: #eee9e9;
+  background: var(--shell-hover);
 }
 .dashboard .dashboard-secondary-nav a[aria-current="page"] {
-  color: #9c1021;
-  background: #fce8e9;
-  box-shadow: inset 3px 0 currentColor;
+  color: var(--shell-text);
+  background: var(--shell-selected);
+  background-image: none;
+  box-shadow: inset 3px 0 var(--shell-accent);
 }
 @keyframes dashboard-panel-enter {
   from {
@@ -305,7 +440,7 @@
   .dashboard .dashboard-menu-toggle {
     display: grid;
     place-items: center;
-    color: var(--ink);
+    color: var(--shell-text);
   }
   .dashboard-header-mark {
     display: inline-flex;

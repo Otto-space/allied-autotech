@@ -256,32 +256,33 @@ for (const role of ["CUSTOMER", "ADMIN", "SUPER_ADMIN"]) {
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     await expect(page.locator(".sidebar")).toBeVisible();
     expect(await css(page, ".sidebar", "background-image")).toBe("none");
-    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(21, 25, 31)");
+    expect(await css(page, ".sidebar", "background-color")).toBe("rgb(18, 20, 23)");
     const active = page.locator('.sidebar .side-nav a[aria-current="page"]:visible');
     await expect(active).toHaveCount(1);
     await expect(active).toBeVisible();
-    const gradient = "linear-gradient(100deg, rgb(170, 24, 43), rgb(111, 18, 33))";
-    await expect(active).toHaveCSS("background-image", gradient);
-    await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(active).toHaveCSS("background-image", "none");
+    await expect(active).toHaveCSS("background-color", "rgb(27, 39, 56)");
+    await expect(active).toHaveCSS("color", "rgb(247, 248, 250)");
     const inactive = page
-      .locator('.sidebar .side-nav a:not([aria-current="page"])')
+      .locator(
+        '.sidebar .side-nav > :is(a, button):not([aria-current="page"]):not([data-active="true"])',
+      )
       .first();
-    await expect(inactive).not.toHaveCSS("background-image", gradient);
+    await expect(inactive).not.toHaveCSS("background-color", "rgb(27, 39, 56)");
     await active.hover();
-    await expect(active).toHaveCSS("background-image", gradient);
-    await expect(active).toHaveCSS("color", "rgb(255, 255, 255)");
-    // White text must meet AA against both stops of the approved red gradient.
-    for (const rgb of [
-      [170, 24, 43],
-      [111, 18, 33],
-    ]) {
+    await expect(active).toHaveCSS("background-color", "rgb(27, 39, 56)");
+    await expect(active).toHaveCSS("color", "rgb(247, 248, 250)");
+    // The selected foreground and background must remain AA-readable.
+    const luminance = (rgb: number[]) => {
       const linear = rgb.map((value) => {
         const channel = value / 255;
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
       });
-      const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-      expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(4.5);
-    }
+      return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+    };
+    expect(
+      (luminance([247, 248, 250]) + 0.05) / (luminance([27, 39, 56]) + 0.05),
+    ).toBeGreaterThanOrEqual(4.5);
     for (
       let step = 0;
       step < 30 && !(await active.evaluate((el) => el === document.activeElement));
@@ -289,10 +290,8 @@ for (const role of ["CUSTOMER", "ADMIN", "SUPER_ADMIN"]) {
     )
       await page.keyboard.press("Tab");
     await expect(active).toBeFocused();
-    await expect(active).toHaveCSS("background-image", gradient);
-    expect(await active.evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
-      "255, 255, 255",
-    );
+    await expect(active).toHaveCSS("background-color", "rgb(27, 39, 56)");
+    await expect(active).toHaveCSS("outline-style", "solid");
     await page.screenshot({
       path: path.join(shots, `dashboard-${role}.png`),
       fullPage: true,

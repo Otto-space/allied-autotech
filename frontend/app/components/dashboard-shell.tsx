@@ -404,7 +404,7 @@ export function DashboardShell({
       <aside className="sidebar" data-menu-open={menuOpen}>
         <div className="dashboard-brand-row">
           <Link href="/" ref={railHome} aria-label="Allied AutoTech home">
-            <Brand markOnly />
+            <Brand inverse markOnly />
           </Link>
         </div>
         <div id="dashboard-navigation" className="dashboard-navigation-container">
@@ -485,7 +485,7 @@ export function DashboardShell({
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
             <span className="dashboard-header-mark">
-              <Brand markOnly />
+              <Brand inverse markOnly />
             </span>
             <span>
               {audience === "customer"

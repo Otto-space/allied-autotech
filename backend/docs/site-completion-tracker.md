@@ -1,3 +1,19 @@
+### 8 December ? Production integration assessment and local shell
+
+The owner requested production deployment. Current production backend images
+trace to `6c52b934b531f9ef56b90615e73099f43e898cd2`, while staging is at
+`1df17fc388bcc24b822cb4d219347596a536505a`. The comparison contains 23 added
+migration directories and a historical migration whose bytes differ only in
+line endings. Static non-destructive checks passed for the 23 additions; this
+is not a migration replay, production database check, backup verification or
+restore rehearsal. Preserve the production migration history and complete all
+required target-specific database and release checks before rollout.
+
+A local midnight shell candidate and its synthetic evidence are described in
+the UI quality register. It has not been deployed. Hosted authenticated
+journeys and production release verification remain outstanding. No production
+deployment, migration, or branch retirement was performed in this assessment.
+
 ### 8 December · Staging candidate deployment
 
 The owner-requested candidate is deployed to staging from signed commit

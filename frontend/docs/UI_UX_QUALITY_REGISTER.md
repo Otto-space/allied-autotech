@@ -1,3 +1,19 @@
+### 8 December ? Midnight dashboard shell (local candidate)
+
+The shared shell now uses the approved charcoal, midnight, slate and restrained
+red palette with the official inverse icon. Existing authorization-filtered
+navigation and business actions are unchanged. Synthetic browser fixtures
+passed at 390, 768, 1023, 1024, 1280, 1366 and 1440 CSS px; open/closed main
+content rectangles had zero deltas at each width. Focus restoration, reduced
+motion, role-filtered navigation, notifications, selected and hover states,
+and scoped axe checks at 390 and 1440 passed. These are local mocked checks,
+not authenticated hosted acceptance or a complete WCAG audit. Matched baseline
+and candidate screenshots are retained locally under
+`%LOCALAPPDATA%/AlliedAutoTech/MidnightShell-20261208/`.
+
+The hosted sign-in, role journeys and booking-to-invoice flow remain unverified.
+Further shared components and the other programme packages are not completed.
+
 ### 8 December · Staging refinement candidate
 
 Signed commit `1df17fc388bcc24b822cb4d219347596a536505a` is deployed on the
