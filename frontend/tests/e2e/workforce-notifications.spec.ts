@@ -84,18 +84,31 @@ for (const template of Object.keys(notificationResponsibilities) as Array<
     );
     await page.goto(route);
     await expect(mark(page)).toBeEnabled();
-    const nav = page.getByRole("navigation", { name: "Administration", exact: true });
+    const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+    const settings = nav.getByRole("button", { name: /^Open Settings navigation/ });
+    await settings.click();
     await expect(
       nav.getByRole("link", { name: /^Notifications(?:, \d+ unread updates)?$/ }),
     ).toBeVisible();
+    await page.keyboard.press("Escape");
     const links = await nav
       .locator("a")
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
+    for (const group of await nav.locator("button.dashboard-nav-compact").all()) {
+      await group.click();
+      links.push(
+        ...(await nav
+          .locator(".dashboard-secondary-nav a")
+          .evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")))),
+      );
+      await page.keyboard.press("Escape");
+    }
     expect(
       links.every(
         (href) =>
           href === "/admin" ||
           href === "/admin/security" ||
+          href === "/admin/profile" ||
           href === route ||
           (href === "/admin/fitment" &&
             ["OPERATIONS", "SALES_SUPERVISOR", "WORKSHOP_LEAD"].includes(template)) ||

@@ -173,11 +173,14 @@ test("adding responsibilities reveals tools without changing tier or opening a m
   );
   state.access.version++;
   await recheck(page);
-  const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-  await expect(nav.getByText("Customers & Enquiries", { exact: true })).toBeVisible();
-  await nav.getByText("Customers & Enquiries", { exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+  const support = nav.getByRole("button", {
+    name: /^Open Customers & Enquiries navigation/,
+  });
+  await expect(support).toBeVisible();
+  await support.click();
   await expect(nav.getByRole("link", { name: "Enquiries", exact: true })).toBeVisible();
-  await nav.getByText("Workshop", { exact: true }).click();
+  await nav.getByRole("button", { name: /^Open Workshop navigation/ }).click();
   await expect(nav.getByRole("link", { name: "My jobs", exact: true })).toBeVisible();
   await expect(page).toHaveURL("/admin");
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();

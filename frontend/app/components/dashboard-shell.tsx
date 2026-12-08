@@ -415,7 +415,7 @@ export function DashboardShell({
             groups={navigation}
             pathname={pathname}
             onNavigate={() => setMenuPath(null)}
-            label={audience === "staff" ? "Administration" : "Customer dashboard"}
+            label={audience === "staff" ? "Admin" : "Customer dashboard"}
           />
         </div>
         <button
@@ -459,7 +459,7 @@ export function DashboardShell({
             unreadLinks={notificationNavigationLinks(notifications?.data)}
             pathname={pathname}
             onNavigate={() => setMenuPath(null)}
-            label={audience === "staff" ? "Administration" : "Customer dashboard"}
+            label={audience === "staff" ? "Admin" : "Customer dashboard"}
           />
         </div>
         <button
@@ -492,7 +492,7 @@ export function DashboardShell({
                 ? "My account"
                 : session.workforceManaged
                   ? "Workspace"
-                  : "Administration"}
+                  : "Admin"}
             </span>
           </div>
           <DashboardPageSearch groups={navigation} />

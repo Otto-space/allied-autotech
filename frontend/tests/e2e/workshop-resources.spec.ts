@@ -567,20 +567,31 @@ for (const role of ["SUPER_ADMIN", "ADMIN"])
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(root);
+    const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+    const policies = nav.getByRole("button", {
+      name: /^Open Workshop policies navigation/,
+    });
     if (role === "SUPER_ADMIN") {
-      await expect(
-        page
-          .getByRole("navigation", { name: "Administration", exact: true })
-          .getByRole("link", { name: "Workshop resources", exact: true }),
-      ).toBeVisible();
+      await expect(policies).toHaveAttribute("data-active", "true");
+      await policies.press("Enter");
+      const resources = nav.getByRole("link", {
+        name: "Workshop resources",
+        exact: true,
+      });
+      await expect(resources).toBeVisible();
+      await expect(resources).toHaveAttribute("href", "/admin/booking-resources");
+      await expect(resources).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press("Escape");
+      await expect(policies).toBeFocused();
       await expect(page.getByLabel("Unit name")).toHaveValue(
         "Synthetic alignment machine",
       );
     } else {
+      await expect(policies).toHaveCount(0);
       await expect(page.getByLabel("Unit name")).toHaveCount(0);
       await expect(
         page
-          .getByRole("navigation", { name: "Administration", exact: true })
+          .getByRole("navigation", { name: "Admin", exact: true })
           .getByRole("link", { name: "Workshop resources", exact: true }),
       ).toHaveCount(0);
       expect(state.readCount).toBe(0);

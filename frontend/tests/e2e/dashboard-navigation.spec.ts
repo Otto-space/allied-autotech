@@ -60,7 +60,7 @@ for (const role of ["CUSTOMER", "STAFF", "ADMIN", "SUPER_ADMIN"]) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(role === "CUSTOMER" ? "/dashboard" : "/admin");
     const nav = page.getByRole("navigation", {
-      name: role === "CUSTOMER" ? "Customer dashboard" : "Administration",
+      name: role === "CUSTOMER" ? "Customer dashboard" : "Admin",
       exact: true,
     });
     await expect(nav).toBeVisible();
@@ -141,7 +141,7 @@ for (const width of [
     await expect(
       page.getByRole("heading", { name: "Workshop overview", exact: true }),
     ).toBeVisible();
-    const nav = page.getByRole("navigation", { name: "Administration", exact: true });
+    const nav = page.getByRole("navigation", { name: "Admin", exact: true });
     if (width < 1024) {
       await expect(nav).toBeHidden();
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();

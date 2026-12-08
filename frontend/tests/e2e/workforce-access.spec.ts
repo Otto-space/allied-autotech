@@ -13,10 +13,13 @@ test("combined Operations home stays compact and never fetches finance or broad 
   await page.goto("/admin");
   await expect(page.getByRole("heading", { name: "Work overview" })).toBeVisible();
   await expect(page.getByText("Position vacant", { exact: true })).toHaveCount(2);
-  const nav = page.getByRole("navigation", { name: "Administration", exact: true });
+  const nav = page.getByRole("navigation", { name: "Admin", exact: true });
   await expect(nav.getByRole("link", { name: "Overview", exact: true })).toHaveCount(1);
   await expect(nav).not.toContainText("Finance");
-  await expect(nav).not.toContainText("Team & Access");
+  await expect(
+    nav.getByRole("button", { name: /^Open Team & Access navigation/ }),
+  ).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Team & Access/ })).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search dashboard pages" }).fill("enquiries");
   await page
     .locator(".dashboard-search-results")
@@ -142,9 +145,11 @@ test("permission loading and revocation discard old-tab content and navigation",
   await expect(page.getByText("Customer Service Officer", { exact: true })).toHaveCount(
     0,
   );
+  const nav = page.getByRole("navigation", { name: "Admin", exact: true });
   await expect(
-    page.getByRole("navigation", { name: "Administration", exact: true }),
-  ).not.toContainText("Customers & Enquiries");
+    nav.getByRole("button", { name: /^Open Customers & Enquiries navigation/ }),
+  ).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Customers & Enquiries/ })).toHaveCount(0);
   state.denied = true;
   await page.evaluate(() => {
     document.dispatchEvent(new Event("visibilitychange"));

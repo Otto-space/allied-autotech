@@ -43,9 +43,12 @@ async function start(page: Page, role: "STAFF" | "ADMIN" = "STAFF", width = 390)
   await expect(
     page.getByRole("heading", { name: "Booking details", exact: true }),
   ).toBeVisible();
+  const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb", exact: true });
+  await expect(breadcrumb).toHaveCount(1);
   await expect(
-    page.getByRole("navigation", { name: "Booking breadcrumb" }),
-  ).toContainText("Bookings");
+    breadcrumb.getByRole("link", { name: "Bookings", exact: true }),
+  ).toHaveAttribute("href", "/admin/workforce/bookings");
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText("Details");
   const check = async () => {
     expect(external).toEqual([]);
     await verifyConsole(page, errors, warnings);
