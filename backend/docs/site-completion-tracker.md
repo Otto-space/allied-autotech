@@ -16092,3 +16092,260 @@ fallback, white text, active indicator and keyboard focus treatment.
 Full exact-head GitHub CI, hosted acceptance, independent standalone
 packaging, production database readiness and business approval remain
 required. No production deployment or live payment activation is claimed.
+
+## 2 December 2026 — vehicle text intake work in progress
+
+The isolated staging-based vehicle worktree replaces the prepared JSON control on
+stock creation with pasted text and local text-file intake. Explicitly labelled values, feature bullets, and limited first-line make/year and familiar equipment hints are proposed; existing populated fields are
+kept, conflicting labels are skipped, and the existing record review remains required.
+The implementation does not connect to WhatsApp or Google Drive, fully interpret arbitrary unlabelled descriptions, create records automatically, or upload multiple photos.
+Those requests, the broader vehicle-page UX review, source/provenance handling and
+complete role/device/security acceptance remain open.
+
+Focused local evidence: six vehicle-intake unit cases and three legacy draft-import
+unit cases pass. Edge synthetic fixtures pass the authoring/review/no-implicit-write
+journey, the local text-file/preserved-fields/features journey, and a synthetic unstructured Genesis-description journey at 390px. No
+staging vehicle records were changed. This is unreleased work, not final acceptance.
+
+### Vehicle photo queue — local work in progress
+
+The staging-based worktree adds in-memory selection of multiple JPEG, PNG or WebP
+photos, bounded by remaining gallery capacity. Staff can reorder or remove queued
+files and use the existing signed upload and confirmation form for each photo,
+including its description, order and primary choice. Pending queue files clear on
+session change; other photo mutations are temporarily disabled while queued files
+remain. This is sequential individual review, not a completed one-click batch upload.
+
+Synthetic local Edge tests passed selection/reorder/removal, invalid-file rejection,
+and signed-upload/confirmation followed by advancement to the next file. The existing
+single-photo upload regression also passed. Provider-backed storage, partial/uncertain
+batch recovery, broad role/device acceptance and one-click batch attachment remain
+open; no staging vehicle records were changed.
+
+### Batch photo attachment — local foundation
+
+The isolated worktree contains a sequential photo-batch executor that captures
+each ticket and exact expected version, retries only the unconfirmed request,
+halts after cancellation, and reports partial completion. The existing stock
+receipt validator accepts a bounded photo count only when the final version
+matches the full expected increment. Fifteen focused executor and stock-detail
+unit tests pass. This logic is not yet connected to the queue UI; a single-review
+batch flow, browser tests for partial/uncertain recovery and real storage
+acceptance remain open. No staging mutation was made.
+
+### Single-review photo batch — local implementation
+
+The local queue now previews selected photos, permits individual descriptions,
+display order and a primary selection, then prepares upload tickets and offers
+one review for the batch. Attachments are sent sequentially using exact version
+checks and replayable tickets. A partial or uncertain outcome keeps the existing
+vehicle reconciliation lock; a session-change event aborts in-flight work.
+Definite first-photo rejections invalidate prepared tickets before retry.
+
+Six local Edge fixture tests pass for selection, invalid files, successful batch,
+lost-response replay without duplication, known rejection and session change.
+Fifteen focused batch/stock-detail unit cases pass. A 390px screenshot was inspected
+and the photo card layout corrected. These are synthetic browser/API/storage
+fixtures; real provider validation, broader roles and devices, integration into
+staging and the rest of the vehicle project remain open. Earlier local notes
+describing an unconnected executor or individual-only queue are superseded.
+
+### Vehicle folder and WhatsApp text intake — local work in progress
+
+The local photo queue supports selecting a folder in browsers with directory
+selection, including a folder already synced to the device. Unsupported files
+are skipped and reported, nested same-name photos remain distinct, and the
+existing batch review remains mandatory. Synthetic Edge evidence confirms that
+the local folder names and paths are not sent in upload-preparation or
+attachment requests. Unsupported browsers retain multiple-file selection.
+
+The stock intake recognizes common iOS and Android WhatsApp text-export headers
+and excludes recognized sender names and timestamps from suggestions. Staff
+must select or paste details for one vehicle and review the suggested values.
+Eight parser unit cases and a synthetic WhatsApp-export browser check pass.
+This is not a direct WhatsApp or Google Drive service integration; cloud
+authentication, provider-backed acceptance and the rest of the vehicle
+modernization remain open. No staging vehicle data was changed.
+
+### Vehicle-folder creation handoff — local verification
+
+During stock creation, staff can select one local or synced folder containing
+photos and optionally one text file. Recognized text suggests only empty fields;
+selected photos stay in memory and are carried to the saved vehicle's review queue
+only after a confirmed creation receipt. The handoff is account- and vehicle-bound,
+expires, and is cleared on session change. Four focused handoff unit tests pass.
+Two synthetic Edge tests pass for confirmed-save transfer and uncertain-save
+non-transfer. No photo is uploaded or published automatically, and no real staging
+vehicle was created. Direct Google Drive/WhatsApp provider integration remains open.
+
+### Vehicle folder handoff and import presentation — local verification
+
+The creation screen accepts one local or synced vehicle folder, suggests supported
+details from a single text file without overwriting populated fields, and carries
+selected images in memory to the photo queue only after a confirmed stock receipt.
+An uncertain save does not transfer photos. Four account-bound handoff unit cases
+and local Edge confirmed/uncertain-save tests passed. Handoff expires and clears on
+session changes; reload requires reselecting the files.
+
+The parser now maps supported owner-reported body, transmission, fuel, power and
+drive values while leaving unsupported information unset and flagging conflicting
+values. Nine parser unit cases and focused synthetic Edge checks passed. The
+390px import screenshot was inspected and the form was grouped and restyled.
+Direct Drive/WhatsApp service access, automatic multi-vehicle grouping, real
+provider acceptance and broader vehicle-page review remain open. No production
+or staging record was changed.
+
+### Google Drive vehicle intake (local, in progress)
+
+The vehicle creation import now includes an opt-in Google Drive picker for up to 20 JPEG/PNG/WebP photos and one plain-text file. The selected files use the existing review and confirmed-save handoff; no photos are uploaded by selecting them. The integration is disabled unless the documented Google configuration is provided. OAuth tokens stay in memory, selected downloads are size-limited, and account changes cancel pending work. Unit tests cover selection, bounded downloads and scoped browser policy. Live Google consent, picker and provider access still require configured credentials and acceptance testing. Direct WhatsApp integration, multi-vehicle intake and broader vehicle-page improvements remain open.
+A synthetic Edge walkthrough now verifies existing-text preservation, selected Drive file retrieval, no pre-confirmation vehicle write, and photo handoff after confirmed save. This does not verify live Google authorization or storage.
+Vehicle text intake now recognizes labelled VIN, chassis and registration identifiers and explicitly kilometre-based mileage, without replacing existing fields. Invalid, ambiguous, imperial and conflicting mileage are not inferred. Eleven parser cases and the synthetic WhatsApp export Edge walkthrough passed; direct WhatsApp connectivity remains open.
+Drive navigation verification: the stock page now uses document navigation to creation so its Drive-specific browser policy applies. The synthetic Edge test follows that link and verifies import and confirmed photo handoff. Browser policy applies for the lifetime of that document, including client-side navigation to the detail page; a real provider test and review of that policy lifetime remain open.
+Folder intake now preserves existing source text and asks staff before using a selected folder text file; the selected photos still transfer after confirmed vehicle creation. The focused synthetic Edge walkthrough passed.
+When a selected folder contains multiple sibling folders, intake now asks staff to select one group before applying photos or text, reducing cross-vehicle mixing. A focused synthetic Edge walkthrough and grouping unit cases passed. Each vehicle still requires its own reviewed creation; automated batch creation remains open.
+Folder grouping also separates a nested text description from vehicle files at the folder root. Staff may explicitly combine all groups when subfolders are photo categories for one car; the existing 20-photo and review limits still apply. Focused grouping tests and the simulated Edge selection walkthrough passed.
+
+### Automated vehicle intake: replay safety prerequisite
+
+Stock creation (`POST /staff/vehicles`) does not currently accept an idempotency key. The existing single-record UI writes an account-scoped recovery marker before sending, and blocks further creation when the result is uncertain. A batch importer must retain that safeguard: never automatically retry a timed-out or otherwise uncertain create, and never advance to another record while the previous outcome is unresolved.
+
+For safe unattended retries, implement a bounded, optional stock-creation idempotency key with a per-actor and operation scope, canonical validated-request fingerprint, transaction-scoped concurrency lock, and receipt committed atomically with the vehicle and audit event. Replays must re-check current role and branch access, return the current authorized projection, and reject a reused key with a different request. A batch worker should use a separate stable key for each reviewed vehicle and retain an explicit unresolved state after unknown outcomes. Verify concurrent duplicates, changed inputs, role/branch changes, expiry and failed transactions against a real test database before relying on automatic retry. This is a design requirement, not an implemented endpoint or provider integration.
+
+### Vehicle stock creation replay protection — local, not accepted
+
+`POST /staff/vehicles` now accepts an optional bounded idempotency key. A keyed request serializes on a transaction-scoped advisory lock and commits a receipt with the vehicle and audit event. Matching retries read the current authorized projection; changed requests conflict, and current branch authorization is checked on replay. Legacy no-key calls remain supported. The OpenAPI artifact, handbook and frontend API types were updated. Four focused unit tests, backend type checking, lint, OpenAPI validation and route coverage passed. The new database integration case for concurrent requests, one audit and revoked branch access has not run: no local PostgreSQL listener was available. Database rollback, concurrency, expiry and provider acceptance remain unverified; automated batch creation is not yet implemented and no deployment is authorized by this entry.
+
+### Vehicle stock retry database verification
+
+Using a newly initialized local loopback-only PostgreSQL test cluster, all 134 migrations replayed and the Prisma schema comparison showed no drift. The full four-case vehicle stock creation suite passed, including four concurrent keyed requests producing one vehicle and one CREATE audit, conflict on changed input, invalid key rejection and denied replay after branch access was removed. A separate database test passed for rollback when audit insertion fails, retry with the same key, one audit and a receipt retained for at least 24 hours. The temporary cluster was stopped and removed. The test output reported an existing `pg` concurrent-query deprecation warning. Live provider integration, production acceptance, and automated batch UI remain open.
+
+Vehicle creation now sends its existing account-scoped recovery UUID as the optional stock-creation idempotency key. It still does not automatically retry an uncertain request; existing reconciliation remains required. A synthetic Edge lost-response test verified that the request carries the stored token and does not hand off photos without a confirmed save. This uses the new backend protection only where that backend version is deployed.
+
+### Multi-folder vehicle preview — local, in progress
+
+The creation page now previews up to 30 selected sibling folders, showing recognized year, make, model, stock number, photo count and warnings before staff choose a folder. It flags conflicting or missing details, unsupported sizes and duplicate stock numbers; source files remain local and no vehicle is saved by previewing. Folder-preview unit tests, a synthetic Edge multi-folder walkthrough, lint and TypeScript passed. This is a review aid, not automated batch creation or direct WhatsApp ingestion.
+
+### Vehicle batch creation engine — local, not connected
+
+A bounded sequential batch engine now snapshots reviewed requests, checks each branch, sends a unique recovery token with each request, and requires a confirmed-record/photo-plan checkpoint before advancing. It stops on uncertain results, account changes, checkpoint failures or unresolved recovery; no automatic retry occurs. It validates photo metadata before sending and rejects duplicate stock numbers. Seven focused mocked unit cases cover ordering, duplicate prevention, uncertain outcomes, checkpoint failure, account changes, immutable input snapshots and invalid photos. The engine is not yet connected to a staff review UI, durable batch checkpoint or photo upload workflow; no end-to-end batch acceptance or deployment is claimed.
+
+### Vehicle batch session recovery — local, in progress
+
+A bounded account-scoped sessionStorage checkpoint records the reviewed stock numbers, branches, photo counts and confirmed vehicle IDs in order; it stores neither source text nor photos. It accepts a confirmation only when the existing single-vehicle recovery marker identifies the same confirmed vehicle, and keeps the lock on session changes or uncertain saves. Clearing requires explicit reconciliation and no unresolved single-vehicle marker. Combined simulated tests verify that a lost second response preserves the first confirmation, keeps the second pending and never sends the third. This is tab-session recovery, not durable recovery after tab closure; photo files must be reselected after reload. No staff batch review UI, photo attachment workflow or end-to-end production integration is implemented yet.
+
+### Editable multi-folder batch review — local, in progress
+
+Staff can now edit stock number, make, model and year for each selected folder, explicitly choose condition, inspect other recognized details and features, acknowledge each vehicle and validate the complete set using the existing vehicle schema. The preparation rejects duplicate stock numbers, invalid photos and missing branch or required details without creating a partial batch. Six focused unit cases and synthetic Edge walkthroughs at desktop and 375px passed; a mobile screenshot was inspected. The interface clearly indicates that batch saving and photo attachment are not yet connected. Live provider acceptance and multi-vehicle creation remain open.
+
+### Reviewed vehicle batch creation — local, in progress
+
+Staff can validate a set of folder drafts, explicitly confirm the batch, and create records sequentially using per-record idempotency and account-scoped recovery. The process stops on uncertain outcomes; confirmed record references survive reload within the current tab. Selected photos for confirmed records are held separately in memory and handed to the matching vehicle photo review on request; they are not automatically uploaded and must be reselected after reload, expiry, session change or for unconfirmed records. The confirmation explains the tab-closure limitation. Synthetic Edge tests passed for two successful records with correct photo handoff, a lost second response with no third request and explicit recovery, and reload with photo reselection. Two existing single-vehicle Edge checks, 18 focused batch unit tests, lint and TypeScript passed. A mobile progress screenshot was inspected. End-to-end acceptance with a live backend and storage, persistent recovery across tab closure, direct WhatsApp integration and production release remain open.
+
+### Persistent vehicle batch recovery and cross-tab locking — local, in progress
+
+Batch recovery references now persist in account-and-role-scoped browser localStorage across tab closure; previously stored session checkpoints migrate without discarding conflicting data. Photo files and source text are not persisted. Session changes redact recovery details but retain a manual-reconciliation lock. Single-vehicle creation, batch execution and batch clearing use an account-scoped browser Web Lock; they fail closed when locking is unavailable or another tab is active. Storage updates refresh other open tabs. Synthetic Edge tests passed for tab closure, cross-tab contention against single creation and recovery clearing, confirmed/uncertain batches, reload and the existing single-vehicle flows. Focused storage, migration and lock tests, lint and TypeScript passed. Recovery is browser-local and scoped to the same account and role; clearing browser data or signing out can remove or redact details, and unconfirmed records must be reconciled manually. Photos must be reselected after reload or tab closure. Live backend/storage acceptance and direct WhatsApp remain open.
+
+### Batch recovery after role changes — local, in progress
+
+An unresolved batch under another role for the same account now blocks new vehicle creation without exposing the earlier role's stored details. Staff are directed to reconcile stock with an administrator because their current branch access may be narrower. Explicitly acknowledged clearing removes only that account's batch recovery keys; other accounts' browser data is untouched. Focused unit checks and synthetic Edge tests passed for role changes, tab closure and cross-tab contention. This remains browser-local recovery and does not replace server-side operational reconciliation.
+
+### WhatsApp provider adapter — local, not connected
+
+A bounded provider adapter now verifies Meta's HMAC-SHA256 signature on exact request bytes, verifies subscription challenges, and extracts text/image metadata only for an explicitly configured business account, phone-number ID and sender allowlist. Unsupported authorized message types are represented rather than interpreted as vehicles. Synthetic unit tests cover tampering, incorrect challenges, unauthorized identities and malformed or oversized payloads; backend type and lint checks passed. No public webhook route, provider credentials, sender administration, durable inbox, replay deduplication, media retrieval or automatic vehicle creation is connected. Do not acknowledge live webhook events until durable storage and replay handling exist. Meta's webhook setup and signing reference: https://developers.facebook.com/docs/graph-api/webhooks/getting-started/ .
+
+### Encrypted WhatsApp intake storage — local, not connected
+
+An additive vehicle intake table and transactional store now accept only verified, policy-authorized WhatsApp messages from the provider adapter. Message content and sender identifiers are encrypted with a purpose-separated key and bound to the provider-message hash; database rows contain no raw message text or sender number. The store deduplicates matching deliveries and rejects conflicting replays atomically. Synthetic tests passed, and a disposable PostgreSQL test replayed all migrations with no schema drift, verified four concurrent deliveries produce one row, and verified a conflicting envelope rolls back its other inserts. The temporary database was stopped and removed. The provider route remains unmounted. Retention, access-controlled review, media retrieval, sender management, and a safe encryption/fingerprint key-rotation plan must be completed before accepting live events. No migration was applied to staging or production.
+
+### WhatsApp intake review API — local, in progress
+
+Administrators with verified MFA can list intake metadata and review decrypted text or image captions through private, no-store endpoints. Access is rechecked against current account and session state inside the transaction and audited without message contents; sender and provider identifiers are withheld. Focused unit tests, backend type/lint checks, OpenAPI validation and route coverage passed. This API has not been exercised against a live provider or browser review interface. The webhook remains disabled; retention, key rotation, image retrieval, sender management and staff-facing review must be completed before live activation.
+
+### WhatsApp message review interface — local, in progress
+
+The vehicle import form now lets MFA-verified administrators open stored message metadata and explicitly review text or captions. Selecting details preserves existing source text until the user confirms replacement and only fills empty fields. A synthetic Edge test at 375px verified the review, preservation, confirmation, no vehicle creation, no horizontal overflow and session-change cleanup. Frontend type and targeted lint checks passed. The direct provider connection and image retrieval remain disabled; live integration, retention and key rotation are still required.
+
+### WhatsApp webhook transport — local, not mounted
+
+A transport router now handles bounded provider subscription challenges and verifies signatures on exact raw JSON bytes before processing. It acknowledges only after the injected durable intake succeeds; malformed or unsigned deliveries and storage failures are rejected without exposing content. Synthetic HTTP tests passed, including provider challenge, tampering and storage failure. The router is not mounted and has no live credentials. Configuration, lifecycle retention, key rotation and a complete provider test are still required before enabling it.
+
+### WhatsApp message retention — local, configurable
+
+An optional approved retention period causes expired messages to disappear from review and a bounded general-worker task replaces their encrypted content with a redaction marker. A pseudonymous provider-message hash and keyed fingerprint remain as a deduplication tombstone, preventing delivery retries from restoring erased content. The retention period is unset by default; enabling it requires an owner-selected period and a running general worker. Backups and tombstone retention require a separate policy. Disposable PostgreSQL migration and integration tests verified redaction, fresh-message preservation and replay handling. The temporary database was removed. Key rotation and live provider activation remain incomplete.
+
+### WhatsApp intake previous-key support — local, in progress
+
+The intake reader can decrypt messages with one explicitly configured previous encryption key, and verified delivery retries can be checked against one previous fingerprint key. An unchanged replay upgrades its fingerprint to the current key; a changed replay is rejected. Focused synthetic tests cover wrong keys, wrong binding and changed replays. Previous keys must remain available while any retained message or tombstone still depends on them; bulk re-encryption, complete fingerprint migration, multi-key rotation and live acceptance are not yet implemented. This support does not rotate unrelated outbox or identity records.
+
+### WhatsApp webhook application wiring — local, disabled by default
+
+The provider endpoint is now wired behind an explicit off-by-default setting. Enabling requires provider credentials, account and phone IDs, an authorized-sender allowlist and a retention period; requests are verified and persisted before acknowledgment. The exact configured endpoint can pass the private-testing perimeter while all other paths retain their existing protections. Synthetic full-application and middleware tests passed alongside API validation, route coverage, type and lint checks. No provider credentials were configured, no staging migration or deployment occurred, and actual Meta delivery, media retrieval, rotation completion and operational acceptance remain outstanding.
+
+### WhatsApp photo retrieval adapter — local, not connected to UI
+
+A server-side adapter retrieves an authenticated media URL with the configured phone-number binding, restricts download hosts and redirects, bounds response sizes and duration, compares webhook/provider/content checksums, then validates and re-encodes images using the existing stock-media rules. Synthetic tests cover valid images, untrusted URLs, altered content and malformed identifiers. No provider token, live download, review endpoint or browser handoff is configured. Allowed hostnames and actual provider behavior still require live acceptance. Meta media reference: https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media .
+
+### WhatsApp photo review handoff — local, synthetic acceptance
+
+An MFA-verified administrator can retrieve a sanitized image from a reviewed message and add it to the in-memory vehicle photo queue. The API rechecks access and message retention after provider retrieval, audits the read and never exposes provider credentials or URLs. Photos are not attached automatically; they move to the confirmed vehicle for review. Focused backend tests covered invalid media and access changes. Synthetic Edge at 375px verified selection, duplicate prevention, vehicle creation and photo handoff. Provider credentials, real Meta host validation, expiry behavior and staging deployment remain unverified.
+
+### Bulk WhatsApp photo selection — local, synthetic acceptance
+
+Administrators can select up to 20 stored WhatsApp images across loaded pages and retrieve them in a bounded three-request pool. Existing selections are preserved, duplicates are skipped, and failed or over-limit items remain selected for retry. Images remain in browser memory and are not attached automatically. Synthetic Edge tests at 375px passed for message import, single-photo handoff, batch partial failure and retry. Live provider credentials and actual Meta delivery remain unverified.
+
+### Combined WhatsApp vehicle details — local, synthetic acceptance
+
+Administrators can select up to 20 text messages or image captions, review the combined details in chronological order and use them to suggest empty vehicle fields. They are prompted to ensure the messages describe the same vehicle; conflicting values are skipped. Existing source text is preserved until explicitly replaced, and incomplete or oversized selections cannot be applied. A synthetic mobile Edge test verified review, explicit replacement and conflict handling; frontend type and targeted lint checks passed. Live provider acceptance remains outstanding.
+
+### WhatsApp staging perimeter and integration baseline — local
+
+Connected GitHub confirmed integrated staging remains at 3926c7edf399c195b4e0c284fc8ebcdeb728440f, matching the isolated vehicle worktree base. The frontend private perimeter now has a separate disabled-by-default switch for GET/POST on the exact WhatsApp vehicle webhook path; the backend still verifies the challenge or signature. Focused tests confirm all other methods and paths remain protected. API artifact ordering was adjusted to reduce unrelated generated changes; API validation and route coverage passed. No staging configuration, provider connection or deployment was changed.
+
+### WhatsApp backend journey — isolated database acceptance
+
+A disposable PostgreSQL test replayed migrations and exercised signed webhook delivery and retry through the actual application, encrypted deduplicated storage, staff denial, MFA-verified administrator review and audited sanitized image retrieval. Meta metadata and image responses were simulated; no live provider or staging data was used. After correcting a synthetic session timestamp fixture, the test passed and the temporary database cluster was removed. Real provider configuration and hosted acceptance remain outstanding.
+
+### Vehicle import entry point — local, synthetic acceptance
+
+Vehicle stock now offers a direct Import vehicles action that opens the existing import tools on the creation page. The old JSON import control was not found in the current frontend source. A synthetic mobile Edge test verified navigation and the open import panel; this does not establish live provider acceptance.
+
+### Google Drive folder vehicle import — local, synthetic acceptance
+
+The Drive picker can explicitly request the restricted read-only Drive scope for selecting one folder and traversing up to 30 nested folders with bounded files and memory. Only the chosen folder is read, unsupported files are reported, and incomplete listings are rejected. Multiple vehicle folders feed the existing per-vehicle preview and reviewed batch creation; late Drive selections cannot overwrite changed text or photos. Synthetic unit and mobile Edge tests passed. Google consent, restricted-scope app verification, folder permissions and live provider behavior remain unverified. Individual file selection continues using the narrower drive.file scope.
+
+### Drive batch handoff and model suggestions — local
+
+A synthetic mobile Edge test now exercises Drive folder selection through two reviewed vehicle creations and verifies that the second record receives only its own queued photo. The text parser also suggests a limited set of explicitly named familiar make/model pairs, including descriptions with the year first; conflicting models remain unset and spacing variants do not cause false conflicts. Focused parser and batch tests passed. Live Drive and WhatsApp provider acceptance remains outstanding.
+
+### Customer garage bulk photos — local, synthetic acceptance
+
+The private garage supports selecting several JPEG, PNG or WebP images, preparing them in order and reviewing one version-checked batch before attachment. Session changes cancel and clear the selection; a changed gallery requires a new selection. An interrupted confirmation retries its exact ticket and body. Synthetic Edge tests verified partial-response recovery without duplicates, version and session safeguards, the existing single-photo flow, and mobile layout at 320px. Live storage and hosted acceptance remain unverified.
+
+### Customer garage smart details — local, synthetic acceptance
+
+Customers can paste a vehicle description to suggest valid empty garage fields, with explicit review and no raw source text saved in form drafts. Conflicting source identity blocks suggestions to prevent mixing vehicles; Shop-linked identity is preserved. The staff creation form now also refuses suggestions when the incoming identity conflicts with already-entered identity. Focused synthetic mobile Edge tests passed for identity safeguards, source privacy and customer save. Live deployment and provider acceptance remain outstanding.
+
+
+### Vehicle intake security review and API contract correction — 4 December
+
+The local 103-file vehicle intake snapshot received a source security review with no reportable findings; live Google Drive, WhatsApp and hosted provider acceptance were not covered. The WhatsApp API contract now documents the actual plain-text verification challenge and empty delivery acknowledgement, and generated API artifacts were refreshed. Seven API handover unit tests, validation of 478 API paths, backend type checking, focused lint, and the corrected synthetic Edge vehicle import test passed. The Edge test verifies that conflicting vehicle identities block suggestions before matching identity permits them. No provider configuration or deployment was changed. The security review predates these contract-only follow-up edits.
+
+
+### Conflicting source photo protection — 4 December
+
+A folder or Drive selection whose recognized make, model or year conflicts with the current stock draft now leaves existing details and photo selection intact. Local Edge fixture tests passed for the conflict, normal folder photo handoff and Drive conflict/retry. Provider-backed behavior remains unverified.
+
+
+### Visible imported photos before vehicle creation — 4 December
+
+The stock creation import now shows local thumbnails and filenames for selected photos and lets staff remove individual files before reviewing the vehicle. Removing a file updates the same in-memory handoff and does not upload it. Synthetic Edge at 390px verified image decoding, selection, removal, re-selection and the confirmed-record handoff; the existing conflicting-folder test also passed. Desktop, hosted and live provider acceptance remain open.
+
+
+### Automatic vehicle lot numbers and product SKUs — 4 December, local
+
+New vehicles receive a generated LOT reference and new products receive a generated SKU. The forms prepare stable identifiers before review and preserve them with account-scoped drafts; the backend also generates a reference when older/new API clients omit one and continues accepting supplied identifiers for compatibility. Existing database identifiers are unchanged and no schema migration is required for this feature. Synthetic Edge checks passed single vehicle creation, product creation, both draft reloads, vehicle uncertain-save recovery, six batch recovery cases, and Drive batch handoff. Focused unit tests, type checking, lint and OpenAPI validation passed. Dedicated isolated database integration tests were added but have not yet run; hosted provider and staging acceptance remain open.
+
+
+### Identifier database verification (2026-12-04)
+
+A fresh isolated UTF-8 PostgreSQL test database replayed all 136 existing migrations with no schema differences. The targeted integration cases passed for concurrent idempotent vehicle creation with an automatically generated lot number and product creation with distinct automatically generated SKUs and a supplied legacy SKU. The temporary database was removed. Live provider acceptance, current-change security review, and staging release verification remain outstanding.

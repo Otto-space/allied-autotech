@@ -3760,3 +3760,17 @@ model OrderSupplyClosure {
   @@unique([orderId, orderVersion])
   @@unique([orderId, financialReviewHash])
 }
+
+// Encrypted, deduplicated provider intake; never a canonical vehicle record.
+model VehicleIntakeMessage {
+  id                 String   @id @default(uuid()) @db.Uuid
+  providerKeyHash    String   @unique @db.Char(64)
+  payloadFingerprint String   @db.Char(64)
+  fingerprintKeyId   String   @db.VarChar(120)
+  kind               String   @db.VarChar(16)
+  encryptedPayload   Json
+  receivedAt         DateTime @default(now())
+  purgedAt           DateTime?
+
+  @@index([receivedAt])
+}

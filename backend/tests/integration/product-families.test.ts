@@ -38,6 +38,23 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
     const create = (data: unknown) =>
       request(app).post("/api/v1/admin/catalog/products").set(headers).send(data);
 
+    it("generates distinct product SKUs when omitted and preserves supplied legacy SKUs", async () => {
+      const { sku: _ignored, ...first } = product();
+      const { sku: _other, ...second } = product();
+      void _ignored;
+      void _other;
+      const [a, b] = await Promise.all([
+        create(first).expect(201),
+        create(second).expect(201),
+      ]);
+      expect(a.body.data.sku).toMatch(/^SKU-[0-9A-F-]{36}$/);
+      expect(b.body.data.sku).toMatch(/^SKU-[0-9A-F-]{36}$/);
+      expect(a.body.data.sku).not.toBe(b.body.data.sku);
+      const legacy = product();
+      expect((await create(legacy).expect(201)).body.data.sku).toBe(
+        legacy.sku.toUpperCase(),
+      );
+    });
     it("persists recorded grade/volume through authoring and exposes them publicly without an approval claim", async () => {
       const response = await create({
         ...product(),

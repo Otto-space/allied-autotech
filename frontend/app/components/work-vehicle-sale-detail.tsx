@@ -404,7 +404,7 @@ function SaleWorkspace({
               <h2>Purchase facts</h2>
               <dl className="wsd-facts">
                 <div>
-                  <dt>Stock number</dt>
+                  <dt>Lot number</dt>
                   <dd>
                     <Link
                       className="text-link"

@@ -581,3 +581,26 @@
   width: 100%;
   min-height: 44px;
 }
+
+.garage-import label {
+  display: block;
+  margin: 12px 0 6px;
+  font-weight: 600;
+}
+.garage-import textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--border-control);
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+.garage-import textarea:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.garage-import > .button {
+  margin-top: 10px;
+}

@@ -155,13 +155,25 @@ for (const [path, pathValue] of Object.entries(paths)) {
     const successMedia = isObject(successContent)
       ? (successContent["application/json"] ??
         successContent["text/html"] ??
+        successContent["text/plain"] ??
         imageMedia ??
         pdfMedia)
       : undefined;
     const successSchema = isObject(successMedia) ? successMedia["schema"] : undefined;
-    if (!isObject(successMedia) || !isObject(successSchema))
+    const emptyWhatsAppAcknowledgement =
+      path === "/webhooks/whatsapp-vehicle-intake" &&
+      method === "post" &&
+      successContent === undefined;
+    if (
+      !emptyWhatsAppAcknowledgement &&
+      (!isObject(successMedia) || !isObject(successSchema))
+    )
       failures.push(`Success response lacks a supported media schema on ${label}`);
-    else if (successSchema["type"] !== "string") {
+    else if (
+      isObject(successSchema) &&
+      isObject(successMedia) &&
+      successSchema["type"] !== "string"
+    ) {
       const properties = successSchema["properties"];
       const data = isObject(properties) ? properties["data"] : undefined;
       if (!isObject(data) || Object.keys(data).length === 0)

@@ -22,6 +22,7 @@ import { redactPreferenceRecoveries } from "../notifications/preference-recovery
 import { redactAftercareRecoveries } from "../orders/aftercare-recovery";
 import { redactPromotionCreations } from "../admin/promotion-creation";
 import { redactStockCreations } from "../admin/vehicle-stock-creation";
+import { redactVehicleBatches } from "../admin/vehicle-stock-batch-checkpoint";
 import { redactStockDetailChanges } from "../admin/work-vehicle-detail";
 import { redactInspectionChanges } from "../admin/work-inspections";
 import { redactSaleChanges } from "../admin/work-vehicle-sale-detail";
@@ -270,6 +271,7 @@ export function invalidateSession(reason?: "password-changed" | "sign-in"): void
   redactAftercareRecoveries();
   redactPromotionCreations();
   redactStockCreations();
+  redactVehicleBatches();
   redactStockDetailChanges();
   redactInspectionChanges();
   redactSaleChanges();

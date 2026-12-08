@@ -81,6 +81,12 @@ describe("private API handover contract", () => {
         expect(success, String(id)).toBeDefined();
         const response = success?.[1] as JsonObject;
         const content = response["content"] as JsonObject;
+        if (path === "/webhooks/whatsapp-vehicle-intake") {
+          if (method === "get")
+            expect(content["text/plain"]).toMatchObject({ schema: { type: "string" } });
+          else expect(content).toBeUndefined();
+          continue;
+        }
         if (content["text/html"]) {
           expect(path).toBe("/public/booking-response");
           const html = content["text/html"] as JsonObject;
@@ -148,6 +154,9 @@ describe("private API handover contract", () => {
     expect(handbookOperations).toHaveLength(operationCount);
     expect(handbook).toContain("Never do this client-side");
     expect(handbook).toContain("Provider signature plus authoritative verification");
+    expect(handbook).toContain("Plain-text verification challenge (no JSON envelope).");
+    expect(handbook).toContain("Empty acknowledgement body.");
+    expect(handbook).toContain("Provider verification token");
     expect(handbook).toContain("application/pdf");
   });
 

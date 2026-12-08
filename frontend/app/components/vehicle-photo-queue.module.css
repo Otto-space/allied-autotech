@@ -1,0 +1,106 @@
+.queue {
+  margin-block: 1rem;
+  min-width: 0;
+}
+.queue > summary {
+  color: #b70000;
+  cursor: pointer;
+  font-weight: 700;
+}
+.queue > p {
+  margin-block: 0.75rem;
+  max-width: 65ch;
+}
+.queue > label {
+  display: block;
+  font-weight: 700;
+  margin-block: 1rem 0.4rem;
+}
+.queue > input[type="file"] {
+  max-width: 100%;
+}
+.list {
+  display: grid;
+  gap: 1rem;
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+}
+.list > li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 0.55rem 0.85rem;
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d5dde3;
+  border-radius: 10px;
+  background: #f7f9fa;
+}
+.list > li > img {
+  width: 96px;
+  height: 72px;
+  border-radius: 6px;
+  background: #e8edf0;
+  object-fit: contain;
+}
+.list > li > strong {
+  overflow-wrap: anywhere;
+}
+.list > li > label:not(.primary),
+.list > li > input,
+.list > li > span {
+  grid-column: 1 / -1;
+}
+.list > li > label:not(.primary) {
+  font-size: 0.875rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.list > li > input {
+  width: 100%;
+  min-width: 0;
+}
+.list .primary {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+.list .primary input[type="radio"] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin: 0;
+  accent-color: #c40000;
+}
+.list > li > span {
+  color: #4a5c69;
+  font-size: 0.875rem;
+}
+.queue button {
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #aab9c4;
+  border-radius: 7px;
+  background: white;
+  color: #142a38;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.queue button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.queue > button {
+  margin: 0.35rem 0.5rem 0.35rem 0;
+}
+.queue button:focus-visible,
+.queue input:focus-visible,
+.queue summary:focus-visible {
+  outline: 3px solid #184f91;
+  outline-offset: 2px;
+}

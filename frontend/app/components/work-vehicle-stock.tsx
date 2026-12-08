@@ -173,15 +173,31 @@ function StockWorkspace({ role, branchId }: { role: string; branchId?: string | 
           <p>Review stock records and sale listings in your permitted branches.</p>
         </div>
         <div className="actions">
+          {administrator || !blocked ? (
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a className="button secondary" href="/admin/vehicles/new#vehicle-import">
+              Import vehicles
+            </a>
+          ) : (
+            <span
+              className="button ws-disabled"
+              aria-disabled="true"
+              title="Confirm active branch stock access first"
+            >
+              Import vehicles
+            </span>
+          )}
           <button className="button secondary" disabled={busy} onClick={stock.refresh}>
             <RefreshCw size={16} aria-hidden="true" />
             Refresh vehicle stock
           </button>
           {administrator || !blocked ? (
-            <Link className="button" href="/admin/vehicles/new">
+            /* A document navigation applies the creation page's scoped Drive CSP and popup policy. */
+            // eslint-disable-next-line @next/next/no-html-link-for-pages
+            <a className="button" href="/admin/vehicles/new">
               <Plus size={16} aria-hidden="true" />
               Add vehicle record
-            </Link>
+            </a>
           ) : (
             <span
               className="button ws-disabled"
@@ -339,7 +355,7 @@ function StockFilters({
           type={name === "search" ? "search" : "text"}
           maxLength={max}
           inputMode={name === "year" ? "numeric" : "text"}
-          placeholder={name === "search" ? "Stock number, make, model or VIN" : undefined}
+          placeholder={name === "search" ? "Lot number, make, model or VIN" : undefined}
           aria-invalid={!!error}
           aria-describedby={error ? `stock-filter-${name}-error` : undefined}
         />
@@ -475,7 +491,7 @@ function StockTable({ rows, editable }: { rows: WorkStockVehicle[]; editable: bo
                       <div className="ws-stock-number">
                         <CopyableValue
                           value={row.stockNumber}
-                          label={`Copy stock number ${row.stockNumber}`}
+                          label={`Copy lot number ${row.stockNumber}`}
                         />
                       </div>
                       {row.trim && <p>{row.trim}</p>}

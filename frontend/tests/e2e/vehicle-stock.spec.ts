@@ -110,7 +110,9 @@ async function fixture(
   });
 }
 async function fillRecord(page: Page) {
-  await page.getByLabel("Stock number", { exact: true }).fill("isolated-stock-001");
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(
+    /^LOT-[0-9A-F-]{36}$/,
+  );
   await page.getByLabel("Make", { exact: true }).fill("Isolated");
   await page.getByLabel("Model", { exact: true }).fill("Vehicle");
   await page.getByLabel("Model year", { exact: true }).fill("2024");
@@ -786,7 +788,7 @@ for (const role of ["STAFF", "ADMIN", "SUPER_ADMIN"] as const)
       await expect(page.getByLabel("Workshop branch")).toHaveCount(0);
     } else await page.getByLabel("Workshop branch").selectOption(id(2));
     await page.getByRole("button", { name: "Review new vehicle" }).click();
-    await expect(page.getByLabel("Stock number", { exact: true })).toBeFocused();
+    await expect(page.getByLabel("Make", { exact: true })).toBeFocused();
     await fillRecord(page);
     if (role !== "STAFF")
       await page.getByLabel("Acquisition cost (optional, NGN)").fill("99999999999999.99");
@@ -822,7 +824,7 @@ for (const role of ["STAFF", "ADMIN", "SUPER_ADMIN"] as const)
     await expect(page.locator("#vehicle-photos input[type=file]")).toBeVisible();
     expect(writes[0].body).toMatchObject({
       branchId: id(2),
-      stockNumber: "ISOLATED-STOCK-001",
+      stockNumber: expect.stringMatching(/^LOT-[0-9A-F-]{36}$/),
       ...(role !== "STAFF" ? { acquisitionCostKobo: "9999999999999999" } : {}),
       acquiredAt: "2026-09-16T14:05:00+01:00",
       vin: "1HGCM82633A004352",

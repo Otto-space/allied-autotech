@@ -14,6 +14,7 @@ import {
 import { useResource } from "@/lib/api/use-resource";
 import { FileUpload, type AssetSelection } from "./file-upload";
 import { Feedback } from "./feedback";
+import { GarageBulkPhotoQueue } from "./garage-bulk-photo-queue";
 import { GaragePhotoReview, type PhotoProposal } from "./garage-photo-review";
 import { GaragePhotoCarousel } from "./garage-photo-carousel";
 import { profilePhotoSchema } from "@/lib/api/profile-schemas";
@@ -130,6 +131,7 @@ function Gallery({
   imageRevision: number;
 }) {
   const [slots, setSlots] = useState([0]);
+  const [bulkCount, setBulkCount] = useState(0);
   const nextSlot = useRef(1);
   const [proposal, setProposal] = useState<PhotoProposal | null>(null);
   const [message, setMessage] = useState("");
@@ -222,7 +224,7 @@ function Gallery({
                   ])}
                   onSubmit={(event) => {
                     event.preventDefault();
-                    if (proposal || waitingForRead) return;
+                    if (proposal || waitingForRead || bulkCount > 0) return;
                     const values = new FormData(event.currentTarget);
                     const body: RequestBody<
                       "/customers/vehicles/{vehicleId}/images/{imageId}",
@@ -245,7 +247,7 @@ function Gallery({
                   }}
                 >
                   <fieldset
-                    disabled={!!proposal || waitingForRead}
+                    disabled={!!proposal || waitingForRead || bulkCount > 0}
                     className={styles.fields}
                   >
                     <legend className="sr-only">Photo {index + 1} details</legend>
@@ -282,7 +284,7 @@ function Gallery({
                   {!image.isPrimary && (
                     <button
                       className="button secondary"
-                      disabled={!!proposal || waitingForRead}
+                      disabled={!!proposal || waitingForRead || bulkCount > 0}
                       onClick={() => {
                         const body: RequestBody<
                           "/customers/vehicles/{vehicleId}/images/{imageId}",
@@ -303,7 +305,7 @@ function Gallery({
                   )}
                   <button
                     className="button secondary"
-                    disabled={!!proposal || waitingForRead}
+                    disabled={!!proposal || waitingForRead || bulkCount > 0}
                     onClick={() => {
                       const body: RequestBody<
                         "/customers/vehicles/{vehicleId}/images/{imageId}",
@@ -335,13 +337,35 @@ function Gallery({
               Your gallery is full. Remove a photo before adding another.
             </p>
           )}
+          <GarageBulkPhotoQueue
+            vehicleId={vehicle.id}
+            version={vehicle.mediaVersion}
+            count={vehicle.images.length}
+            nextOrder={Math.min(
+              10000,
+              Math.max(-1, ...vehicle.images.map((image) => image.sortOrder)) + 1,
+            )}
+            disabled={!!proposal || waitingForRead}
+            onQueueChange={setBulkCount}
+            onSaved={(version) => {
+              setSavedVersion(version);
+              setMessage("Your garage photos have been updated.");
+              refresh();
+            }}
+            onReconcile={refresh}
+          />
           <p>Prepare each photo, then confirm it for your gallery.</p>
           {slots.map((slot) => (
             <UploadSlot
               key={slot}
               id={slot}
               vehicleId={vehicle.id}
-              disabled={!!proposal || waitingForRead || vehicle.images.length >= 12}
+              disabled={
+                !!proposal ||
+                waitingForRead ||
+                bulkCount > 0 ||
+                vehicle.images.length >= 12
+              }
               discard={() => {
                 const replacement = nextSlot.current++;
                 setSlots((current) =>
@@ -378,7 +402,10 @@ function Gallery({
           <button
             className="button secondary"
             disabled={
-              !!proposal || waitingForRead || slots.length + vehicle.images.length >= 12
+              !!proposal ||
+              waitingForRead ||
+              bulkCount > 0 ||
+              slots.length + vehicle.images.length >= 12
             }
             onClick={() => {
               const id = nextSlot.current++;

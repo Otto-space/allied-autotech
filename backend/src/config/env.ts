@@ -101,6 +101,24 @@ const environmentSchema = z.object({
   HELP_LEARN_PRACTICE_ENABLED: booleanValue(false),
   HELP_LEARN_AI_ENABLED: booleanValue(false),
   SUPPORT_LIVE_CHAT_ENABLED: booleanValue(false),
+  WHATSAPP_VEHICLE_INTAKE_ENABLED: booleanValue(false),
+  WHATSAPP_APP_SECRET: optionalNonEmptyString,
+  WHATSAPP_VERIFY_TOKEN: optionalNonEmptyString,
+  WHATSAPP_BUSINESS_ACCOUNT_ID: optionalNonEmptyString,
+  WHATSAPP_PHONE_NUMBER_ID: optionalNonEmptyString,
+  WHATSAPP_ALLOWED_SENDERS: optionalNonEmptyString,
+  WHATSAPP_MEDIA_ACCESS_TOKEN: optionalNonEmptyString,
+  WHATSAPP_GRAPH_API_VERSION: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z
+      .string()
+      .regex(/^v\d{1,3}\.0$/)
+      .optional(),
+  ),
+  WHATSAPP_VEHICLE_RETENTION_DAYS: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(3650).optional(),
+  ),
   OPENAI_API_KEY: optionalNonEmptyString,
   ALLIE_OPENAI_MODEL: optionalNonEmptyString,
   ALLIE_AI_DAILY_TOKEN_LIMIT: z.coerce.number().int().min(0).max(10000000).default(0),
@@ -179,6 +197,10 @@ const environmentSchema = z.object({
   MFA_ENCRYPTION_KEY_ID: z.string().trim().min(1).max(120).default("local-v1"),
   OUTBOX_ENCRYPTION_KEY: base64Key,
   OUTBOX_ENCRYPTION_KEY_ID: z.string().trim().min(1).max(120).default("local-v1"),
+  WHATSAPP_PREVIOUS_ENCRYPTION_KEY: base64Key,
+  WHATSAPP_PREVIOUS_ENCRYPTION_KEY_ID: optionalNonEmptyString,
+  WHATSAPP_PREVIOUS_FINGERPRINT_KEY: base64Key,
+  WHATSAPP_PREVIOUS_FINGERPRINT_KEY_ID: optionalNonEmptyString,
   ASSET_TICKET_KEY: base64Key,
   ASSET_TICKET_KEY_ID: z.string().trim().min(1).max(120).default("local-v1"),
 
@@ -343,6 +365,49 @@ if (!environment.success) {
   throw new Error(
     `Invalid server environment configuration: ${invalidFields.join(", ")}`,
   );
+}
+
+if (environment.data.WHATSAPP_VEHICLE_INTAKE_ENABLED) {
+  const {
+    WHATSAPP_APP_SECRET,
+    WHATSAPP_VERIFY_TOKEN,
+    WHATSAPP_BUSINESS_ACCOUNT_ID,
+    WHATSAPP_PHONE_NUMBER_ID,
+    WHATSAPP_ALLOWED_SENDERS,
+    WHATSAPP_VEHICLE_RETENTION_DAYS,
+  } = environment.data;
+  const senders = WHATSAPP_ALLOWED_SENDERS?.split(",").map((value) => value.trim()) ?? [];
+  if (
+    !WHATSAPP_APP_SECRET ||
+    WHATSAPP_APP_SECRET.length > 1024 ||
+    !WHATSAPP_VERIFY_TOKEN ||
+    WHATSAPP_VERIFY_TOKEN.length > 1024 ||
+    !/^\d{1,32}$/.test(WHATSAPP_BUSINESS_ACCOUNT_ID ?? "") ||
+    !/^\d{1,32}$/.test(WHATSAPP_PHONE_NUMBER_ID ?? "") ||
+    !senders.length ||
+    senders.length > 100 ||
+    senders.some((value) => !/^\d{1,32}$/.test(value)) ||
+    WHATSAPP_VEHICLE_RETENTION_DAYS === undefined
+  )
+    throw new Error(
+      "WhatsApp vehicle intake requires a valid secret, verification token, account and phone IDs, explicit sender allowlist and retention period",
+    );
+}
+
+for (const [key, id, currentId] of [
+  [
+    environment.data.WHATSAPP_PREVIOUS_ENCRYPTION_KEY,
+    environment.data.WHATSAPP_PREVIOUS_ENCRYPTION_KEY_ID,
+    environment.data.OUTBOX_ENCRYPTION_KEY_ID,
+  ],
+  [
+    environment.data.WHATSAPP_PREVIOUS_FINGERPRINT_KEY,
+    environment.data.WHATSAPP_PREVIOUS_FINGERPRINT_KEY_ID,
+    environment.data.TOKEN_HASH_KEY_ID,
+  ],
+]) {
+  if (Boolean(key) !== Boolean(id) || (id && (id.length > 120 || id === currentId)))
+    throw new Error("Invalid previous WhatsApp intake key configuration");
 }
 
 if (environment.data.PUSH_DELIVERY_ENABLED) {

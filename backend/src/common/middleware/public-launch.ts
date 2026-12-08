@@ -7,6 +7,7 @@ export interface PublicTransactionControls {
   bookingRequestsEnabled: boolean;
   productPurchasesEnabled: boolean;
   bookingDepositTestEnabled?: boolean;
+  whatsappVehicleIntakeEnabled?: boolean;
 }
 const transactionPath =
   /^\/customers\/(?:parts-quotes|cart|orders|bookings|payments|vehicle-transactions|vehicle-inspections)(?:\/|$)/i;
@@ -31,7 +32,11 @@ export function publicLaunch(
         /^\/auth\/register(?:\/|$)/i.test(request.path) ||
         (isWrite &&
           /^\/(?:public|webhooks)(?:\/|$)/i.test(request.path) &&
-          request.path !== "/webhooks/resend"))
+          request.path !== "/webhooks/resend" &&
+          !(
+            controls.whatsappVehicleIntakeEnabled === true &&
+            request.path === "/webhooks/whatsapp-vehicle-intake"
+          )))
     ) {
       next(
         new AppError({
