@@ -70,7 +70,7 @@ for (const [width, height] of sizes)
           await page.evaluate((y) => scrollTo({ top: y, behavior: "instant" }), y);
           await expect
             .poll(async () => Math.round((await toolbar.boundingBox())!.y))
-            .toBe(y === 0 ? Math.round(initialHeaderTop) : width <= 900 ? 72 : 0);
+            .toBe(y === 0 ? Math.round(initialHeaderTop) : 0);
           const current = await rect(page);
           if (inlineSupport) {
             // Mobile support follows the document, rather than covering forms.
