@@ -20,6 +20,14 @@ Build one accessible, responsive, premium and plain-language dashboard experienc
 - Candidate fix: preserve the mounted record during background refresh or a recoverable refresh error, while still withholding it on initial load, access-scope changes and an unconfirmed post-mutation version.
 - Verification: focused unit regression, TypeScript, lint, and real authenticated staging observation are separate gates. The candidate must not be marked fully accepted before hosted interaction testing.
 
+## Approved visual direction — 27 November 2026
+
+- Use the owner's booking-details concept reference: white work canvas, compact black/red navigation, precise Quicksand-like controls, restrained borders, legible quotation/payment relationships, red underlined linked records, and a floating vertical Allie/WhatsApp rail.
+- Mobile public header retains the Allied AutoTech emblem and wordmark alongside its essential accessible menu control; tablet navigation uses a left-sliding, dismissible modal drawer. The expanded laptop sidebar uses the emblem without duplicating the wordmark and has a purposeful rail-collapse control.
+- Booking-detail breadcrumbs, title and refresh share a compact toolbar. Operational input groups occupy two or three columns when space allows; narrow phone widths may use one column so text and touch targets remain readable.
+- Reference illustrations contain sample records only. Do not import their customers, prices, labels, schedules or payment states as real data.
+- Implementation checkpoint: shared navigation, linked-table affordances, booking timing layout and manual draft-preserving refresh have source/build/unit verification; hosted visual, focus, responsive and payment-workflow acceptance remain open until the reviewed patch is applied to staging.
+
 ## Progress rules
 
 - Record each route, role, viewport, initial state, source fix, test result, hosted result and remaining limitations in the existing quality register; avoid duplicating that register here.
@@ -52,3 +60,20 @@ This is an implementation checkpoint only. It is not a completed acceptance or r
 See [production CI regression repair](production-ci-regression-20261202.md) for the exact
 failed run, focused test changes and remaining release gates. The candidate is not yet
 browser-accepted or deployed. Keep the broader dashboard modernization goal open.
+
+### 2 December 2026 - booking detail baseline check
+
+- Owner moved on from the remaining authentication checks. The existing concurrent
+  main checkout contains an uncommitted booking refresh candidate and related work.
+- Edge isolated fixture run against the staging-equivalent e26e1ac build passed
+  the transient detail-refresh draft preservation case.
+- Correction: PR #138 was already merged as d4e1a04fc4e226f0552adabe694eeb631f03f71f.
+  It is an ancestor of staging 3926c7e, which Vercel serves, and of the separate
+  production integration candidate. Manual refresh already uses background access
+  and record revalidation. The concurrent checkout's similar uncommitted changes
+  are based on older source and must not be reapplied without reconciliation.
+- The manual-refresh draft test timed out before its refresh action because its
+  broad synthetic GET handler returned booking detail for the attendance endpoint.
+  This test failure does not establish a live regression. A hosted retest after
+  PR #138 remains unverified in the records.
+- Evidence: C:/Users/PC/Desktop/allied-auth-artifacts/dashboard-check.

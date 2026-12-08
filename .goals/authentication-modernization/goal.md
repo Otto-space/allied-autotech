@@ -124,3 +124,19 @@ reconstruction is byte-for-byte identical to that candidate or verified.
 - Keep dashboard work in its existing worktree. Continue through dashboard
   acceptance, workshop and bookings, payments and invoices, full site audit,
   production integration and verification, then audited branch retirement.
+
+### 2 December 2026 - hosted authentication acceptance in progress
+
+- PR #157 was squash-merged as 3926c7edf399c195b4e0c284fc8ebcdeb728440f and the staging alias serves the ready deployment.
+- In Edge, reviewed the public sign-in, registration, password recovery, reset, email verification, MFA and invitation entry states. Verification switched to the resend form. Registration briefly showed unavailable during loading and was enabled on a later settled visit.
+- The owner completed MFA for an authorized work account. The success state confirmed verification, and the owner activated the continuation to /admin/security. The resulting account security page rendered. No account security settings were changed.
+- Hosted 320/375/768/1440 viewport acceptance, completed recovery/verification journeys and staff invitation acceptance remain open. The owner reports that no disposable test invitation is available.
+- The feature commit secret guard and database safety checks passed. Frontend release checks remain in progress. The staging merge is a squash commit, so exact staging-commit checks remain a separate acceptance item.
+
+### 2 December 2026 - owner-directed change of priority
+
+The owner directed us to skip the remaining hosted authentication viewport,
+recovery, verification and invitation walkthroughs and stop waiting for
+authentication frontend and exact staging-commit CI in this work cycle. Those
+checks remain unverified; move to the dashboard roadmap. Production release
+requirements continue to be governed by the project's release process.

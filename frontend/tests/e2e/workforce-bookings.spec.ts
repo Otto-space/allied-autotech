@@ -30,6 +30,7 @@ for (const width of [360, 390, 430, 768, 1024, 1280, 1440])
     ).toBeVisible();
     const links = page.locator(".wfb-results a");
     await expect(links).toHaveCount(25);
+    await expect(links.first()).toHaveCSS("text-decoration-line", "underline");
     expect(
       await links.evaluateAll((items) => items.map((item) => item.getAttribute("href"))),
     ).toEqual(

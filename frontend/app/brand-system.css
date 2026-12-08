@@ -862,6 +862,32 @@
   font-size: 1.0625rem;
   line-height: 1.4;
 }
+/* Linked records read as actions, not ordinary table body copy. */
+.dashboard .dashboard-content table tbody a:not(.button) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  color: #a70f27;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  overflow-wrap: anywhere;
+}
+.dashboard .dashboard-content table tbody a:not(.button)::after {
+  content: "";
+  display: inline-block;
+  flex: 0 0 6px;
+  width: 6px;
+  height: 6px;
+  border-top: 1.8px solid currentColor;
+  border-right: 1.8px solid currentColor;
+  transform: rotate(45deg);
+}
+.dashboard .dashboard-content table tbody a:not(.button):hover {
+  color: #780c1b;
+  text-decoration-thickness: 2px;
+}
 .dashboard-breadcrumbs {
   font-size: 0.8125rem;
   line-height: 1.5;
@@ -892,9 +918,19 @@
   border-color: #46505c;
   border-radius: 10px;
 }
-.dashboard .dashboard-navigation-container {
-  scrollbar-width: none;
+.dashboard .dashboard-collapse-toggle:hover {
+  transform: translateX(-2px);
+  border-color: #ca5364;
+  background: #ffffff19;
 }
+@media (prefers-reduced-motion: reduce) {
+  .dashboard .dashboard-collapse-toggle,
+  .dashboard .dashboard-collapse-toggle:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
 .dashboard .dashboard-search {
   border-color: var(--line);
   border-radius: 6px;

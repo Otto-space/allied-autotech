@@ -28,6 +28,30 @@
 body:has(.mobile-menu--open) .support-controls {
   visibility: hidden;
 }
+/* Workshop and customer dashboards share the same vertical floating rail as Home. */
+body:has(.dashboard) .support-controls {
+  inset-inline-start: auto;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 48px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body:has(.dashboard) .support-controls :is(.support-trigger, .whatsapp-control) {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  justify-content: center;
+  border-radius: 8px;
+}
+body:has(.dashboard) .support-control-label {
+  display: none;
+}
 @media (max-width: 850px),
   (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
   /* Keep support reachable without a full-width dock covering form fields. */

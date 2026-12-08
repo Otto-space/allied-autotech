@@ -43,6 +43,9 @@ async function start(page: Page, role: "STAFF" | "ADMIN" = "STAFF", width = 390)
   await expect(
     page.getByRole("heading", { name: "Booking details", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Booking breadcrumb" }),
+  ).toContainText("Bookings");
   const check = async () => {
     expect(external).toEqual([]);
     await verifyConsole(page, errors, warnings);

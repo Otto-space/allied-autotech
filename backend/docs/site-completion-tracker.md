@@ -16349,3 +16349,23 @@ New vehicles receive a generated LOT reference and new products receive a genera
 ### Identifier database verification (2026-12-04)
 
 A fresh isolated UTF-8 PostgreSQL test database replayed all 136 existing migrations with no schema differences. The targeted integration cases passed for concurrent idempotent vehicle creation with an automatically generated lot number and product creation with distinct automatically generated SKUs and a supplied legacy SKU. The temporary database was removed. Live provider acceptance, current-change security review, and staging release verification remain outstanding.
+
+### 2026-11-26 staging-only QA booking preparation (local review)
+
+A guarded operator-only script supports read-only inspection of the approved staging QA booking and a separately reviewed, one-time preparation path for a fresh requested booking. The execution guard requires the exact staging database with verified TLS, Paystack Test Mode, closed public booking/purchase switches, a declared active super-admin and independently reviewed backup evidence. No API endpoint, live-payment switch or production change is introduced. No staging database write or webhook acceptance has been performed.
+
+### 2 December 2026 - hosted authentication acceptance in progress
+
+- PR #157 was squash-merged as 3926c7edf399c195b4e0c284fc8ebcdeb728440f and the staging alias serves the ready deployment.
+- In Edge, reviewed the public sign-in, registration, password recovery, reset, email verification, MFA and invitation entry states. Verification switched to the resend form. Registration briefly showed unavailable during loading and was enabled on a later settled visit.
+- The owner completed MFA for an authorized work account. The success state confirmed verification, and the owner activated the continuation to /admin/security. The resulting account security page rendered. No account security settings were changed.
+- Hosted 320/375/768/1440 viewport acceptance, completed recovery/verification journeys and staff invitation acceptance remain open. The owner reports that no disposable test invitation is available.
+- The feature commit secret guard and database safety checks passed. Frontend release checks remain in progress. The staging merge is a squash commit, so exact staging-commit checks remain a separate acceptance item.
+
+### 2 December 2026 - owner-directed change of priority
+
+The owner directed us to skip the remaining hosted authentication viewport,
+recovery, verification and invitation walkthroughs and stop waiting for
+authentication frontend and exact staging-commit CI in this work cycle. Those
+checks remain unverified; move to the dashboard roadmap. Production release
+requirements continue to be governed by the project's release process.

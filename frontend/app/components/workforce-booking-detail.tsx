@@ -55,13 +55,14 @@ export function WorkforceBookingDetail({
   const [minimumVersion, setMinimumVersion] = useState(0);
   const [message, setMessage] = useState<string>();
   const [resourceNote, setResourceNote] = useState("");
+  const [manualRefresh, setManualRefresh] = useState(false);
   const scopeChanged = !!record.data && !sameWorkforceScope(access, record.data.access);
   const error = scopeChanged
     ? "Your responsibilities changed. Refresh to check current access."
-    : record.error;
+    : record.error || (manualRefresh ? record.refreshError : undefined);
   const temporarilyUnavailable = record.refreshing || !!record.refreshError;
   const row = showWorkforceBookingRecord({
-    loading: record.loading || !!record.error,
+    loading: record.loading || !!error,
     scopeChanged,
     version: record.data?.row.version,
     minimumVersion,
@@ -94,6 +95,7 @@ export function WorkforceBookingDetail({
               className="button secondary wfb-refresh-button"
               disabled={record.loading || record.refreshing}
               onClick={() => {
+                setManualRefresh(true);
                 revalidateAccess();
                 record.revalidate();
               }}
