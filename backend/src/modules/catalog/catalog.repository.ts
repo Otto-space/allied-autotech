@@ -320,7 +320,7 @@ export class CatalogRepository {
     });
   }
 
-  createProduct(input: ProductCreateInput, client: DatabaseClient) {
+  createProduct(input: ProductCreateInput & { sku: string }, client: DatabaseClient) {
     return client.product.create({
       data: {
         categoryId: input.categoryId,

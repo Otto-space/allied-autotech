@@ -2,7 +2,11 @@ import { timingSafeEqual } from "node:crypto";
 import type { RequestHandler } from "express";
 
 /** An extra perimeter for staging; never substitutes for session, MFA or CSRF checks. */
-export function privateTesting(enabled: boolean, password?: string): RequestHandler {
+export function privateTesting(
+  enabled: boolean,
+  password?: string,
+  whatsappIntakeEnabled = false,
+): RequestHandler {
   if (enabled && !/^[a-f0-9]{64}$/.test(password ?? ""))
     throw new Error("Private testing requires a generated 32-byte hexadecimal password.");
   const expected = Buffer.from(`allied-test:${password ?? ""}`).toString("base64");
@@ -13,6 +17,9 @@ export function privateTesting(enabled: boolean, password?: string): RequestHand
     // Exact provider endpoints still enforce their own signatures. Health probes
     // contain no business data and must work without browser credentials.
     if (
+      (whatsappIntakeEnabled &&
+        ["GET", "POST"].includes(request.method) &&
+        request.path === "/api/v1/webhooks/whatsapp-vehicle-intake") ||
       (["GET", "HEAD"].includes(request.method) &&
         ["/api/v1/health/live", "/api/v1/health/ready"].includes(request.path)) ||
       (request.method === "POST" &&

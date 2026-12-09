@@ -26,16 +26,12 @@ for (const width of [1184, 1200, 1280, 1366, 1440, 1920]) {
     await expect(page).toHaveTitle(/Customers/);
     await expect(page.getByRole("table")).toBeVisible();
     const results = [];
-    for (const collapsed of [false, true, false]) {
-      const toggle = page.getByRole("button", {
-        name: collapsed ? "Collapse sidebar" : "Expand sidebar",
-        exact: true,
-      });
-      if (await toggle.count()) await toggle.click();
-      await expect(page.locator(".dashboard")).toHaveAttribute(
-        "data-sidebar-collapsed",
-        String(collapsed),
-      );
+    const category = page.locator(".sidebar nav > button").first();
+    for (const overlayOpen of [false, true, false]) {
+      if (overlayOpen) await category.click();
+      else if ((await category.getAttribute("aria-expanded")) === "true")
+        await page.keyboard.press("Escape");
+      await expect(category).toHaveAttribute("aria-expanded", String(overlayOpen));
       await expect(page.locator(".dashboard-navigation-container")).toHaveCSS(
         "scrollbar-width",
         "none",
@@ -67,7 +63,7 @@ for (const width of [1184, 1200, 1280, 1366, 1440, 1920]) {
           };
         }),
       }));
-      results.push({ collapsed, ...metrics });
+      results.push({ overlayOpen, ...metrics });
       if (!baseline) {
         expect(metrics.pageWidth).toBeLessThanOrEqual(metrics.viewport);
         for (const row of metrics.rows) {
@@ -85,7 +81,7 @@ for (const width of [1184, 1200, 1280, 1366, 1440, 1920]) {
         await page.screenshot({
           path: path.join(
             evidence,
-            `${baseline ? "before" : "after"}-${width}-${collapsed ? "collapsed" : "expanded"}.png`,
+            `${baseline ? "before" : "after"}-${width}-${overlayOpen ? "overlay-open" : "overlay-closed"}.png`,
           ),
         });
       }

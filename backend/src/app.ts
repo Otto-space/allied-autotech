@@ -91,7 +91,13 @@ export function createApp(options: CreateAppOptions = {}): Express {
       env.NODE_ENV === "production" ? undefined : { strictTransportSecurity: false },
     ),
   );
-  app.use(privateTesting(env.PRIVATE_TESTING_ENABLED, env.PRIVATE_TESTING_PASSWORD));
+  app.use(
+    privateTesting(
+      env.PRIVATE_TESTING_ENABLED,
+      env.PRIVATE_TESTING_PASSWORD,
+      env.WHATSAPP_VEHICLE_INTAKE_ENABLED,
+    ),
+  );
   app.use(clientAddress(env.CLIENT_IP_SOURCE, env.FRONTEND_PROXY_SECRET));
   app.use(
     cors({
@@ -133,6 +139,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.use("/api/v1/webhooks/paystack", rawWebhookBody);
   app.use("/api/v1/webhooks/monnify", rawWebhookBody);
   app.use("/api/v1/webhooks/resend", rawWebhookBody);
+  app.use("/api/v1/webhooks/whatsapp-vehicle-intake", rawWebhookBody);
   app.use(
     express.json({
       limit: options.requestBodyLimit ?? env.REQUEST_BODY_LIMIT,

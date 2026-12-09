@@ -46482,6 +46482,7 @@
           "Catalogue"
         ],
         "summary": "Create a product",
+        "description": "When SKU is omitted, the server generates one. Existing clients may continue supplying a SKU; a generated SKU does not make a creation request idempotent. Create a product. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "security": [
           {
             "sessionCookie": []
@@ -46685,7 +46686,6 @@
                   "categoryId",
                   "name",
                   "slug",
-                  "sku",
                   "priceKobo"
                 ],
                 "additionalProperties": false,
@@ -46695,7 +46695,6 @@
                 "categoryId": "00000000-0000-4000-8000-000000000001",
                 "name": "synthetic-name",
                 "slug": "synthetic-slug",
-                "sku": "synthetic-sku",
                 "priceKobo": "300000"
               }
             }
@@ -47599,7 +47598,6 @@
           }
         },
         "operationId": "postAdminCatalogProducts",
-        "description": "Create a product. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "x-access-boundary": "mfa-verified-admin",
         "x-required-roles": [
           "ADMIN",
@@ -60201,7 +60199,7 @@
     },
     "/customers/bookings/{bookingId}": {
       "get": {
-        "summary": "Get an owned booking with previously issued quotations only",
+        "summary": "Get an owned booking with customer-visible quotations and issued invoice references",
         "tags": [
           "Service operations"
         ],
@@ -60226,7 +60224,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Success: Get an owned booking with previously issued quotations only.",
+            "description": "Success: Get an owned booking with customer-visible quotations and issued invoice references.",
             "content": {
               "application/json": {
                 "schema": {
@@ -60242,19 +60240,48 @@
                     },
                     "data": {
                       "type": "object",
-                      "description": "Authorized response projection for: Get an owned booking with previously issued quotations only.",
                       "properties": {
                         "id": {
                           "type": "string",
                           "format": "uuid",
-                          "description": "Public or authorized resource identifier."
+                          "description": "Identifier of the id resource; ownership is resolved server-side."
                         },
                         "status": {
                           "type": "string",
-                          "description": "Current server-owned lifecycle state when applicable."
+                          "description": "Requested or filtered lifecycle state from the documented enum."
+                        },
+                        "issuedInvoices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Identifier of the id resource; ownership is resolved server-side."
+                              },
+                              "invoiceNumber": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "Invoice Number validated by this operation's strict request contract."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "invoiceNumber"
+                            ],
+                            "description": "Boolean control for issued invoices item; authorization is still enforced server-side."
+                          },
+                          "description": "Boolean control for issued invoices; authorization is still enforced server-side."
                         }
                       },
-                      "additionalProperties": true
+                      "required": [
+                        "id",
+                        "status",
+                        "issuedInvoices"
+                      ],
+                      "additionalProperties": {},
+                      "description": "Data validated by this operation's strict request contract."
                     },
                     "meta": {
                       "type": "object",
@@ -60273,16 +60300,23 @@
                   "required": [
                     "success",
                     "message",
+                    "data",
                     "meta"
                   ],
                   "description": "Response validated by this operation's strict request contract."
                 },
                 "example": {
                   "success": true,
-                  "message": "Get an owned booking with previously issued quotations only",
+                  "message": "Get an owned booking with customer-visible quotations and issued invoice references",
                   "data": {
                     "id": "00000000-0000-4000-8000-000000000001",
-                    "status": "synthetic-status"
+                    "status": "synthetic-status",
+                    "issuedInvoices": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "invoiceNumber": "synthetic-invoicenumber"
+                      }
+                    ]
                   },
                   "meta": {
                     "requestId": "req_0000000000000001"
@@ -60453,7 +60487,7 @@
           }
         },
         "operationId": "getCustomersBookingsByBookingId",
-        "description": "Get an owned booking with previously issued quotations only. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Get an owned booking with customer-visible quotations and issued invoice references. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "x-access-boundary": "authenticated-customer",
         "x-required-roles": [
           "CUSTOMER"
@@ -66655,6 +66689,11 @@
                     "type": "string",
                     "format": "uuid",
                     "description": "Identifier of the service resource; ownership is resolved server-side."
+                  },
+                  "replacementSlotId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Identifier of the replacement slot resource; ownership is resolved server-side."
                   }
                 },
                 "required": [
@@ -66667,7 +66706,8 @@
               "example": {
                 "assignedStaffId": "00000000-0000-4000-8000-000000000001",
                 "expectedVersion": 0,
-                "serviceId": "00000000-0000-4000-8000-000000000001"
+                "serviceId": "00000000-0000-4000-8000-000000000001",
+                "replacementSlotId": "00000000-0000-4000-8000-000000000001"
               }
             }
           },
@@ -106976,6 +107016,7 @@
           "Vehicles"
         ],
         "summary": "Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN",
+        "description": "When no stock number is supplied, a unique vehicle lot number is generated. Existing clients may continue supplying their established reference. Optional retry key: reuse the same key and validated request for this actor. Matching retained receipts replay the current authorized vehicle; changed input conflicts. Receipts are retained for at least 24 hours. After expiry, reconcile before retrying. Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. Supports an optional Idempotency-Key; see the header contract for compatibility, replay and retention rules.",
         "security": [
           {
             "sessionCookie": []
@@ -106993,6 +107034,19 @@
             "in": "header",
             "description": "Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.",
             "example": "synthetic-token-value-not-a-real-secret"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 200,
+              "description": "Idempotency Key validated by this operation's strict request contract."
+            },
+            "required": false,
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "Unique retry key for this logical mutation. Reuse it only with the identical request.",
+            "example": "synthetic-idempotency-key"
           }
         ],
         "requestBody": {
@@ -107293,7 +107347,6 @@
                 },
                 "required": [
                   "branchId",
-                  "stockNumber",
                   "make",
                   "model",
                   "year"
@@ -107303,7 +107356,6 @@
               },
               "example": {
                 "branchId": "00000000-0000-4000-8000-000000000001",
-                "stockNumber": "synthetic-stocknumber",
                 "make": "synthetic-make",
                 "model": "synthetic-model",
                 "year": 1886
@@ -107540,7 +107592,6 @@
           }
         },
         "operationId": "postStaffVehicles",
-        "description": "Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
           "STAFF",
@@ -113016,6 +113067,837 @@
           "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
+        "x-idempotency-required": false
+      }
+    },
+    "/staff/vehicles/intake/messages": {
+      "get": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "List encrypted vehicle intake messages for administrator review",
+        "description": "ADMIN or SUPER_ADMIN with verified MFA. Returns metadata only; access is audited and responses are private and no-store. WhatsApp delivery is not enabled by this endpoint. List encrypted vehicle intake messages for administrator review. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20,
+              "description": "Maximum page size, subject to the documented server bound."
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of records to return, bounded by the API.",
+            "example": 1
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Opaque cursor returned by the previous page."
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query",
+            "description": "Opaque cursor returned by the preceding page.",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: List encrypted vehicle intake messages for administrator review.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Success validated by this operation's strict request contract."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Identifier of the id resource; ownership is resolved server-side."
+                              },
+                              "kind": {
+                                "type": "string",
+                                "description": "Kind validated by this operation's strict request contract."
+                              },
+                              "receivedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "ISO 8601 timestamp interpreted and validated by the server."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "receivedAt"
+                            ],
+                            "description": "Items Item validated by this operation's strict request contract."
+                          },
+                          "description": "Items validated by this operation's strict request contract."
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Next Cursor validated by this operation's strict request contract."
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "description": "Data validated by this operation's strict request contract."
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "description": "Identifier of the request resource; ownership is resolved server-side."
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ],
+                      "description": "Meta validated by this operation's strict request contract."
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "description": "Response validated by this operation's strict request contract."
+                },
+                "example": {
+                  "success": true,
+                  "message": "List encrypted vehicle intake messages for administrator review",
+                  "data": {
+                    "items": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "kind": "synthetic-kind",
+                        "receivedAt": "2030-01-15T10:00:00.000Z"
+                      }
+                    ],
+                    "nextCursor": "00000000-0000-4000-8000-000000000001"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session and required assurance are missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A valid session and required assurance are missing.",
+                  "error": {
+                    "code": "UNAUTHORIZED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor is not authorized for this resource or action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The actor is not authorized for this resource or action.",
+                  "error": {
+                    "code": "FORBIDDEN"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more request fields are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "One or more request fields are invalid.",
+                  "error": {
+                    "code": "VALIDATION_FAILED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                  "error": {
+                    "code": "DATABASE_UNAVAILABLE"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getStaffVehiclesIntakeMessages",
+        "x-access-boundary": "mfa-verified-admin",
+        "x-required-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-csrf-required": false,
+        "x-idempotency-required": false
+      }
+    },
+    "/staff/vehicles/intake/messages/{intakeId}": {
+      "get": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "Review one vehicle intake message",
+        "description": "ADMIN or SUPER_ADMIN with verified MFA. Reads are audited; provider identifiers and sender details are withheld. Images are not downloaded by this endpoint. Review one vehicle intake message. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier of the intake resource; ownership is resolved server-side."
+            },
+            "required": true,
+            "name": "intakeId",
+            "in": "path",
+            "description": "Identifier selecting the intake resource.",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: Review one vehicle intake message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Success validated by this operation's strict request contract."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Identifier of the id resource; ownership is resolved server-side."
+                        },
+                        "kind": {
+                          "type": "string",
+                          "description": "Kind validated by this operation's strict request contract."
+                        },
+                        "receivedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp interpreted and validated by the server."
+                        },
+                        "content": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "text"
+                                  ],
+                                  "description": "Kind validated by this operation's strict request contract."
+                                },
+                                "text": {
+                                  "type": "string",
+                                  "maxLength": 16384,
+                                  "description": "Text validated by this operation's strict request contract."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text"
+                              ],
+                              "description": "Content validated by this operation's strict request contract."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "image"
+                                  ],
+                                  "description": "Kind validated by this operation's strict request contract."
+                                },
+                                "caption": {
+                                  "type": "string",
+                                  "maxLength": 16384,
+                                  "description": "Caption validated by this operation's strict request contract."
+                                }
+                              },
+                              "required": [
+                                "kind"
+                              ],
+                              "description": "Content validated by this operation's strict request contract."
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "unsupported"
+                                  ],
+                                  "description": "Kind validated by this operation's strict request contract."
+                                },
+                                "messageType": {
+                                  "type": "string",
+                                  "maxLength": 80,
+                                  "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "messageType"
+                              ],
+                              "description": "Content validated by this operation's strict request contract."
+                            }
+                          ],
+                          "description": "Content validated by this operation's strict request contract."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "kind",
+                        "receivedAt",
+                        "content"
+                      ],
+                      "description": "Data validated by this operation's strict request contract."
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "description": "Identifier of the request resource; ownership is resolved server-side."
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ],
+                      "description": "Meta validated by this operation's strict request contract."
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "description": "Response validated by this operation's strict request contract."
+                },
+                "example": {
+                  "success": true,
+                  "message": "Review one vehicle intake message",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "kind": "synthetic-kind",
+                    "receivedAt": "2030-01-15T10:00:00.000Z",
+                    "content": {
+                      "kind": "text",
+                      "text": "synthetic-text"
+                    }
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session and required assurance are missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A valid session and required assurance are missing.",
+                  "error": {
+                    "code": "UNAUTHORIZED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor is not authorized for this resource or action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The actor is not authorized for this resource or action.",
+                  "error": {
+                    "code": "FORBIDDEN"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource is not available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested resource is not available.",
+                  "error": {
+                    "code": "NOT_FOUND"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more request fields are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "One or more request fields are invalid.",
+                  "error": {
+                    "code": "VALIDATION_FAILED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                  "error": {
+                    "code": "DATABASE_UNAVAILABLE"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getStaffVehiclesIntakeMessagesByIntakeId",
+        "x-access-boundary": "mfa-verified-admin",
+        "x-required-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-csrf-required": false,
+        "x-idempotency-required": false
+      }
+    },
+    "/staff/vehicles/intake/messages/{intakeId}/photo": {
+      "get": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "Retrieve a reviewed WhatsApp intake photo",
+        "description": "ADMIN or SUPER_ADMIN with verified MFA. Provider credentials and media URLs stay server-side. A private, no-store sanitized WebP is returned only after access and message retention are rechecked and audited. Provider availability and media expiry apply. Retrieve a reviewed WhatsApp intake photo. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier of the intake resource; ownership is resolved server-side."
+            },
+            "required": true,
+            "name": "intakeId",
+            "in": "path",
+            "description": "Identifier selecting the intake resource.",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: Retrieve a reviewed WhatsApp intake photo.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session and required assurance are missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A valid session and required assurance are missing.",
+                  "error": {
+                    "code": "UNAUTHORIZED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor is not authorized for this resource or action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The actor is not authorized for this resource or action.",
+                  "error": {
+                    "code": "FORBIDDEN"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND for unavailable or unowned resources; MEDIA_OBJECT_MISSING when an authorized pending object is absent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION, MEDIA_COUNT_LIMIT, MEDIA_LAST_PUBLISHED_IMAGE or MEDIA_TICKET_CONSUMED. Reread authoritative state before a new mutation; exact confirmation retries retain their original token and body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "VALIDATION_FAILED or MEDIA_INVALID, MEDIA_UNSUPPORTED_FORMAT, MEDIA_TOO_LARGE, MEDIA_INVALID_DIMENSIONS, MEDIA_CHECKSUM_MISMATCH, MEDIA_TICKET_EXPIRED, MEDIA_TICKET_INVALID, MEDIA_WRONG_PURPOSE or MEDIA_WRONG_RESOURCE. Current attached images are preserved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "MEDIA_STORAGE_UNAVAILABLE. Storage details and credentials are withheld. Reread the resource after an uncertain confirmation; preparation and validation failures preserve existing images.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getStaffVehiclesIntakeMessagesByIntakeIdPhoto",
+        "x-access-boundary": "mfa-verified-admin",
+        "x-required-roles": [
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-csrf-required": false,
         "x-idempotency-required": false
       }
     },
@@ -126085,6 +126967,355 @@
           }
         },
         "operationId": "postCustomersPayments",
+        "x-access-boundary": "authenticated-customer",
+        "x-required-roles": [
+          "CUSTOMER"
+        ],
+        "x-csrf-required": true,
+        "x-idempotency-required": true
+      }
+    },
+    "/customers/payments/booking-deposits/{bookingId}": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Prepare a staging-only 20% deposit for an approved booking and accepted quotation",
+        "description": "Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 20% deposit for an approved booking and accepted quotation. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier of the booking resource; ownership is resolved server-side."
+            },
+            "required": true,
+            "name": "bookingId",
+            "in": "path",
+            "description": "Identifier selecting the booking resource.",
+            "example": "00000000-0000-4000-8000-000000000001"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 32,
+              "description": "Sensitive single-purpose value; submit once and never log or persist it in browser storage."
+            },
+            "required": true,
+            "name": "x-csrf-token",
+            "in": "header",
+            "description": "Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.",
+            "example": "synthetic-token-value-not-a-real-secret"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 120,
+              "description": "Idempotency Key validated by this operation's strict request contract."
+            },
+            "required": true,
+            "name": "idempotency-key",
+            "in": "header",
+            "description": "Unique retry key for this logical mutation. Reuse it only with the identical request.",
+            "example": "synthetic-idempotency-key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "acceptedQuoteId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Identifier of the accepted quote resource; ownership is resolved server-side."
+                  },
+                  "acceptedQuoteVersion": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Accepted Quote Version validated by this operation's strict request contract."
+                  },
+                  "acceptDepositTerms": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "description": "Accept Deposit Terms validated by this operation's strict request contract."
+                  }
+                },
+                "required": [
+                  "acceptedQuoteId",
+                  "acceptedQuoteVersion",
+                  "acceptDepositTerms"
+                ],
+                "additionalProperties": false,
+                "description": "Request Body validated by this operation's strict request contract."
+              },
+              "example": {
+                "acceptedQuoteId": "00000000-0000-4000-8000-000000000001",
+                "acceptedQuoteVersion": 1,
+                "acceptDepositTerms": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success: Prepare a staging-only 20% deposit for an approved booking and accepted quotation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Success validated by this operation's strict request contract."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "Authorized response projection for: Prepare a staging-only 20% deposit for an approved booking and accepted quotation.",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Public or authorized resource identifier."
+                        },
+                        "status": {
+                          "type": "string",
+                          "description": "Current server-owned lifecycle state when applicable."
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "description": "Identifier of the request resource; ownership is resolved server-side."
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ],
+                      "description": "Meta validated by this operation's strict request contract."
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "meta"
+                  ],
+                  "description": "Response validated by this operation's strict request contract."
+                },
+                "example": {
+                  "success": true,
+                  "message": "Prepare a staging-only 20% deposit for an approved booking and accepted quotation",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "status": "synthetic-status"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session and required assurance are missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A valid session and required assurance are missing.",
+                  "error": {
+                    "code": "UNAUTHORIZED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor is not authorized for this resource or action.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The actor is not authorized for this resource or action.",
+                  "error": {
+                    "code": "FORBIDDEN"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested resource is not available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The requested resource is not available.",
+                  "error": {
+                    "code": "NOT_FOUND"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with current state or idempotency.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request conflicts with current state or idempotency.",
+                  "error": {
+                    "code": "CONFLICT"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more request fields are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "One or more request fields are invalid.",
+                  "error": {
+                    "code": "VALIDATION_FAILED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required provider or database is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A required provider or database is temporarily unavailable.",
+                  "error": {
+                    "code": "PROVIDER_UNAVAILABLE"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "postCustomersPaymentsBookingDepositsByBookingId",
         "x-access-boundary": "authenticated-customer",
         "x-required-roles": [
           "CUSTOMER"
@@ -172273,6 +173504,27 @@
                           ],
                           "description": "Vehicle Deposits validated by this operation's strict request contract."
                         },
+                        "bookingDeposits": {
+                          "type": "object",
+                          "properties": {
+                            "enabled": {
+                              "type": "boolean",
+                              "description": "Enabled validated by this operation's strict request contract."
+                            },
+                            "basisPoints": {
+                              "type": "number",
+                              "enum": [
+                                2000
+                              ],
+                              "description": "Basis Points validated by this operation's strict request contract."
+                            }
+                          },
+                          "required": [
+                            "enabled",
+                            "basisPoints"
+                          ],
+                          "description": "Booking Deposits validated by this operation's strict request contract."
+                        },
                         "finance": {
                           "type": "object",
                           "properties": {
@@ -172383,6 +173635,7 @@
                         "collection",
                         "delivery",
                         "vehicleDeposits",
+                        "bookingDeposits",
                         "finance",
                         "booking",
                         "marketing",
@@ -172441,6 +173694,10 @@
                     },
                     "vehicleDeposits": {
                       "enabled": true
+                    },
+                    "bookingDeposits": {
+                      "enabled": true,
+                      "basisPoints": 2000
                     },
                     "finance": {
                       "approvalStatus": "synthetic-approvalstatus",
@@ -181407,6 +182664,8 @@
                       "REFUND_CHECK",
                       "FINANCE_POLICY_APPROVE",
                       "BOOKING_CONFIRM",
+                      "QUOTATION_PREPARE",
+                      "QUOTATION_APPROVE",
                       "PRIVACY_REVIEW",
                       "DISPUTE_MANAGE"
                     ],
@@ -197011,6 +198270,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -197948,6 +199209,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -200573,6 +201836,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -201208,6 +202473,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -201847,6 +203114,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -202561,6 +203830,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -203198,6 +204469,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -203861,6 +205134,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -204785,6 +206060,8 @@
                               "REFUND_CHECK",
                               "FINANCE_POLICY_APPROVE",
                               "BOOKING_CONFIRM",
+                              "QUOTATION_PREPARE",
+                              "QUOTATION_APPROVE",
                               "PRIVACY_REVIEW",
                               "DISPUTE_MANAGE"
                             ],
@@ -205309,6 +206586,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -206223,6 +207502,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -207014,6 +208295,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -207856,6 +209139,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -208520,6 +209805,261 @@
           }
         },
         "operationId": "getStaffWorkforceBookingsByIdAlternativeOptions",
+        "x-access-boundary": "mfa-verified-staff",
+        "x-required-roles": [
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
+        ],
+        "x-csrf-required": false,
+        "x-idempotency-required": false
+      }
+    },
+    "/staff/workforce/bookings/{id}/quotation": {
+      "get": {
+        "tags": [
+          "Workforce"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "summary": "Responsibility-based workspace: bookingQuotation",
+        "description": "Explicit enrollment required for operational queues. Current assignments, branch, field projections and state are enforced in a transaction. Access changes require MFA, current password, target/version review and an owner-configured delegation envelope. No financial execution, exports or collection release authority is conferred by a title. Responsibility-based workspace: bookingQuotation. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Identifier of the id resource; ownership is resolved server-side."
+            },
+            "required": true,
+            "name": "id",
+            "in": "path",
+            "description": "Identifier selecting the id resource.",
+            "example": "00000000-0000-4000-8000-000000000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success: Responsibility-based workspace: bookingQuotation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ],
+                      "description": "Success validated by this operation's strict request contract."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Identifier of the id resource; ownership is resolved server-side."
+                        },
+                        "quotes": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "Identifier of the id resource; ownership is resolved server-side."
+                              },
+                              "status": {
+                                "type": "string",
+                                "description": "Requested or filtered lifecycle state from the documented enum."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "status"
+                            ],
+                            "additionalProperties": {},
+                            "description": "Quotes Item validated by this operation's strict request contract."
+                          },
+                          "description": "Quotes validated by this operation's strict request contract."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "quotes"
+                      ],
+                      "additionalProperties": {},
+                      "description": "Data validated by this operation's strict request contract."
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "description": "Identifier of the request resource; ownership is resolved server-side."
+                        },
+                        "serverTime": {
+                          "type": "string",
+                          "description": "ISO 8601 timestamp interpreted and validated by the server."
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "serverTime"
+                      ],
+                      "description": "Meta validated by this operation's strict request contract."
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data",
+                    "meta"
+                  ],
+                  "description": "Response validated by this operation's strict request contract."
+                },
+                "example": {
+                  "success": true,
+                  "message": "Responsibility-based workspace: bookingQuotation",
+                  "data": {
+                    "id": "00000000-0000-4000-8000-000000000001",
+                    "quotes": [
+                      {
+                        "id": "00000000-0000-4000-8000-000000000001",
+                        "status": "synthetic-status"
+                      }
+                    ]
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid session and required assurance are missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A valid session and required assurance are missing.",
+                  "error": {
+                    "code": "UNAUTHORIZED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Current access does not permit this request"
+          },
+          "404": {
+            "description": "Record unavailable in permitted scope"
+          },
+          "409": {
+            "description": "Stale version or invalid state"
+          },
+          "422": {
+            "description": "Invalid fields"
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                  "error": {
+                    "code": "DATABASE_UNAVAILABLE"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getStaffWorkforceBookingsByIdQuotation",
         "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
           "STAFF",
@@ -210967,6 +212507,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -213688,6 +215230,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -214510,6 +216054,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -215681,6 +217227,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -216634,6 +218182,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -217600,6 +219150,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -218481,6 +220033,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -219126,6 +220680,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -219995,6 +221551,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -220781,6 +222339,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -221827,6 +223387,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -222552,6 +224114,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -223346,6 +224910,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -224168,6 +225734,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -224867,6 +226435,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -225782,6 +227352,8 @@
                                   "REFUND_CHECK",
                                   "FINANCE_POLICY_APPROVE",
                                   "BOOKING_CONFIRM",
+                                  "QUOTATION_PREPARE",
+                                  "QUOTATION_APPROVE",
                                   "PRIVACY_REVIEW",
                                   "DISPUTE_MANAGE"
                                 ],
@@ -228531,6 +230103,299 @@
           "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
+        "x-idempotency-required": false
+      }
+    },
+    "/webhooks/whatsapp-vehicle-intake": {
+      "get": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "Verify a WhatsApp intake subscription",
+        "description": "Disabled by default; configured provider verification token and challenge are required. No vehicle records are created. Verify a WhatsApp intake subscription. Access boundary: provider-webhook. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Hub.Mode validated by this operation's strict request contract."
+            },
+            "required": true,
+            "name": "hub.mode",
+            "in": "query",
+            "description": "Hub.Mode used to constrain this request.",
+            "example": "synthetic-hub-mode"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sensitive single-purpose value; submit once and never log or persist it in browser storage."
+            },
+            "required": true,
+            "name": "hub.verify_token",
+            "in": "query",
+            "description": "Hub.Verify Token used to constrain this request.",
+            "example": "synthetic-token-value-not-a-real-secret"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Sensitive single-purpose value; submit once and never log or persist it in browser storage."
+            },
+            "required": true,
+            "name": "hub.challenge",
+            "in": "query",
+            "description": "Hub.Challenge used to constrain this request.",
+            "example": "synthetic-hub-challenge"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified plain-text challenge",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is malformed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request is malformed.",
+                  "error": {
+                    "code": "BAD_REQUEST"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid subscription challenge"
+          },
+          "404": {
+            "description": "Integration disabled"
+          },
+          "422": {
+            "description": "One or more request fields are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "One or more request fields are invalid.",
+                  "error": {
+                    "code": "VALIDATION_FAILED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A required provider or database is temporarily unavailable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "A required provider or database is temporarily unavailable.",
+                  "error": {
+                    "code": "PROVIDER_UNAVAILABLE"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getWebhooksWhatsappVehicleIntake",
+        "x-access-boundary": "provider-webhook",
+        "x-required-roles": [
+          "WHATSAPP_PROVIDER"
+        ],
+        "x-csrf-required": false,
+        "x-idempotency-required": false
+      },
+      "post": {
+        "tags": [
+          "Vehicles"
+        ],
+        "summary": "Receive a signed WhatsApp vehicle intake event",
+        "description": "Disabled by default. Requires exact raw-body signature and explicit sender allowlist; accepted events are encrypted and deduplicated before acknowledgment. Staff review is required and no vehicle is automatically created. Receive a signed WhatsApp vehicle intake event. Access boundary: provider-webhook. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "X Hub Signature 256 validated by this operation's strict request contract."
+            },
+            "required": true,
+            "name": "x-hub-signature-256",
+            "in": "header",
+            "description": "Provider-generated webhook signature verified against the exact raw request bytes.",
+            "example": "synthetic-x-hub-signature-256"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verified event durably accepted or ignored"
+          },
+          "400": {
+            "description": "Invalid signed event"
+          },
+          "401": {
+            "description": "Invalid signature"
+          },
+          "404": {
+            "description": "Integration disabled"
+          },
+          "409": {
+            "description": "The request conflicts with current state or idempotency.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The request conflicts with current state or idempotency.",
+                  "error": {
+                    "code": "CONFLICT"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "One or more request fields are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "One or more request fields are invalid.",
+                  "error": {
+                    "code": "VALIDATION_FAILED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The route-specific request limit was exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "The route-specific request limit was exceeded.",
+                  "error": {
+                    "code": "RATE_LIMITED"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error occurred; no sensitive detail is disclosed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "success": false,
+                  "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                  "error": {
+                    "code": "INTERNAL_ERROR"
+                  },
+                  "meta": {
+                    "requestId": "req_0000000000000001"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage failed; provider should retry"
+          }
+        },
+        "operationId": "postWebhooksWhatsappVehicleIntake",
+        "x-access-boundary": "provider-webhook",
+        "x-required-roles": [
+          "WHATSAPP_PROVIDER"
+        ],
+        "x-csrf-required": false,
         "x-idempotency-required": false
       }
     }

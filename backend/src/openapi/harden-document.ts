@@ -71,6 +71,10 @@ function accessFor(
       ? { boundary: "verified-purchase-guest", roles: ["PURCHASE_GUEST"] }
       : { boundary: "public-purchase-proof", roles: ["PUBLIC"] };
   if (path.startsWith("/public/")) return { boundary: "public", roles: ["PUBLIC"] };
+  if (path === "/webhooks/whatsapp-vehicle-intake")
+    return { boundary: "provider-webhook", roles: ["WHATSAPP_PROVIDER"] };
+  if (path.startsWith("/staff/vehicles/intake/messages"))
+    return { boundary: "mfa-verified-admin", roles: ["ADMIN", "SUPER_ADMIN"] };
   if (path === "/webhooks/resend")
     return { boundary: "provider-webhook", roles: ["EMAIL_PROVIDER"] };
   if (path.startsWith("/webhooks/"))
@@ -350,6 +354,8 @@ function ensureSuccessResponse(
   const response = isObject(responses[successCode])
     ? responses[successCode]
     : (responses[successCode] = { description: "Request completed successfully." });
+  // This provider endpoint returns a plain-text challenge or an empty acknowledgement.
+  if (path === "/webhooks/whatsapp-vehicle-intake") return;
   response["description"] = `Success: ${summary}.`;
   const content = isObject(response["content"])
     ? response["content"]

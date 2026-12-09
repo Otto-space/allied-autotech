@@ -28,6 +28,7 @@ for (const width of [390, 1440])
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/mfa");
+    await page.getByText("Lost access to your authenticator?").click();
     await page
       .getByRole("button", { name: "Set up authenticator again", exact: true })
       .click();

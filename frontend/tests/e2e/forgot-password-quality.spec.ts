@@ -1,4 +1,4 @@
-import { test, expect } from "../fixtures/authentication-test";
+import { test, expect, expectAvailabilityOutage } from "../fixtures/authentication-test";
 import AxeBuilder from "@axe-core/playwright";
 import { recoveryFixture } from "../fixtures/recovery";
 
@@ -49,10 +49,7 @@ test("accepted request is generic, clears email and supports explicit restart", 
     route.fulfill({ status: 503, json: { success: false } }),
   );
   await page.goto("/forgot-password");
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
-  await expect(
-    page.getByRole("complementary", { name: "Online availability" }),
-  ).toBeVisible();
+  await expectAvailabilityOutage(page);
   await page.getByLabel("Email address").fill("private@example.test");
   expect(
     await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage })),
@@ -72,6 +69,9 @@ test("accepted request is generic, clears email and supports explicit restart", 
     "href",
     "/login",
   );
+  await expect(
+    page.getByRole("link", { name: "Enter a recovery token" }),
+  ).toHaveAttribute("href", "/reset-password");
   await page.getByRole("button", { name: "Use another email" }).click();
   await expect(page.getByLabel("Email address")).toBeFocused();
   await expect(page.getByLabel("Email address")).toHaveValue("");

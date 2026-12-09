@@ -1,4 +1,8 @@
-import { assertPublicLaunchEnvironment, env } from "../../src/config/env.js";
+import {
+  assertPublicLaunchEnvironment,
+  bookingDepositTestEnabled,
+  env,
+} from "../../src/config/env.js";
 import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -89,6 +93,76 @@ describe("public browsing/enquiries launch boundary", () => {
 });
 
 describe("independent appointment and purchasing release controls", () => {
+  it("permits only staging deposit payment endpoints through the purchasing boundary", async () => {
+    const app = fixture("full", {
+      bookingRequestsEnabled: false,
+      productPurchasesEnabled: false,
+      bookingDepositTestEnabled: true,
+    });
+    const id = "cb9267d3-a9cd-48d5-a609-e504591b3937";
+    for (const path of [
+      `/customers/payments/booking-deposits/${id}`,
+      `/customers/payments/${id}/paystack`,
+      `/customers/payments/${id}/attempts/${id}/verify`,
+    ]) {
+      expect((await request(app).post(`/api/v1${path}`)).status).toBe(204);
+      expect((await request(app).patch(`/api/v1${path}`)).status).toBe(403);
+    }
+    for (const path of [
+      "/customers/payments",
+      `/customers/payments/${id}/monnify`,
+      "/customers/orders/checkout",
+      `/customers/payments/${id}/paystack/extra`,
+    ])
+      expect((await request(app).post(`/api/v1${path}`)).status).toBe(403);
+    const disabled = fixture("full", {
+      bookingRequestsEnabled: false,
+      productPurchasesEnabled: false,
+    });
+    expect(
+      (await request(disabled).post(`/api/v1/customers/payments/${id}/paystack`)).status,
+    ).toBe(403);
+  });
+  it("permits quote decisions only for the one approved staging QA booking", async () => {
+    const qa = "cc831cc8-6c9b-4066-bfda-213c19533d5e";
+    const other = "cb9267d3-a9cd-48d5-a609-e504591b3937";
+    const quote = "4cc85691-7ca9-4100-a825-755c313f6b4b";
+    const enabled = fixture("full", {
+      bookingRequestsEnabled: false,
+      productPurchasesEnabled: false,
+      bookingDepositTestEnabled: true,
+    });
+    for (const decision of ["accept", "reject"]) {
+      expect(
+        (await request(enabled).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`)).status,
+      ).toBe(204);
+      expect(
+        (await request(enabled).post(`/api/v1/customers/bookings/${other}/quotes/${quote}/${decision}`)).status,
+      ).toBe(403);
+      expect(
+        (await request(enabled).patch(`/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`)).status,
+      ).toBe(403);
+    }
+    for (const path of [
+      `/customers/bookings/${qa}`,
+      `/customers/bookings/${qa}/reschedule`,
+      `/customers/bookings/${qa}/quotes/${quote}/accept/extra`,
+      "/customers/bookings",
+      "/customers/orders/checkout",
+    ]) expect((await request(enabled).post(`/api/v1${path}`)).status).toBe(403);
+    const off = fixture("full", { bookingRequestsEnabled: false, productPurchasesEnabled: false });
+    expect(
+      (await request(off).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`)).status,
+    ).toBe(403);
+    const restricted = fixture("browse_enquiries", {
+      bookingRequestsEnabled: false,
+      productPurchasesEnabled: false,
+      bookingDepositTestEnabled: true,
+    });
+    expect(
+      (await request(restricted).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`)).status,
+    ).toBe(403);
+  });
   it("fails closed if a full-mode router omits explicit module controls", async () => {
     const app = express();
     app.use("/api/v1", publicLaunch("full"));
@@ -259,4 +333,33 @@ it("refuses payment provider activation in browse/enquiries mode", () => {
   expect(() =>
     assertPublicLaunchEnvironment({ ...safe, PAYMENT_RECONCILIATION_ENABLED: true }),
   ).toThrow();
+});
+
+it("requires an explicit staging-only test-mode booking deposit gate", () => {
+  const staging = {
+    ...env,
+    DEPLOYMENT_ENV: "staging" as const,
+    PUBLIC_LAUNCH_MODE: "full" as const,
+    PAYSTACK_MODE: "test" as const,
+    PAYSTACK_LIVE_ENABLED: false,
+    PAYMENT_RECONCILIATION_ENABLED: false,
+    BOOKING_DEPOSIT_TEST_ENABLED: true,
+  };
+  expect(bookingDepositTestEnabled(staging)).toBe(true);
+  expect(() => assertPublicLaunchEnvironment(staging)).not.toThrow();
+  for (const unsafe of [
+    { ...staging, DEPLOYMENT_ENV: "production" as const },
+    { ...staging, PUBLIC_LAUNCH_MODE: "browse_enquiries" as const },
+    { ...staging, PAYSTACK_MODE: "live" as const },
+    { ...staging, PAYSTACK_LIVE_ENABLED: true },
+    { ...staging, PAYMENT_RECONCILIATION_ENABLED: true },
+  ]) {
+    expect(bookingDepositTestEnabled(unsafe)).toBe(false);
+    expect(() => assertPublicLaunchEnvironment(unsafe)).toThrow(
+      /Booking deposit test requires staging/,
+    );
+  }
+  expect(
+    bookingDepositTestEnabled({ ...staging, BOOKING_DEPOSIT_TEST_ENABLED: false }),
+  ).toBe(false);
 });

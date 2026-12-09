@@ -68,3 +68,86 @@
     padding-top: 18px;
   }
 }
+
+/* Finance surfaces share the premium dashboard palette without changing records. */
+.dashboard .dashboard-content .workforce-finance {
+  --wfc-line: #e0e2e6;
+  --wfc-muted: #505966;
+}
+.dashboard .dashboard-content .workforce-finance h1 {
+  color: #171a20;
+  font-size: clamp(27px, 2.4vw, 36px);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+.workforce-finance .wfc-heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e0e2e6;
+}
+.workforce-finance .wfc-filters {
+  border: 1px solid #dfe2e7;
+  border-top: 3px solid #b52238;
+  border-radius: 13px;
+  box-shadow: 0 8px 28px #171a2008;
+}
+.workforce-finance .wfc-filters :is(input, select) {
+  border-radius: 9px;
+}
+.workforce-finance .wfc-results,
+.workforce-finance .wfc-detail {
+  border-color: #e0e2e6;
+  border-radius: 13px;
+  box-shadow: 0 8px 28px #171a2008;
+}
+.workforce-finance .wfc-results thead {
+  background: #f5f5f7;
+}
+.workforce-finance .wfc-results tbody tr:hover {
+  background: #faf8f9;
+}
+.workforce-finance .wfc-results tr.is-selected {
+  background: #fff4f5;
+  box-shadow: inset 3px 0 #b52238;
+}
+.workforce-finance .wfc-panel {
+  border-color: #e0e2e6;
+  border-radius: 11px;
+  box-shadow: none;
+}
+.workforce-finance .wfc-results .button[aria-pressed="true"] {
+  border-color: #a71b30;
+  background: #fae9ed;
+  color: #76152a;
+  box-shadow: inset 3px 0 #a71b30;
+}
+@media (max-width: 1279px) and (min-width: 1001px) {
+  .workforce-finance .wfc-results thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .workforce-finance .wfc-results :is(table, tbody, tr, th, td) {
+    display: block;
+    width: 100%;
+  }
+  .workforce-finance .wfc-results tbody tr {
+    padding: 18px 20px;
+  }
+  .workforce-finance .wfc-results tbody th {
+    padding: 0 0 10px;
+  }
+  .workforce-finance .wfc-results td {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 12px;
+    padding: 6px 0;
+  }
+  .workforce-finance .wfc-results td::before {
+    content: attr(data-label);
+    color: var(--wfc-muted);
+    font-size: 12px;
+  }
+}

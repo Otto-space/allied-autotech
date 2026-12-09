@@ -28,6 +28,9 @@ const optionalBoolean = z
   .transform((v) => v === "true")
   .optional();
 
+export const stockCreationHeadersSchema = z
+  .object({ "idempotency-key": z.string().trim().min(16).max(200).optional() })
+  .passthrough();
 export const vehicleEmptySchema = z.object({}).strict();
 export const savedVehiclePageQuerySchema = z
   .object({
@@ -234,7 +237,8 @@ export const vehicleCreateBodySchema = z
       .refine(
         (v) => v.length <= 40,
         "Stock number must fit 40 characters after capitalization",
-      ),
+      )
+      .optional(),
     make: clean(80),
     model: clean(80),
     trim: nullableClean(80),

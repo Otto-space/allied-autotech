@@ -119,6 +119,12 @@ test("resend acceptance is generic and clears the address", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeFocused();
   await expect(page.locator("#verify-email-input")).toHaveValue("");
   await expect(page.getByRole("status")).toContainText("If the account is eligible");
+  await expect(
+    page.getByRole("button", { name: "Use a verification token" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Already verified? Sign in" }),
+  ).toHaveAttribute("href", "/login");
   expect(state.writes).toEqual([
     { action: "resend", body: { email: "verification@example.test" } },
   ]);

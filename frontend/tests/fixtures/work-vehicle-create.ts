@@ -8,6 +8,7 @@ export async function workVehicleCreateFixture(page: Page, role = "ADMIN") {
       mode: "normal",
       branchMode: "normal",
       posts: [] as Record<string, unknown>[],
+      idempotencyKeys: [] as (string | undefined)[],
       saved: undefined as StaffVehicle | undefined,
       held: undefined as (() => void) | undefined,
     };
@@ -46,6 +47,7 @@ export async function workVehicleCreateFixture(page: Page, role = "ADMIN") {
       return route.fallback();
     const body = req.postDataJSON();
     state.posts.push(body);
+    state.idempotencyKeys.push(req.headers()["idempotency-key"]);
     if (state.mode === "hold")
       await new Promise<void>((resolve) => {
         state.held = resolve;
@@ -68,7 +70,7 @@ export async function workVehicleCreateFixture(page: Page, role = "ADMIN") {
     const saved = {
       ...stockRecord(),
       ...body,
-      id: bookingId(9000),
+      id: bookingId(9000 + state.posts.length - 1),
       branch: {
         id: body.branchId,
         name: "Stadium Road workshop",
@@ -83,7 +85,11 @@ export async function workVehicleCreateFixture(page: Page, role = "ADMIN") {
     };
     state.saved = saved;
     stock.state.records.unshift(saved);
-    if (state.mode === "lost") return route.abort("failed");
+    if (
+      state.mode === "lost" ||
+      (state.mode === "lost-second" && state.posts.length === 2)
+    )
+      return route.abort("failed");
     if (state.mode === "malformed") return route.fulfill(success({ id: saved.id }));
     if (state.mode === "mismatch")
       return route.fulfill(success(safe({ ...saved, stockNumber: "OTHER" })));

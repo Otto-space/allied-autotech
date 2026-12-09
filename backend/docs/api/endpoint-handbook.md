@@ -2577,6 +2577,10 @@ Success: HTTP 200.
     "vehicleDeposits": {
       "enabled": true
     },
+    "bookingDeposits": {
+      "enabled": true,
+      "basisPoints": 2000
+    },
     "finance": {
       "approvalStatus": "synthetic-approvalstatus",
       "draftVatBasisPoints": 750,
@@ -4959,7 +4963,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### GET `/customers/bookings/{bookingId}`
 
 - Operation ID: `getCustomersBookingsByBookingId`
-- Purpose: Get an owned booking with previously issued quotations only. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Purpose: Get an owned booking with customer-visible quotations and issued invoice references. Access boundary: authenticated-customer. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
 - Roles: CUSTOMER
 - Authentication: Opaque session cookie
 - CSRF: Not required
@@ -4976,10 +4980,16 @@ Success: HTTP 200.
 ```json
 {
   "success": true,
-  "message": "Get an owned booking with previously issued quotations only",
+  "message": "Get an owned booking with customer-visible quotations and issued invoice references",
   "data": {
     "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
+    "status": "synthetic-status",
+    "issuedInvoices": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "invoiceNumber": "synthetic-invoicenumber"
+      }
+    ]
   },
   "meta": {
     "requestId": "req_0000000000000001"
@@ -6825,6 +6835,59 @@ Success: HTTP 201.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
+
+### POST `/customers/payments/booking-deposits/{bookingId}`
+
+- Operation ID: `postCustomersPaymentsBookingDepositsByBookingId`
+- Purpose: Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 20% deposit for an approved booking and accepted quotation. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
+- Roles: CUSTOMER
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Required in `Idempotency-Key`
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `bookingId` | path | string (uuid) | Yes | Identifier selecting the booking resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `acceptedQuoteId` | string (uuid) | Yes | Identifier of the accepted quote resource; ownership is resolved server-side. |
+| `acceptedQuoteVersion` | integer | Yes | Accepted Quote Version validated by this operation's strict request contract. |
+| `acceptDepositTerms` | true | Yes | Accept Deposit Terms validated by this operation's strict request contract. |
+
+Synthetic request example:
+
+```json
+{
+  "acceptedQuoteId": "00000000-0000-4000-8000-000000000001",
+  "acceptedQuoteVersion": 1,
+  "acceptDepositTerms": true
+}
+```
+
+Success: HTTP 201.
+
+```json
+{
+  "success": true,
+  "message": "Prepare a staging-only 20% deposit for an approved booking and accepted quotation",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "synthetic-status"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
 
 ### GET `/customers/payments/{paymentId}`
 
@@ -10611,6 +10674,7 @@ JSON request fields:
 | `assignedStaffId` | string (uuid) | Yes | Identifier of the assigned staff resource; ownership is resolved server-side. |
 | `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
 | `serviceId` | string (uuid) | No | Identifier of the service resource; ownership is resolved server-side. |
+| `replacementSlotId` | string (uuid) | No | Identifier of the replacement slot resource; ownership is resolved server-side. |
 
 Synthetic request example:
 
@@ -10618,7 +10682,8 @@ Synthetic request example:
 {
   "assignedStaffId": "00000000-0000-4000-8000-000000000001",
   "expectedVersion": 0,
-  "serviceId": "00000000-0000-4000-8000-000000000001"
+  "serviceId": "00000000-0000-4000-8000-000000000001",
+  "replacementSlotId": "00000000-0000-4000-8000-000000000001"
 }
 ```
 
@@ -12515,7 +12580,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### POST `/staff/vehicles`
 
 - Operation ID: `postStaffVehicles`
-- Purpose: Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Purpose: When no stock number is supplied, a unique vehicle lot number is generated. Existing clients may continue supplying their established reference. Optional retry key: reuse the same key and validated request for this actor. Matching retained receipts replay the current authorized vehicle; changed input conflicts. Receipts are retained for at least 24 hours. After expiry, reconcile before retrying. Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. Supports an optional Idempotency-Key; see the header contract for compatibility, replay and retention rules.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Required in `X-CSRF-Token`
@@ -12526,13 +12591,14 @@ Parameters:
 | Parameter | Location | Type | Required | Purpose |
 | --- | --- | --- | --- | --- |
 | `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+| `idempotency-key` | header | string | No | Unique retry key for this logical mutation. Reuse it only with the identical request. |
 
 JSON request fields:
 
 | Field | Type | Required | Purpose |
 | --- | --- | --- | --- |
 | `branchId` | string (uuid) | Yes | Identifier of the branch resource; ownership is resolved server-side. |
-| `stockNumber` | string | Yes | Stock Number validated by this operation's strict request contract. |
+| `stockNumber` | string | No | Stock Number validated by this operation's strict request contract. |
 | `make` | string | Yes | Make validated by this operation's strict request contract. |
 | `model` | string | Yes | Model validated by this operation's strict request contract. |
 | `trim` | string / null | No | Trim validated by this operation's strict request contract. |
@@ -12567,7 +12633,6 @@ Synthetic request example:
 ```json
 {
   "branchId": "00000000-0000-4000-8000-000000000001",
-  "stockNumber": "synthetic-stocknumber",
   "make": "synthetic-make",
   "model": "synthetic-model",
   "year": 1886
@@ -13416,6 +13481,104 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation. PROVIDER_UNAVAILABLE when private file storage is unconfigured, unreachable, denied by the provider or exceeds its 20-second verification deadline. Verification shares that deadline across metadata and a bounded 16-byte signature read. Invalid or missing bytes retain the operation's existing validation/conflict response. No upload URL, successful verification or evidence attachment is fabricated; existing committed records remain unchanged. Restore storage before retrying an uncommitted upload, and check current state after an uncertain mutation.
+
+### GET `/staff/vehicles/intake/messages`
+
+- Operation ID: `getStaffVehiclesIntakeMessages`
+- Purpose: ADMIN or SUPER_ADMIN with verified MFA. Returns metadata only; access is audited and responses are private and no-store. WhatsApp delivery is not enabled by this endpoint. List encrypted vehicle intake messages for administrator review. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `limit` | query | integer | No | Maximum number of records to return, bounded by the API. |
+| `cursor` | query | string (uuid) | No | Opaque cursor returned by the preceding page. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "List encrypted vehicle intake messages for administrator review",
+  "data": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "synthetic-kind",
+        "receivedAt": "2030-01-15T10:00:00.000Z"
+      }
+    ],
+    "nextCursor": "00000000-0000-4000-8000-000000000001"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/vehicles/intake/messages/{intakeId}`
+
+- Operation ID: `getStaffVehiclesIntakeMessagesByIntakeId`
+- Purpose: ADMIN or SUPER_ADMIN with verified MFA. Reads are audited; provider identifiers and sender details are withheld. Images are not downloaded by this endpoint. Review one vehicle intake message. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `intakeId` | path | string (uuid) | Yes | Identifier selecting the intake resource. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Review one vehicle intake message",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "kind": "synthetic-kind",
+    "receivedAt": "2030-01-15T10:00:00.000Z",
+    "content": {
+      "kind": "text",
+      "text": "synthetic-text"
+    }
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/vehicles/intake/messages/{intakeId}/photo`
+
+- Operation ID: `getStaffVehiclesIntakeMessagesByIntakeIdPhoto`
+- Purpose: ADMIN or SUPER_ADMIN with verified MFA. Provider credentials and media URLs stay server-side. A private, no-store sanitized WebP is returned only after access and message retention are rechecked and audited. Provider availability and media expiry apply. Retrieve a reviewed WhatsApp intake photo. Access boundary: mfa-verified-admin. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `intakeId` | path | string (uuid) | Yes | Identifier selecting the intake resource. |
+
+Success: HTTP 200.
+Binary image/webp bytes (no JSON envelope).
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 NOT_FOUND for unavailable or unowned resources; MEDIA_OBJECT_MISSING when an authorized pending object is absent.; 409 STALE_VERSION, MEDIA_COUNT_LIMIT, MEDIA_LAST_PUBLISHED_IMAGE or MEDIA_TICKET_CONSUMED. Reread authoritative state before a new mutation; exact confirmation retries retain their original token and body.; 422 VALIDATION_FAILED or MEDIA_INVALID, MEDIA_UNSUPPORTED_FORMAT, MEDIA_TOO_LARGE, MEDIA_INVALID_DIMENSIONS, MEDIA_CHECKSUM_MISMATCH, MEDIA_TICKET_EXPIRED, MEDIA_TICKET_INVALID, MEDIA_WRONG_PURPOSE or MEDIA_WRONG_RESOURCE. Current attached images are preserved.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 MEDIA_STORAGE_UNAVAILABLE. Storage details and credentials are withheld. Reread the resource after an uncertain confirmation; preparation and validation failures preserve existing images.
 
 ### GET `/staff/fitment/access`
 
@@ -20437,6 +20600,44 @@ Success: HTTP 200.
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
 
+### GET `/staff/workforce/bookings/{id}/quotation`
+
+- Operation ID: `getStaffWorkforceBookingsByIdQuotation`
+- Purpose: Explicit enrollment required for operational queues. Current assignments, branch, field projections and state are enforced in a transaction. Access changes require MFA, current password, target/version review and an owner-configured delegation envelope. No financial execution, exports or collection release authority is conferred by a title. Responsibility-based workspace: bookingQuotation. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Responsibility-based workspace: bookingQuotation",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "quotes": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "status": "synthetic-status"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
 ### POST `/staff/workforce/bookings/{id}/alternative`
 
 - Operation ID: `postStaffWorkforceBookingsByIdAlternative`
@@ -25293,7 +25494,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### POST `/admin/catalog/products`
 
 - Operation ID: `postAdminCatalogProducts`
-- Purpose: Create a product. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Purpose: When SKU is omitted, the server generates one. Existing clients may continue supplying a SKU; a generated SKU does not make a creation request idempotent. Create a product. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
 - Roles: ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Required in `X-CSRF-Token`
@@ -25321,7 +25522,7 @@ JSON request fields:
 | `productType` | string / null | No | Product Type validated by this operation's strict request contract. |
 | `name` | string | Yes | Name validated by this operation's strict request contract. |
 | `slug` | string | Yes | Slug validated by this operation's strict request contract. |
-| `sku` | string | Yes | Sku validated by this operation's strict request contract. |
+| `sku` | string | No | Sku validated by this operation's strict request contract. |
 | `brand` | string / null | No | Brand validated by this operation's strict request contract. |
 | `manufacturerPartNumber` | string / null | No | Manufacturer Part Number validated by this operation's strict request contract. |
 | `description` | string / null | No | Description validated by this operation's strict request contract. |
@@ -25338,7 +25539,6 @@ Synthetic request example:
   "categoryId": "00000000-0000-4000-8000-000000000001",
   "name": "synthetic-name",
   "slug": "synthetic-slug",
-  "sku": "synthetic-sku",
   "priceKobo": "300000"
 }
 ```
@@ -28815,7 +29015,7 @@ JSON request fields:
 | Field | Type | Required | Purpose |
 | --- | --- | --- | --- |
 | `userId` | string (uuid) | Yes | Identifier of the user resource; ownership is resolved server-side. |
-| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / BOOKING_CONFIRM / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
+| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / BOOKING_CONFIRM / QUOTATION_PREPARE / QUOTATION_APPROVE / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
 
 Synthetic request example:
 
@@ -29645,6 +29845,48 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 Missing or invalid production signature; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
+
+### GET `/webhooks/whatsapp-vehicle-intake`
+
+- Operation ID: `getWebhooksWhatsappVehicleIntake`
+- Purpose: Disabled by default; configured provider verification token and challenge are required. No vehicle records are created. Verify a WhatsApp intake subscription. Access boundary: provider-webhook. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: WHATSAPP_PROVIDER
+- Authentication: Provider verification token
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `hub.mode` | query | string | Yes | Hub.Mode used to constrain this request. |
+| `hub.verify_token` | query | string | Yes | Hub.Verify Token used to constrain this request. |
+| `hub.challenge` | query | string | Yes | Hub.Challenge used to constrain this request. |
+
+Success: HTTP 200.
+Plain-text verification challenge (no JSON envelope).
+
+Relevant errors: 400 The request is malformed.; 403 Invalid subscription challenge; 404 Integration disabled; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
+
+### POST `/webhooks/whatsapp-vehicle-intake`
+
+- Operation ID: `postWebhooksWhatsappVehicleIntake`
+- Purpose: Disabled by default. Requires exact raw-body signature and explicit sender allowlist; accepted events are encrypted and deduplicated before acknowledgment. Staff review is required and no vehicle is automatically created. Receive a signed WhatsApp vehicle intake event. Access boundary: provider-webhook. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: WHATSAPP_PROVIDER
+- Authentication: Provider signature plus authoritative verification
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `x-hub-signature-256` | header | string | Yes | Provider-generated webhook signature verified against the exact raw request bytes. |
+
+Success: HTTP 200.
+Empty acknowledgement body.
+
+Relevant errors: 400 Invalid signed event; 401 Invalid signature; 404 Integration disabled; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Storage failed; provider should retry
 
 
 ## Messaging webhooks

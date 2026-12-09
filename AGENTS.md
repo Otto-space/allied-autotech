@@ -2,6 +2,14 @@
 
 Make every change professional, complete and reviewable.
 
+## Product scope and controlled release
+
+Follow `docs/PRODUCT_SCOPE_AND_RELEASE_STRATEGY.md`. Scope 2 is the selected
+production target. Preserve deferred source; do not activate Scope 3 or 4
+capabilities without separate approval and acceptance. Apply P1-P7 to the
+selected release scope, not as a requirement to complete every future feature.
+Preserve all existing security, database, financial and release safeguards.
+
 ## Owner-approved integration and release workflow
 
 The owner approved this standing workflow on 28 October 2026. Finish changes in

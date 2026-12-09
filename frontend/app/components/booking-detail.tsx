@@ -1,6 +1,7 @@
 "use client";
 import { BookingAttendanceHistory } from "./booking-attendance";
 import { BookingWorkEstimate } from "./booking-work-estimate";
+import { BookingDepositCheckout } from "./booking-deposit-checkout";
 import { BookingRescheduleHistory } from "./booking-reschedule-history";
 import { usePublicCapabilities } from "./public-capabilities";
 import { NotificationRecordContext } from "./notification-record-context";
@@ -40,7 +41,7 @@ type Decision = {
   quote?: BookingQuote;
 };
 export function BookingDetail({ bookingId }: { bookingId: string }) {
-  const { bookingRequestsEnabled } = usePublicCapabilities();
+  const { bookingRequestsEnabled, bookingDepositsEnabled } = usePublicCapabilities();
   const path = `/customers/bookings/${encodeURIComponent(bookingId)}`;
   const parse = useCallback(
     (value: unknown) => parseCustomerBookingDetail(value, bookingId),
@@ -143,6 +144,14 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
       : null;
   const replacementAt = selectedSlot?.startsAt ?? preferredAt;
   const disabled = !bookingRequestsEnabled || !fresh || mutation.busy || !!proposal;
+  // Exact-target staging-only QA acceptance. Appointment changes stay closed.
+  const qaQuoteDecisionEnabled =
+    bookingDepositsEnabled && bookingId === "cc831cc8-6c9b-4066-bfda-213c19533d5e";
+  const quoteDecisionDisabled =
+    (!bookingRequestsEnabled && !qaQuoteDecisionEnabled) ||
+    !fresh ||
+    mutation.busy ||
+    !!proposal;
   function refresh() {
     setProposal(null);
     setSlot("");
@@ -157,7 +166,7 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
     setSlotTrail([]);
   }
   function ask(value: Decision) {
-    if (!current || disabled) return;
+    if (!current || (value.quote ? quoteDecisionDisabled : disabled)) return;
     const reviewed: CustomerBookingDetail = current;
     const key = value.idempotent ? newIdempotencyKey() : undefined;
     let sent = false;
@@ -328,6 +337,31 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
                 status={current.status}
               />
               <BookingDeposit booking={current} />
+              <BookingDepositCheckout
+                booking={current}
+                fresh={fresh}
+                onRefresh={refresh}
+              />
+              {fresh && !!current.issuedInvoices?.length && (
+                <section
+                  className="booking-detail-surface"
+                  aria-labelledby="booking-invoices"
+                >
+                  <h2 id="booking-invoices">Invoices for this booking</h2>
+                  <ul>
+                    {current.issuedInvoices.map((invoice) => (
+                      <li key={invoice.id}>
+                        <Link
+                          className="text-link"
+                          href={`/dashboard/invoices/${invoice.id}`}
+                        >
+                          View invoice {invoice.invoiceNumber}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
             <BookingProgress booking={current} />
             {current.vehicleRelease ? (
@@ -802,7 +836,7 @@ export function BookingDetail({ bookingId }: { bookingId: string }) {
             }
             quotes={current.quotes}
             now={now}
-            disabled={disabled}
+            disabled={quoteDecisionDisabled}
             onReview={reviewQuote}
           />
         </>

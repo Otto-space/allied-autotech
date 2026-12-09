@@ -206,3 +206,29 @@ for (const width of [320, 1024]) {
     });
   });
 }
+
+test("public entry pages expose a clear primary next action", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const { path, label, href } of [
+    { path: "/", label: "View diagnostics", href: "/services?search=diagnostics" },
+    { path: "/services", label: "Browse services", href: "#service-catalogue" },
+  ]) {
+    await page.goto(path);
+    await expect(
+      page.getByRole("main").getByRole("link", { name: label, exact: true }).first(),
+    ).toHaveAttribute("href", href);
+  }
+  await page.goto("/parts");
+  await expect(page.getByRole("searchbox", { name: "Search products" })).toBeVisible();
+  await page.goto("/contact");
+  const contact = page.locator(".contact-actions .button").first();
+  await expect(contact).toBeVisible();
+  await expect(contact).toHaveAttribute("href", /^(#enquiry|tel:)/);
+  await page.goto("/vehicles");
+  await expect(
+    page
+      .locator(".catalogue-banner")
+      .getByRole("link", { name: /Browse vehicle listings|Tell us what you need/ }),
+  ).toBeVisible();
+});

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { invoiceSchema } from "@/lib/api/invoice-schemas";
 import { serviceStage } from "@/lib/api/service-payment-schemas";
 import { inspectionPageParams } from "./work-inspections";
+import { withoutTrackingParams } from "./work-query-tracking";
 const uuid = z.uuid(),
   date = z.iso.datetime({ offset: true });
 const branch = z
@@ -146,7 +147,8 @@ export function parseWorkInvoice(value: unknown) {
     throw Error("Invoice facts could not be confirmed");
   return v;
 }
-export function invoiceQuery(input: URLSearchParams) {
+export function invoiceQuery(raw: URLSearchParams) {
+  const input = withoutTrackingParams(raw);
   const params = new URLSearchParams();
   let invalid = false;
   const allowed = [

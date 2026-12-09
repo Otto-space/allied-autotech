@@ -398,20 +398,34 @@ export function EmailVerificationForm() {
               Request a new email
               <ArrowRight size={18} aria-hidden="true" />
             </button>
+          ) : mode === "sent" ? (
+            <button
+              className="button login-submit"
+              type="button"
+              onClick={() => move("verify")}
+            >
+              Use a verification token
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
           ) : (
             <Link className="button login-submit" href="/login">
               Return to sign in
               <ArrowRight size={18} aria-hidden="true" />
             </Link>
           )}
-          {(mode === "sent" || mode === "invalid") && (
+          {mode === "invalid" && (
             <button
               className="verify-secondary"
               type="button"
               onClick={() => move("verify")}
             >
-              {mode === "sent" ? "Use a verification token" : "Use another token"}
+              Use another token
             </button>
+          )}
+          {mode === "sent" && (
+            <Link href="/login" className="verify-secondary">
+              Already verified? Sign in
+            </Link>
           )}
           {mode === "sent" && (
             <button

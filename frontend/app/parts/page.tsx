@@ -62,7 +62,7 @@ export default async function PartsPage({
         <CatalogueBanner
           kind="shop"
           title="Parts, oils & automotive essentials"
-          description="Browse replacement parts, engine oils and automotive essentials. Check specifications and collection availability with our team."
+          description="Search by product, part number or vehicle details. Our team can confirm suitability and availability for collection."
           breadcrumbs={
             <nav className="product-breadcrumb" aria-label="Breadcrumb">
               <ol>

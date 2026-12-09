@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import * as audit from "../../src/modules/audit/audit.service.js";
 import { createApp } from "../../src/app.js";
 import { prisma } from "../../src/config/database.js";
 import { env } from "../../src/config/env.js";
@@ -166,6 +167,130 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         expect(await prisma.vehicle.count({ where: { stockNumber } })).toBe(1);
         expect(await prisma.auditLog.count({ where: { entityId: row.id } })).toBe(1);
       }
+    });
+    it("generates one lot number and preserves it across concurrent idempotent retries", async () => {
+      const actor = await account("ADMIN");
+      const key = randomUUID();
+      const body = { branchId: active, make: "Toyota", model: "Camry", year: 2022 };
+      const submit = () =>
+        request(app)
+          .post(endpoint)
+          .set(actor.headers)
+          .set("idempotency-key", key)
+          .send(body);
+      const results = await Promise.all(Array.from({ length: 4 }, () => submit()));
+      expect(results.map((result) => result.status)).toEqual([201, 201, 201, 201]);
+      const lot = results[0]!.body.data.stockNumber;
+      expect(lot).toMatch(/^LOT-[0-9A-F-]{36}$/);
+      expect(new Set(results.map((result) => result.body.data.stockNumber))).toEqual(
+        new Set([lot]),
+      );
+      expect(await prisma.vehicle.count({ where: { stockNumber: lot } })).toBe(1);
+      expect(
+        await prisma.auditLog.count({
+          where: { entityId: results[0]!.body.data.id, action: "CREATE" },
+        }),
+      ).toBe(1);
+    });
+    it("replays a concurrent stock creation once and enforces current branch access", async () => {
+      const actor = await account("STAFF", active);
+      const key = randomUUID();
+      const body = {
+        branchId: active,
+        stockNumber: `RETRY-${randomUUID().slice(0, 12)}`.toUpperCase(),
+        make: "Toyota",
+        model: "Camry",
+        year: 2022,
+      };
+      const submit = (value = body) =>
+        request(app)
+          .post(endpoint)
+          .set(actor.headers)
+          .set("idempotency-key", key)
+          .send(value);
+      const results = await Promise.all(Array.from({ length: 4 }, () => submit()));
+      expect(results.map((result) => result.status)).toEqual([201, 201, 201, 201]);
+      const id = results[0]!.body.data.id;
+      expect(new Set(results.map((result) => result.body.data.id))).toEqual(
+        new Set([id]),
+      );
+      expect(
+        await prisma.vehicle.count({ where: { stockNumber: body.stockNumber } }),
+      ).toBe(1);
+      expect(
+        await prisma.auditLog.count({ where: { entityId: id, action: "CREATE" } }),
+      ).toBe(1);
+      expect((await submit({ ...body, model: "Corolla" })).status).toBe(409);
+      expect(
+        (
+          await request(app)
+            .post(endpoint)
+            .set(actor.headers)
+            .set("idempotency-key", "short")
+            .send(body)
+        ).status,
+      ).toBe(422);
+      await prisma.staffProfile.update({
+        where: { userId: actor.user.id },
+        data: { branchId: null },
+      });
+      expect((await submit()).status).toBe(403);
+      expect(
+        await prisma.vehicle.count({ where: { stockNumber: body.stockNumber } }),
+      ).toBe(1);
+    });
+    it("rolls back a failed audited creation and accepts a retry with the same key", async () => {
+      const actor = await account("ADMIN");
+      const key = randomUUID();
+      const body = {
+        branchId: active,
+        stockNumber: `ROLLBACK-${randomUUID().slice(0, 12)}`.toUpperCase(),
+        make: "Toyota",
+        model: "Camry",
+        year: 2022,
+      };
+      const submit = () =>
+        request(app)
+          .post(endpoint)
+          .set(actor.headers)
+          .set("idempotency-key", key)
+          .send(body);
+      const fail = vi
+        .spyOn(audit, "appendAuditEvent")
+        .mockRejectedValueOnce(new Error("synthetic audit failure"));
+      try {
+        expect((await submit()).status).toBe(500);
+        expect(
+          await prisma.vehicle.count({ where: { stockNumber: body.stockNumber } }),
+        ).toBe(0);
+        expect(
+          await prisma.idempotencyRecord.count({
+            where: {
+              userId: actor.user.id,
+              scope: `vehicle-stock-create:${actor.user.id}`,
+            },
+          }),
+        ).toBe(0);
+      } finally {
+        fail.mockRestore();
+      }
+      const result = await submit();
+      expect(result.status).toBe(201);
+      expect(
+        await prisma.vehicle.count({ where: { stockNumber: body.stockNumber } }),
+      ).toBe(1);
+      expect(
+        await prisma.auditLog.count({
+          where: { entityId: result.body.data.id, action: "CREATE" },
+        }),
+      ).toBe(1);
+      const receipt = await prisma.idempotencyRecord.findFirstOrThrow({
+        where: { userId: actor.user.id, scope: `vehicle-stock-create:${actor.user.id}` },
+      });
+      expect(receipt.responseBody).toEqual({ resourceId: result.body.data.id });
+      expect(
+        receipt.expiresAt.getTime() - receipt.completedAt!.getTime(),
+      ).toBeGreaterThanOrEqual(86_400_000 - 1000);
     });
     it("denies missing MFA/CSRF, Customer and foreign/inactive/unassigned Staff branches without writes", async () => {
       const staff = await account("STAFF", active),

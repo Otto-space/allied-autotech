@@ -28,8 +28,52 @@
 body:has(.mobile-menu--open) .support-controls {
   visibility: hidden;
 }
+/* Workshop and customer dashboards share the same vertical floating rail as Home. */
+body:has(.dashboard) .support-controls {
+  inset-inline-start: auto;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 48px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body:has(.dashboard) .support-controls :is(.support-trigger, .whatsapp-control) {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  justify-content: center;
+  border-radius: 8px;
+}
+body:has(.dashboard) .support-control-label {
+  display: none;
+}
 @media (max-width: 850px),
   (max-width: 1023px) and (max-height: 500px) and (pointer: coarse) {
+  /* Keep support reachable without a full-width dock covering form fields. */
+  body:has(.dashboard) .support-controls {
+    inset-inline-start: auto;
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    width: auto;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 12px;
+  }
+  body:has(.dashboard) .support-controls :is(.support-trigger, .whatsapp-control) {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 4px;
+    justify-content: center;
+  }
+  body:has(.dashboard) .support-control-label {
+    display: none;
+  }
   .support-controls :is(.support-trigger, .whatsapp-control) {
     min-width: 0;
     gap: 6px;
@@ -60,5 +104,82 @@ body:has(.mobile-menu--open) .support-controls {
   }
   body:has(.public-site) .support-control-label {
     display: none;
+  }
+
+  /* Dashboard uses the same vertical floating support dock as public pages. */
+  body:has(.dashboard) .support-controls {
+    inset-inline-start: auto;
+    inset-inline-end: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 48px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  body:has(.dashboard) .support-controls :is(.support-trigger, .whatsapp-control) {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    padding: 4px;
+    border-radius: 8px;
+  }
+  body:has(.dashboard) .support-control-label {
+    display: none;
+  }
+
+  /* Keep dashboard support available at the end of the page, without a
+     floating dock obscuring booking summaries, links or form fields. */
+  body:has(.dashboard) .support-controls {
+    position: static;
+    inset: auto;
+    width: fit-content;
+    max-width: calc(100% - 32px);
+    margin: 24px 16px max(24px, env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 8px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 4px 18px #07142214;
+  }
+
+  /* Booking and job detail inputs need the full mobile width. Keep support
+     after the workspace instead of covering forms and actions during scroll. */
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail)) .support-controls {
+    position: static;
+    inset: auto;
+    width: auto;
+    margin: 16px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    padding: 8px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px #0714221f;
+  }
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail))
+    .support-controls
+    :is(.support-trigger, .whatsapp-control) {
+    width: auto;
+    min-width: 0;
+    height: 48px;
+    flex: 1 1 0;
+    gap: 8px;
+    padding-inline: 14px;
+    border-radius: 4px;
+  }
+  body:has(:is(.workforce-booking-detail, .workforce-job-detail)) .support-control-label {
+    display: inline;
   }
 }

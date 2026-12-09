@@ -1,3 +1,9 @@
+import {
+  intakeDetailOutput,
+  intakeListOutput,
+  intakeParamsSchema,
+  intakeQuerySchema,
+} from "./vehicle-intake-review.js";
 import { mediaErrorResponses } from "../media/media.openapi.js";
 import { savedVehiclePageSchema } from "./saved-vehicle.schemas.js";
 import {
@@ -47,6 +53,7 @@ type Path = {
   path: string;
   summary: string;
   body?: ZodType;
+  headers?: ZodType;
   params?: ZodType;
   query?: ZodType;
   secured?: boolean;
@@ -146,6 +153,11 @@ export function registerVehiclesOpenApi(registry: OpenAPIRegistry): void {
       summary:
         "Create a physical vehicle; acquisition cost requires ADMIN or SUPER_ADMIN",
       body: vehicleCreateBodySchema,
+      headers: csrf.extend({
+        "idempotency-key": z.string().trim().min(16).max(200).optional(),
+      }),
+      description:
+        "When no stock number is supplied, a unique vehicle lot number is generated. Existing clients may continue supplying their established reference. Optional retry key: reuse the same key and validated request for this actor. Matching retained receipts replay the current authorized vehicle; changed input conflicts. Receipts are retained for at least 24 hours. After expiry, reconcile before retrying.",
       secured: true,
       mutation: true,
       created: true,
@@ -299,6 +311,36 @@ export function registerVehiclesOpenApi(registry: OpenAPIRegistry): void {
       secured: true,
       mutation: true,
     },
+    {
+      method: "get",
+      path: "/staff/vehicles/intake/messages",
+      summary: "List encrypted vehicle intake messages for administrator review",
+      query: intakeQuerySchema,
+      output: intakeListOutput,
+      secured: true,
+      description:
+        "ADMIN or SUPER_ADMIN with verified MFA. Returns metadata only; access is audited and responses are private and no-store. WhatsApp delivery is not enabled by this endpoint.",
+    },
+    {
+      method: "get",
+      path: "/staff/vehicles/intake/messages/{intakeId}",
+      summary: "Review one vehicle intake message",
+      params: intakeParamsSchema,
+      output: intakeDetailOutput,
+      secured: true,
+      description:
+        "ADMIN or SUPER_ADMIN with verified MFA. Reads are audited; provider identifiers and sender details are withheld. Images are not downloaded by this endpoint.",
+    },
+    {
+      method: "get",
+      path: "/staff/vehicles/intake/messages/{intakeId}/photo",
+      summary: "Retrieve a reviewed WhatsApp intake photo",
+      params: intakeParamsSchema,
+      binary: true,
+      secured: true,
+      description:
+        "ADMIN or SUPER_ADMIN with verified MFA. Provider credentials and media URLs stay server-side. A private, no-store sanitized WebP is returned only after access and message retention are rechecked and audited. Provider availability and media expiry apply.",
+    },
   ];
   for (const route of paths)
     registry.registerPath({
@@ -311,7 +353,7 @@ export function registerVehiclesOpenApi(registry: OpenAPIRegistry): void {
       request: {
         ...(route.params ? { params: route.params as never } : {}),
         ...(route.query ? { query: route.query as never } : {}),
-        ...(route.mutation ? { headers: csrf } : {}),
+        ...(route.mutation ? { headers: (route.headers ?? csrf) as never } : {}),
         ...(route.body
           ? {
               body: {
@@ -330,7 +372,9 @@ export function registerVehiclesOpenApi(registry: OpenAPIRegistry): void {
             },
           }
         : {
-            ...(route.mutation && route.description ? mediaErrorResponses : {}),
+            ...(route.mutation && route.description && route.path !== "/staff/vehicles"
+              ? mediaErrorResponses
+              : {}),
             [route.created ? "201" : "200"]: {
               description: "Request completed",
               content: {

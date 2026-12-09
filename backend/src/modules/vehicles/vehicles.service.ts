@@ -1,4 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { mediaUploadSchema } from "../media/media.schemas.js";
+import { withStockCreationIdempotency } from "./stock-creation-idempotency.js";
 import { StockMediaService } from "./stock-media.service.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
@@ -123,6 +125,7 @@ export class VehiclesService {
     actor: AuthenticatedActor,
     input: VehicleCreateInput,
     context: RequestSecurityContext,
+    idempotencyKey?: string,
   ) {
     assertVehicleOperator(actor);
     if (actor.role === "STAFF" && Object.hasOwn(input, "acquisitionCostKobo"))
@@ -131,24 +134,48 @@ export class VehiclesService {
     return this.database.$transaction(async (transaction) => {
       if ((await this.repository.activeBranch(input.branchId, transaction)) === null)
         throw vehicleNotFound();
-      const vehicle = await this.repository.createVehicle(
-        input,
+      const includeAcquisition = actor.role === "ADMIN" || actor.role === "SUPER_ADMIN";
+      const vehicle = await withStockCreationIdempotency(
         transaction,
-        actor.role === "ADMIN" || actor.role === "SUPER_ADMIN",
-      );
-      await appendAuditEvent(transaction, {
-        actorUserId: actor.userId,
-        action: "CREATE",
-        entityType: "VEHICLE",
-        entityId: vehicle.id,
-        newValues: {
-          branchId: input.branchId,
-          stockNumber: input.stockNumber,
-          ownerReportedCondition: input.ownerReportedCondition ?? null,
-          ownerReportedIssues: input.ownerReportedIssues ?? null,
+        actor.userId,
+        idempotencyKey,
+        input,
+        async () => {
+          await this.assertBranch(actor, input.branchId, transaction);
+          const created = await this.repository.createVehicle(
+            {
+              ...input,
+              stockNumber: input.stockNumber ?? `LOT-${randomUUID().toUpperCase()}`,
+            },
+            transaction,
+            includeAcquisition,
+          );
+          await appendAuditEvent(transaction, {
+            actorUserId: actor.userId,
+            action: "CREATE",
+            entityType: "VEHICLE",
+            entityId: created.id,
+            newValues: {
+              branchId: input.branchId,
+              stockNumber: created.stockNumber,
+              ownerReportedCondition: input.ownerReportedCondition ?? null,
+              ownerReportedIssues: input.ownerReportedIssues ?? null,
+            },
+            context,
+          });
+          return created;
         },
-        context,
-      });
+        async (id) => {
+          const existing = await this.repository.vehicle(
+            id,
+            transaction,
+            includeAcquisition,
+          );
+          if (existing === null) return null;
+          await this.assertBranch(actor, existing.branchId, transaction);
+          return existing;
+        },
+      );
       return vehicleJsonSafe(vehicle);
     });
   }

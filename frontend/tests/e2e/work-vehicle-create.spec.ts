@@ -35,7 +35,10 @@ test("an active branch chosen from a later choice page restores with its real na
     .getByRole("button", { name: "Next", exact: true })
     .click();
   await page.getByLabel("Workshop branch", { exact: true }).selectOption(bookingId(103));
-  await page.getByLabel("Stock number", { exact: true }).fill("OFF-PAGE");
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(
+    /^LOT-[0-9A-F-]{36}$/,
+  );
+  const originalLot = await page.getByLabel("Lot number", { exact: true }).inputValue();
   await page.reload();
   await expect(page.getByLabel("Workshop branch", { exact: true })).toHaveValue(
     bookingId(103),
@@ -43,7 +46,7 @@ test("an active branch chosen from a later choice page restores with its real na
   await expect(page.locator("#vehicle-record-branch option:checked")).toHaveText(
     "Remote workshop",
   );
-  await expect(page.getByLabel("Stock number", { exact: true })).toHaveValue("OFF-PAGE");
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(originalLot);
 });
 const button = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 test("Customer cannot load a stock creation form or submit a vehicle", async ({
@@ -52,7 +55,7 @@ test("Customer cannot load a stock creation form or submit a vehicle", async ({
   const { state } = await workVehicleCreateFixture(page, "CUSTOMER");
   await page.goto("/admin/vehicles/new");
   await expect.poll(() => /\/(dashboard|login)/.test(page.url())).toBe(true);
-  await expect(page.getByLabel("Stock number", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveCount(0);
   expect(state.posts).toHaveLength(0);
 });
 test("Staff without an assignment cannot open creation fields", async ({ page }) => {
@@ -83,7 +86,9 @@ async function open(p: Page) {
 async function fill(p: Page, staff = false) {
   if (!staff)
     await p.getByLabel("Workshop branch", { exact: true }).selectOption(bookingId(101));
-  await p.getByLabel("Stock number", { exact: true }).fill("new-vehicle-01");
+  await expect(p.getByLabel("Lot number", { exact: true })).toHaveValue(
+    /^LOT-[0-9A-F-]{36}$/,
+  );
   await p.getByLabel("Make", { exact: true }).fill("Toyota");
   await p.getByLabel("Model", { exact: true }).fill("Camry");
   await p.getByLabel("Model year", { exact: true }).fill("2022");
@@ -95,6 +100,7 @@ for (const role of ["ADMIN", "SUPER_ADMIN", "STAFF"])
     const { state } = await workVehicleCreateFixture(page, role);
     await open(page);
     await fill(page, role === "STAFF");
+    const lot = await page.getByLabel("Lot number", { exact: true }).inputValue();
     await page.getByLabel("Mileage (optional, km)").fill("0");
     await page.getByLabel("VIN (optional)").fill("1hgcm82633a004352");
     await page.getByLabel("Acquired at (optional, Lagos time)").fill("2026-10-17T10:00");
@@ -116,9 +122,7 @@ for (const role of ["ADMIN", "SUPER_ADMIN", "STAFF"])
     await expect(dialog.getByText("1HGCM82633A004352", { exact: true })).toBeVisible();
     expect(state.posts).toHaveLength(0);
     await button(page, "Go back").click();
-    await expect(page.getByLabel("Stock number", { exact: true })).toHaveValue(
-      "new-vehicle-01",
-    );
+    await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(lot);
     await button(page, "Review new vehicle").click();
     await button(page, "Confirm change").dblclick();
     await expect(page).toHaveURL(
@@ -127,7 +131,7 @@ for (const role of ["ADMIN", "SUPER_ADMIN", "STAFF"])
     await expect(page.locator("#vehicle-photos")).toBeFocused();
     expect(state.posts).toHaveLength(1);
     expect(state.posts[0]).toMatchObject({
-      stockNumber: "NEW-VEHICLE-01",
+      stockNumber: lot,
       mileageKm: 0,
       vin: "1HGCM82633A004352",
       acquiredAt: "2026-10-17T10:00:00+01:00",
@@ -156,11 +160,10 @@ test("form draft survives reload and a definite rejection without replay", async
   const { state } = await workVehicleCreateFixture(page);
   await open(page);
   await fill(page);
+  const lot = await page.getByLabel("Lot number", { exact: true }).inputValue();
   await page.getByLabel("Colour (optional)").fill("Red");
   await page.reload();
-  await expect(page.getByLabel("Stock number", { exact: true })).toHaveValue(
-    "new-vehicle-01",
-  );
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(lot);
   await expect(page.getByLabel("Workshop branch", { exact: true })).toHaveValue(
     bookingId(101),
   );
@@ -188,6 +191,7 @@ for (const mode of [
     state.mode = mode;
     await open(page);
     await fill(page);
+    const lot = await page.getByLabel("Lot number", { exact: true }).inputValue();
     await button(page, "Review new vehicle").click();
     await button(page, "Confirm change").click();
     await expect(button(page, "Confirm change")).toBeDisabled();
@@ -202,13 +206,18 @@ for (const mode of [
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: "Check vehicle stock", exact: true }),
-    ).toHaveAttribute("href", "/admin/vehicles?search=NEW-VEHICLE-01");
+    ).toHaveAttribute("href", `/admin/vehicles?search=${encodeURIComponent(lot)}`);
     expect(state.posts).toHaveLength(1);
     await expect(button(page, "Start another vehicle draft")).toBeDisabled();
     await page.getByRole("checkbox").check();
     await button(page, "Start another vehicle draft").click();
     await expect(button(page, "Review new vehicle")).toBeVisible();
-    await expect(page.getByLabel("Stock number", { exact: true })).toHaveValue("");
+    await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(
+      /^LOT-[0-9A-F-]{36}$/,
+    );
+    expect(await page.getByLabel("Lot number", { exact: true }).inputValue()).not.toBe(
+      lot,
+    );
     expect(state.posts).toHaveLength(1);
   });
 test("Staff acquisition leak in a success response never confirms creation", async ({
@@ -259,7 +268,9 @@ test("a changed Staff assignment prevents an old branch draft from being submitt
   await expect(page.getByRole("dialog")).toContainText("No vehicle request was sent");
   expect(state.posts).toHaveLength(0);
   await page.reload();
-  await expect(page.getByLabel("Stock number", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Lot number", { exact: true })).toHaveValue(
+    /^LOT-[0-9A-F-]{36}$/,
+  );
 });
 test("unavailable recovery storage prevents POST", async ({ page }) => {
   const { state } = await workVehicleCreateFixture(page);
@@ -306,8 +317,8 @@ test("responsive groups and long review preserve all fields with accessible keyb
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
     await expect(page.locator(".vc-group")).toHaveCount(4);
-    await page.getByLabel("Stock number", { exact: true }).focus();
-    await expect(page.getByLabel("Stock number", { exact: true })).toHaveCSS(
+    await page.getByLabel("Lot number", { exact: true }).focus();
+    await expect(page.getByLabel("Lot number", { exact: true })).toHaveCSS(
       "outline-width",
       "3px",
     );

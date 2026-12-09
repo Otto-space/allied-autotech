@@ -103,11 +103,23 @@ export async function servicesDesignFixture(request: APIRequestContext, page: Pa
         }),
       });
     }
-    const response = await route.fetch({
-      url: origin + url.pathname + url.search,
-      maxRedirects: 0,
-    });
-    return route.fulfill({ response });
+    try {
+      const response = await route.fetch({
+        url: origin + url.pathname + url.search,
+        maxRedirects: 0,
+      });
+      return await route.fulfill({ response });
+    } catch (error) {
+      // The browser can cancel a read while leaving the service detail page.
+      // Playwright then disposes its route/response; no live request remains to
+      // fulfil. Preserve every other error so genuine fixture failures surface.
+      if (
+        error instanceof Error &&
+        /response has been disposed|route has been disposed/i.test(error.message)
+      )
+        return;
+      throw error;
+    }
   });
   return state;
 }

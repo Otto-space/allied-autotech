@@ -69,6 +69,8 @@ export function SiteFooter() {
         </p>
         <div>
           <Link href="/privacy">Privacy</Link>
+          <Link href="/terms-of-use">Terms of Use</Link>
+          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>
           <Link href="/help">Help centre</Link>
           <Link href="/contact">Contact the team</Link>
         </div>

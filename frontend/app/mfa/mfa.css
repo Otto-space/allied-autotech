@@ -74,6 +74,26 @@
 }
 .mfa-secondary-actions .mfa-first-factor {
   flex-basis: 100%;
+  width: 100%;
+  margin-top: 4px;
+}
+.mfa-first-factor summary {
+  display: list-item;
+  min-height: 44px;
+  align-content: center;
+  color: #435563;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  list-style-position: inside;
+}
+.mfa-first-factor summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.mfa-first-factor .mfa-hint {
+  margin: 4px 0 8px;
 }
 .mfa-form .mfa-text-button {
   display: inline-flex;

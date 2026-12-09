@@ -1,13 +1,46 @@
 "use client";
+import { newVehicleLotNumber } from "@/lib/admin/vehicle-lot-number";
 import { VehicleEngineFields } from "./vehicle-engine-fields";
 import { VehicleFeatureFields } from "./vehicle-feature-fields";
 import { VehicleOwnerFields } from "./vehicle-owner-fields";
-import { importVehicleDraft } from "@/lib/forms/vehicle-draft-import";
+import { GoogleDriveImport } from "./google-drive-import";
+import { VehicleIntakeInbox } from "./vehicle-intake-inbox";
+import { VehicleBatchDraftReview } from "./vehicle-batch-draft-review";
+import {
+  VehicleCreationLockError,
+  withVehicleCreationLock,
+} from "@/lib/admin/vehicle-creation-lock";
+import {
+  createReviewedVehicleBatch,
+  type ReviewedBatchVehicle,
+} from "@/lib/admin/vehicle-stock-batch";
+import {
+  readVehicleBatch,
+  vehicleBatchStorageOwnerPrefix,
+  startVehicleBatch,
+  checkpointVehicleBatch,
+  clearVehicleBatch,
+  type VehicleBatchCheckpoint,
+} from "@/lib/admin/vehicle-stock-batch-checkpoint";
+import {
+  cacheBatchVehiclePhotos,
+  handoffBatchVehiclePhotos,
+  clearBatchVehiclePhotos,
+} from "@/lib/admin/vehicle-stock-batch-photos";
+import {
+  previewVehicleFolders,
+  type VehicleFolderPreview,
+} from "@/lib/forms/vehicle-folder-preview";
+import {
+  groupVehicleFolders,
+  type VehicleFolderGroup,
+} from "@/lib/forms/vehicle-folder-groups";
+import { parseVehicleText, type VehicleTextField } from "@/lib/forms/vehicle-text-intake";
 import { CountryField } from "./country-field";
 import { vehicleLabel } from "@/lib/vehicle-discovery";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -19,7 +52,12 @@ import {
   Image as ImageIcon,
   Tag,
 } from "lucide-react";
-import { apiRequest, ApiError } from "@/lib/api/client";
+import { apiRequest, ApiError, SESSION_CHANGED } from "@/lib/api/client";
+import { validateAssetFile } from "@/lib/api/vehicle-assets";
+import {
+  stageVehiclePhotos,
+  clearVehiclePhotos,
+} from "@/lib/forms/vehicle-photo-handoff";
 import { parseOwnStaffProfile } from "@/lib/api/capability-schemas";
 import { useResource } from "@/lib/api/use-resource";
 import { parseWorkVehicleStock } from "@/lib/admin/work-vehicle-stock";
@@ -47,6 +85,11 @@ import { useAccountSession, useOwnStaffPermissions } from "./dashboard-shell";
 import { AdminBranchPicker } from "./admin-branch-picker";
 import { Feedback } from "./feedback";
 import { MutationReview, type MutationProposal } from "./mutation-review";
+const subscribeFolderSupport = () => () => {};
+const folderSupport = () =>
+  typeof HTMLInputElement !== "undefined" &&
+  "webkitdirectory" in HTMLInputElement.prototype;
+const serverFolderSupport = () => false;
 const roles = ["STAFF", "ADMIN", "SUPER_ADMIN"];
 export function WorkVehicleCreate() {
   const session = useAccountSession();
@@ -199,17 +242,57 @@ function CreationWorkspace({
     [message, setMessage] = useState<string>(),
     [acknowledged, setAcknowledged] = useState(false),
     [generation, setGeneration] = useState(0);
+  const [folderPhotos, setFolderPhotos] = useState<File[]>([]);
+  const [batchRecovery, setBatchRecovery] = useState<
+    VehicleBatchCheckpoint | "unknown" | undefined
+  >(() => {
+    try {
+      return readVehicleBatch(owner, role);
+    } catch {
+      return "unknown";
+    }
+  });
+  const [batchAcknowledged, setBatchAcknowledged] = useState(false);
+  const [batchStatus, setBatchStatus] = useState("");
   const active = useRef(true),
     request = useRef<AbortController | null>(null);
   const includeCost = role !== "STAFF",
     draft = stockCreationDraft(branchId);
   useEffect(() => {
     active.current = true;
+    const invalidate = () => {
+      request.current?.abort();
+      setFolderPhotos([]);
+      clearVehiclePhotos();
+    };
+    window.addEventListener(SESSION_CHANGED, invalidate);
     return () => {
       active.current = false;
+      window.removeEventListener(SESSION_CHANGED, invalidate);
       request.current?.abort();
     };
   }, []);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      try {
+        if (
+          event.storageArea !== window.localStorage ||
+          (event.key !== null &&
+            !event.key.startsWith(vehicleBatchStorageOwnerPrefix(owner)))
+        )
+          return;
+        const updated = readVehicleBatch(owner, role);
+        if (!updated || updated === "unknown") clearBatchVehiclePhotos();
+        setBatchRecovery(updated);
+        setBatchAcknowledged(false);
+      } catch {
+        clearBatchVehiclePhotos();
+        setBatchRecovery("unknown");
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [owner, role]);
   function current(signal: AbortSignal) {
     if (!active.current || signal.aborted || draftIdentity() !== `${owner}:${role}`)
       throw Error("Vehicle account changed");
@@ -250,8 +333,87 @@ function CreationWorkspace({
     }
     return "";
   }
+  async function reviewBatch(items: ReviewedBatchVehicle[]) {
+    if (proposal || recovery || batchRecovery || request.current || !active.current)
+      return;
+    const controller = new AbortController();
+    request.current = controller;
+    setChecking(true);
+    setMessage(undefined);
+    try {
+      await access(controller.signal, items[0]?.body.branchId);
+      current(controller.signal);
+      setProposal({
+        title: "Create these vehicle records?",
+        description:
+          "Records are created one at a time. Photos are not uploaded; open each confirmed vehicle to review its selected photos. The batch stops if any outcome is uncertain. Recovery references remain on this browser; photos must be reselected after the tab closes or reloads.",
+        facts: items.map((item, index) => ({
+          label: `Vehicle ${index + 1}`,
+          value: `${item.body.stockNumber} · ${item.body.year} ${item.body.make} ${item.body.model} · ${item.body.condition} · ${item.photos.length} photos`,
+        })),
+        retrySafely: false,
+        retryAfterRejection: false,
+        submit: async () => {
+          if (request.current || !active.current)
+            throw Error("Vehicle creation is blocked");
+          const confirm = new AbortController();
+          request.current = confirm;
+          try {
+            await withVehicleCreationLock(owner, async () => {
+              await access(confirm.signal, items[0]?.body.branchId);
+              current(confirm.signal);
+              const batch = startVehicleBatch(owner, role, items);
+              setBatchRecovery(batch);
+              setBatchStatus("Creating reviewed vehicles one at a time…");
+              const result = await createReviewedVehicleBatch({
+                owner,
+                role,
+                items,
+                signal: confirm.signal,
+                checkAccess: async (selectedBranch, signal) => {
+                  await access(signal, selectedBranch);
+                  current(signal);
+                },
+                recordConfirmed: async (saved, photos) => {
+                  await checkpointVehicleBatch(owner, role, batch.id, saved, photos);
+                  cacheBatchVehiclePhotos(owner, role, batch.id, saved.vehicleId, photos);
+                  if (active.current) setBatchRecovery(readVehicleBatch(owner, role));
+                },
+              });
+              current(confirm.signal);
+              setBatchRecovery(readVehicleBatch(owner, role));
+              setRecovery(readStockCreation(owner, role));
+              setBatchStatus(
+                result.reason
+                  ? `Batch stopped at vehicle ${(result.stoppedAt ?? 0) + 1}. Check the progress and reconcile any uncertain result before continuing.`
+                  : `${result.confirmed.length} vehicle records created.`,
+              );
+            });
+          } catch (error) {
+            if (error instanceof VehicleCreationLockError) {
+              const rejected = new ApiError(409, { error: { code: "REQUEST_FAILED" } });
+              rejected.message = error.message;
+              throw rejected;
+            }
+            throw error;
+          } finally {
+            request.current = null;
+          }
+        },
+      });
+    } catch {
+      if (active.current)
+        setMessage(
+          "The batch was not sent. Check your access and selected branch, then review again.",
+        );
+    } finally {
+      request.current = null;
+      if (active.current) setChecking(false);
+    }
+  }
   async function review(values: VehicleRecordValues) {
-    if (proposal || recovery || request.current || !active.current) return;
+    if (proposal || recovery || batchRecovery || request.current || !active.current)
+      return;
     const controller = new AbortController();
     request.current = controller;
     setChecking(true);
@@ -277,8 +439,16 @@ function CreationWorkspace({
           : "Not recorded";
       const facts = [
         { label: "Workshop branch", value: name },
+        ...(folderPhotos.length
+          ? [
+              {
+                label: "Selected photos",
+                value: `${folderPhotos.length} to review after saving; not yet uploaded`,
+              },
+            ]
+          : []),
         { label: "Branch reference", value: body.branchId },
-        { label: "Stock number", value: body.stockNumber },
+        { label: "Lot number", value: body.stockNumber },
         { label: "Make", value: body.make },
         { label: "Model", value: body.model },
         { label: "Model year", value: String(body.year) },
@@ -373,24 +543,44 @@ function CreationWorkspace({
           const confirm = new AbortController();
           request.current = confirm;
           try {
-            await access(confirm.signal, body.branchId);
-            current(confirm.signal);
-            pending = markStockCreation(owner, role, body.stockNumber, body.branchId);
-            setRecovery(pending);
-            sent = true;
-            const response = await apiRequest("/staff/vehicles", {
-              method: "POST",
-              csrf: true,
-              body,
-              signal: confirm.signal,
+            await withVehicleCreationLock(owner, async () => {
+              await access(confirm.signal, body.branchId);
+              current(confirm.signal);
+              if (readVehicleBatch(owner, role) !== undefined)
+                throw Error("An existing vehicle batch needs review.");
+              pending = markStockCreation(owner, role, body.stockNumber, body.branchId);
+              setRecovery(pending);
+              sent = true;
+              const response = await apiRequest("/staff/vehicles", {
+                method: "POST",
+                csrf: true,
+                idempotencyKey: pending.token,
+                body,
+                signal: confirm.signal,
+              });
+              const saved = parseCreatedStock(response.data, body, role);
+              current(confirm.signal);
+              const state = confirmStockCreation(owner, role, pending, saved.id);
+              setRecovery(state);
+              forgetDraft(draftKey(`${owner}:${role}`, "/admin/vehicles/new", draft));
+              if (folderPhotos.length) {
+                try {
+                  stageVehiclePhotos(`${owner}:${role}`, saved.id, folderPhotos);
+                } catch {
+                  setMessage(
+                    "The vehicle was saved, but the selected photos could not be carried forward. Open its photo editor and select them again.",
+                  );
+                  return;
+                }
+              }
+              router.push(`/admin/vehicles/${saved.id}#vehicle-photos`);
             });
-            const saved = parseCreatedStock(response.data, body, role);
-            current(confirm.signal);
-            const state = confirmStockCreation(owner, role, pending, saved.id);
-            setRecovery(state);
-            forgetDraft(draftKey(`${owner}:${role}`, "/admin/vehicles/new", draft));
-            router.push(`/admin/vehicles/${saved.id}#vehicle-photos`);
           } catch (error) {
+            if (!sent && error instanceof VehicleCreationLockError) {
+              const rejected = new ApiError(409, { error: { code: "REQUEST_FAILED" } });
+              rejected.message = error.message;
+              throw rejected;
+            }
             if (sent && error instanceof ApiError && [408, 429].includes(error.status))
               throw Error("Vehicle creation needs reconciliation.");
             if (
@@ -451,6 +641,8 @@ function CreationWorkspace({
       forgetDraft(draftKey(`${owner}:${role}`, "/admin/vehicles/new", draft));
       setRecovery(undefined);
       setAcknowledged(false);
+      setFolderPhotos([]);
+      clearVehiclePhotos();
       setGeneration((v) => v + 1);
     } catch {
       if (active.current)
@@ -462,6 +654,41 @@ function CreationWorkspace({
       if (active.current) setChecking(false);
     }
   }
+  function openBatchVehicle(batchId: string, vehicleId: string) {
+    try {
+      handoffBatchVehiclePhotos(owner, role, batchId, vehicleId);
+      router.push(`/admin/vehicles/${vehicleId}#vehicle-photos`);
+    } catch {
+      setMessage(
+        "The selected photos could not be carried forward. Open the vehicle and reselect them.",
+      );
+    }
+  }
+  async function resolveBatch() {
+    if (!batchRecovery || !batchAcknowledged || recovery || proposal || request.current)
+      return;
+    try {
+      await withVehicleCreationLock(owner, async () => {
+        clearVehicleBatch(
+          owner,
+          role,
+          batchRecovery === "unknown" ? null : batchRecovery.id,
+          true,
+        );
+      });
+      clearBatchVehiclePhotos();
+      setBatchRecovery(undefined);
+      setBatchAcknowledged(false);
+      setBatchStatus("");
+      setGeneration((value) => value + 1);
+    } catch (error) {
+      setMessage(
+        error instanceof VehicleCreationLockError
+          ? error.message
+          : "Batch recovery could not be cleared. Resolve the vehicle outcome and check access first.",
+      );
+    }
+  }
   const pending =
       recovery && !(typeof recovery === "object" && recovery.kind === "confirmed"),
     confirmed =
@@ -471,6 +698,76 @@ function CreationWorkspace({
   return (
     <>
       <Feedback message={message} />
+      {batchRecovery && (
+        <section
+          className="vc-state vc-batch-progress"
+          aria-labelledby="vehicle-batch-progress-title"
+        >
+          <h2 id="vehicle-batch-progress-title">Vehicle batch progress</h2>
+          <p role="status">
+            {batchStatus ||
+              "Review confirmed records and reconcile any unconfirmed vehicles before starting another batch."}
+          </p>
+          <p>
+            Photos are not uploaded. Open each confirmed vehicle to review its selected
+            photos. Confirmed vehicles&apos; photos are held in memory for up to 30
+            minutes; unconfirmed vehicles&apos; photos and all photos after a reload or
+            tab closure must be reselected.
+          </p>
+          {batchRecovery === "unknown" ? (
+            <p>
+              Batch details are unavailable or belong to an earlier role. Check vehicle
+              stock with an administrator before clearing this recovery; your current
+              access may not show every branch.
+            </p>
+          ) : (
+            <ol className="vc-batch-list">
+              {batchRecovery.entries.map((entry) => (
+                <li key={entry.stockNumber}>
+                  <strong>{entry.stockNumber}</strong> —{" "}
+                  {entry.vehicleId ? "Record confirmed" : "Not confirmed"};{" "}
+                  {entry.photoCount} {entry.photoCount === 1 ? "photo" : "photos"}.
+                  {entry.vehicleId ? (
+                    <button
+                      type="button"
+                      className="button secondary"
+                      disabled={!!proposal || checking}
+                      onClick={() => openBatchVehicle(batchRecovery.id, entry.vehicleId!)}
+                    >
+                      Open vehicle and review photos
+                    </button>
+                  ) : (
+                    <Link
+                      className="text-link"
+                      href={`/admin/vehicles?search=${encodeURIComponent(entry.stockNumber)}`}
+                    >
+                      Check stock
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          <label className="check-label">
+            <input
+              type="checkbox"
+              checked={batchAcknowledged}
+              disabled={!!proposal || checking}
+              onChange={(event) => setBatchAcknowledged(event.target.checked)}
+            />{" "}
+            I checked the batch outcomes and understand that selected photos may need to
+            be reselected.
+          </label>
+          <button
+            type="button"
+            className="button secondary"
+            disabled={!batchAcknowledged || !!recovery || !!proposal || checking}
+            onClick={() => void resolveBatch()}
+          >
+            Finish batch recovery
+          </button>
+        </section>
+      )}{" "}
       {recovery ? (
         <section className="vc-state" aria-labelledby="vc-recovery-title">
           <h2 id="vc-recovery-title">
@@ -485,7 +782,7 @@ function CreationWorkspace({
           </p>
           {typeof recovery === "object" && recovery.kind === "pending" && (
             <p>
-              Reviewed stock number: <strong>{recovery.stockNumber}</strong>
+              Reviewed lot number: <strong>{recovery.stockNumber}</strong>
             </p>
           )}
           <div className="actions">
@@ -521,10 +818,10 @@ function CreationWorkspace({
             disabled={checking || !!proposal || (!!pending && !acknowledged)}
             onClick={() => void startNew()}
           >
-            Start another vehicle draft
+            {batchRecovery ? "Resolve vehicle recovery" : "Start another vehicle draft"}
           </button>
         </section>
-      ) : (
+      ) : batchRecovery ? null : (
         <div className="vc-layout">
           <CreationForm
             key={generation}
@@ -536,6 +833,9 @@ function CreationWorkspace({
             draft={draft}
             disabled={checking || !!proposal}
             onReview={review}
+            onReviewBatch={reviewBatch}
+            onFolderPhotosChange={setFolderPhotos}
+            folderPhotos={folderPhotos}
           />
           <aside className="vc-guidance" aria-labelledby="vc-guidance-title">
             <h2 id="vc-guidance-title">After you save</h2>
@@ -597,6 +897,24 @@ type TextField =
   | "registrationNumber"
   | "acquisitionPrice"
   | "acquiredAt";
+function ImportedPhotoPreview({ file }: { file: File }) {
+  const image = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const element = image.current;
+    if (!element) return;
+    const url = URL.createObjectURL(file);
+    element.src = url;
+    return () => {
+      element.removeAttribute("src");
+      URL.revokeObjectURL(url);
+    };
+  }, [file]);
+  return (
+    // Local previews never leave this device until staff prepare the photo.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img ref={image} alt={`Preview of ${file.name}`} width={72} height={54} />
+  );
+}
 function CreationForm({
   owner,
   role,
@@ -606,6 +924,9 @@ function CreationForm({
   draft,
   disabled,
   onReview,
+  onFolderPhotosChange,
+  folderPhotos,
+  onReviewBatch,
 }: {
   owner: string;
   role: string;
@@ -615,6 +936,9 @@ function CreationForm({
   draft: string;
   disabled: boolean;
   onReview: (values: VehicleRecordValues) => Promise<void>;
+  onFolderPhotosChange: (files: File[]) => void;
+  folderPhotos: File[];
+  onReviewBatch: (items: ReviewedBatchVehicle[]) => Promise<void>;
 }) {
   const savedDraft =
     draftIdentity() === `${owner}:${role}`
@@ -631,7 +955,170 @@ function CreationForm({
     defaultValues: vehicleDefaults(undefined, initialBranch),
     shouldFocusError: false,
   });
+  useEffect(() => {
+    if (!form.getValues("stockNumber"))
+      form.setValue("stockNumber", newVehicleLotNumber(), { shouldValidate: true });
+  }, [form]);
   const [importMessage, setImportMessage] = useState("");
+  const [vehicleText, setVehicleText] = useState("");
+  const [pendingImportedText, setPendingImportedText] = useState<{
+    text: string;
+    source: "Drive" | "folder" | "WhatsApp";
+  } | null>(null);
+  const [folderGroups, setFolderGroups] = useState<VehicleFolderGroup[]>([]);
+  const [folderGroupIndex, setFolderGroupIndex] = useState("");
+  const [folderPreviews, setFolderPreviews] = useState<VehicleFolderPreview[]>([]);
+  const [folderPreviewMessage, setFolderPreviewMessage] = useState("");
+  const folderScan = useRef(0);
+  const driveRevision = useRef(0);
+  const photoRevision = useRef(0);
+  const drivePhotoRevision = useRef(0);
+  const textRevision = useRef(0);
+  function selectPhotos(files: File[]) {
+    photoRevision.current++;
+    onFolderPhotosChange(files);
+  }
+  const folderPicker = useRef<HTMLInputElement>(null);
+  const importPanel = useRef<HTMLDetailsElement>(null);
+  const canChooseFolder = useSyncExternalStore(
+    subscribeFolderSupport,
+    folderSupport,
+    serverFolderSupport,
+  );
+  useEffect(() => {
+    if (window.location.hash === "#vehicle-import" && importPanel.current)
+      importPanel.current.open = true;
+  }, []);
+  useEffect(() => {
+    if (folderPicker.current) folderPicker.current.webkitdirectory = true;
+  }, [canChooseFolder]);
+  useEffect(() => {
+    if (disabled) textRevision.current++;
+  }, [disabled]);
+  useEffect(() => {
+    const scanRef = folderScan;
+    const clearFolderSelection = () => {
+      folderScan.current++;
+      setFolderPreviews([]);
+      setFolderPreviewMessage("");
+      textRevision.current++;
+      setFolderGroups([]);
+      setFolderGroupIndex("");
+      setPendingImportedText(null);
+    };
+    window.addEventListener(SESSION_CHANGED, clearFolderSelection);
+    return () => {
+      scanRef.current++;
+      window.removeEventListener(SESSION_CHANGED, clearFolderSelection);
+    };
+  }, []);
+  function identityConflicts(result: ReturnType<typeof parseVehicleText>) {
+    const identity = ["make", "model", "year"] as const;
+    const normalize = (value: string) =>
+      value
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[\s-]+/g, "");
+    const existingIdentity = identity.some((field) => !!form.getValues(field)?.trim());
+    return identity.some((field) => {
+      const current = form.getValues(field),
+        incoming = result.fields[field];
+      return (
+        (existingIdentity && result.conflicts.includes(field)) ||
+        (!!current?.trim() && !!incoming && normalize(current) !== normalize(incoming))
+      );
+    });
+  }
+  function fillSuggestions(text: string) {
+    const result = parseVehicleText(text);
+    if (identityConflicts(result))
+      return { added: 0, conflicts: result.conflicts.length + 1 };
+    const entries = Object.entries(result.fields) as [VehicleTextField, string][];
+    let added = 0;
+    for (const [field, value] of entries) {
+      if (field !== "stockNumber" && !form.getValues(field)?.trim()) {
+        form.setValue(field, value, { shouldDirty: true, shouldValidate: true });
+        added++;
+      }
+    }
+    if (result.features.length && !form.getValues("features").length) {
+      form.setValue(
+        "features",
+        result.features.map((value) => ({ value })),
+        {
+          shouldDirty: true,
+          shouldValidate: true,
+        },
+      );
+      added += result.features.length;
+    }
+    return { added, conflicts: result.conflicts.length };
+  }
+  async function importVehicleFolder(files: File[]) {
+    const revision = ++textRevision.current;
+    const images = files.filter((file) =>
+      ["image/jpeg", "image/png", "image/webp"].includes(file.type),
+    );
+    const texts = files.filter((file) => file.name.toLowerCase().endsWith(".txt"));
+    if (images.length > 20) {
+      setImportMessage(
+        "Choose a folder with no more than 20 photos. The previous selection was kept.",
+      );
+      return;
+    }
+    try {
+      images.forEach((file) => validateAssetFile(file, "IMAGE"));
+    } catch (failure) {
+      setImportMessage(
+        failure instanceof Error ? failure.message : "Choose supported photos.",
+      );
+      return;
+    }
+    const photoSelectionRevision = photoRevision.current;
+    const selectedLabel = `${images.length} ${images.length === 1 ? "photo" : "photos"} selected.`;
+    if (texts.length === 1 && texts[0].size <= 16384) {
+      try {
+        const content = await texts[0].text();
+        if (
+          revision !== textRevision.current ||
+          photoSelectionRevision !== photoRevision.current ||
+          draftIdentity() !== `${owner}:${role}`
+        )
+          return;
+        if (identityConflicts(parseVehicleText(content))) {
+          setImportMessage(
+            "The folder describes a different vehicle. Your current details and photos were kept.",
+          );
+          return;
+        }
+        setPendingImportedText(null);
+        selectPhotos(images);
+        if (vehicleText.trim()) {
+          setPendingImportedText({ text: content, source: "folder" });
+          setImportMessage(
+            `${selectedLabel} Your existing source text was kept; choose whether to use the selected folder text.`,
+          );
+          return;
+        }
+        setPendingImportedText(null);
+        setVehicleText(content);
+        const suggestion = fillSuggestions(content);
+        setImportMessage(
+          `${selectedLabel} ${suggestion.added} suggested details filled. ${suggestion.conflicts ? "Conflicting details were skipped. " : ""}Review the vehicle information. Photos stay on this device until you prepare them after saving.`,
+        );
+      } catch {
+        setImportMessage(
+          "The folder text could not be read. Your current details and photos were kept.",
+        );
+      }
+    } else {
+      setPendingImportedText(null);
+      selectPhotos(images);
+      setImportMessage(
+        `${selectedLabel} ${texts.length > 1 ? "Choose one text file below." : texts.length === 1 ? "The text file is larger than 16 KB; choose a smaller file below." : "Paste or choose the vehicle details below."} Photos stay on this device until you prepare them after saving.`,
+      );
+    }
+  }
   const input = (name: TextField, label: string, max: number) => {
     const error = form.formState.errors[name];
     return (
@@ -640,6 +1127,9 @@ function CreationForm({
         <input
           id={`vehicle-record-${name}`}
           {...form.register(name)}
+          readOnly={name === "stockNumber"}
+          data-draft-readonly={name === "stockNumber" ? "" : undefined}
+          data-draft-context={name === "stockNumber" ? "" : undefined}
           type={name === "acquiredAt" ? "datetime-local" : "text"}
           maxLength={max}
           inputMode={
@@ -748,55 +1238,413 @@ function CreationForm({
     >
       <fieldset disabled={disabled}>
         <legend className="sr-only">New vehicle details</legend>
-        <details>
-          <summary>Import a prepared vehicle draft</summary>
+        <details
+          id="vehicle-import"
+          ref={importPanel}
+          className="vc-import"
+          data-no-draft
+        >
+          <summary>Import vehicle details and photos</summary>
           <p>
-            This replaces the fields in this unsaved form. It preserves your selected
-            branch. No record or listing is created until you review and save. Check the
-            stock number in inventory first to resume an existing record; repeating a
-            stock number cannot create another vehicle.
+            Paste details for one vehicle, or choose a text file from your device.
+            Labelled details and some familiar vehicle descriptions can suggest values.
+            Under Features: use a bullet for each item. Only empty fields are filled;
+            check every suggestion. WhatsApp export timestamps and sender names are
+            ignored when recognised. Source text is not saved as a draft. Add the asking
+            price later in the listing.
           </p>
-          <p>
-            Imported statements are owner supplied. Confirm the condition classification
-            and all supplied facts before saving. Unknown specifications stay blank.
-          </p>
-          <label htmlFor="vehicle-draft-import">Prepared stock JSON (up to 16 KB)</label>
-          <input
-            id="vehicle-draft-import"
-            type="file"
-            accept="application/json,.json"
-            onChange={async (event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (!file) return;
-              try {
-                if (file.size > 16384) throw Error("Draft is too large");
-                const currentBranch = form.getValues("branchId");
-                if (!currentBranch) {
+          {role !== "STAFF" && (
+            <VehicleIntakeInbox
+              owner={owner}
+              role={role}
+              disabled={disabled}
+              onUsePhotos={(photos) => {
+                const queue = [...folderPhotos],
+                  added: string[] = [],
+                  duplicates: string[] = [],
+                  full: string[] = [];
+                for (const { id, file } of photos) {
+                  if (queue.some((existing) => existing.name === file.name))
+                    duplicates.push(id);
+                  else if (queue.length >= 20) full.push(id);
+                  else {
+                    queue.push(file);
+                    added.push(id);
+                  }
+                }
+                if (added.length) selectPhotos(queue);
+                return { added, duplicates, full };
+              }}
+              onUseText={(text) => {
+                textRevision.current++;
+                if (vehicleText.trim()) {
+                  setPendingImportedText({ text, source: "WhatsApp" });
                   setImportMessage(
-                    "Select an active workshop branch before importing. The file does not supply a branch.",
+                    "Your existing source text was kept. Choose whether to use the selected WhatsApp message.",
                   );
                   return;
                 }
-                const content = await file.text();
-                if (
-                  draftIdentity() !== `${owner}:${role}` ||
-                  form.getValues("branchId") !== currentBranch
-                )
-                  return;
-                const values = importVehicleDraft(JSON.parse(content), currentBranch);
-                form.reset(values);
+                setPendingImportedText(null);
+                setVehicleText(text);
+                const suggestion = fillSuggestions(text);
                 setImportMessage(
-                  "Draft loaded into this unsaved form. Review the condition classification and supplied details before saving. Photos and listing price are separate steps.",
+                  `${suggestion.added} suggested details filled. ${suggestion.conflicts ? "Conflicting details were skipped. " : ""}Review everything before saving.`,
                 );
-              } catch {
+              }}
+            />
+          )}
+          <GoogleDriveImport
+            disabled={disabled}
+            onBegin={() => {
+              driveRevision.current = textRevision.current;
+              drivePhotoRevision.current = photoRevision.current;
+            }}
+            onFoldersImported={({ groups, ignored }) => {
+              if (draftIdentity() !== `${owner}:${role}`) return;
+              if (
+                driveRevision.current !== textRevision.current ||
+                drivePhotoRevision.current !== photoRevision.current
+              ) {
                 setImportMessage(
-                  "This is not a valid prepared stock draft. Your form was kept. Use the Allied stock draft format without price, branch or publication commands.",
+                  "The vehicle details or photos changed while Drive was open. Your draft was kept; choose the Drive folder again.",
+                );
+                return;
+              }
+              const scan = ++folderScan.current;
+              textRevision.current++;
+              setFolderPreviews([]);
+              setFolderPreviewMessage("");
+              if (groups.length === 1) {
+                setFolderGroups([]);
+                void importVehicleFolder(groups[0]!.files).then(() => {
+                  if (ignored && draftIdentity() === `${owner}:${role}`)
+                    setImportMessage(
+                      (current) =>
+                        `${current} ${ignored} unsupported files were skipped.`,
+                    );
+                });
+                return;
+              }
+              setFolderGroups(groups);
+              setFolderGroupIndex("");
+              void previewVehicleFolders(groups).then(
+                (previews) => {
+                  if (
+                    scan === folderScan.current &&
+                    draftIdentity() === `${owner}:${role}`
+                  )
+                    setFolderPreviews(previews);
+                },
+                () => {
+                  if (
+                    scan === folderScan.current &&
+                    draftIdentity() === `${owner}:${role}`
+                  )
+                    setFolderPreviewMessage(
+                      "The folder preview could not be prepared. Choose a smaller selection.",
+                    );
+                },
+              );
+              setImportMessage(
+                `Drive folders are ready for review.${ignored ? ` ${ignored} unsupported files were skipped.` : ""} No vehicles or photos have been saved.`,
+              );
+            }}
+            onImported={({ photos, text }) => {
+              if (draftIdentity() !== `${owner}:${role}`) return;
+              if (
+                driveRevision.current !== textRevision.current ||
+                drivePhotoRevision.current !== photoRevision.current
+              ) {
+                setImportMessage(
+                  "The vehicle details or photos changed while Drive was open. Your draft was kept; choose the Drive files again.",
+                );
+                return;
+              }
+              textRevision.current++;
+              if (text !== undefined && identityConflicts(parseVehicleText(text))) {
+                setImportMessage(
+                  "The Drive selection describes a different vehicle. Your current details and photos were kept.",
+                );
+                return;
+              }
+              setPendingImportedText(null);
+              if (photos.length) selectPhotos(photos);
+              if (text !== undefined && vehicleText.trim()) {
+                setPendingImportedText({ text, source: "Drive" });
+                setImportMessage(
+                  "Drive files are ready. Your existing source text was kept; choose whether to use the selected Drive text.",
+                );
+              } else if (text !== undefined) {
+                setPendingImportedText(null);
+                setVehicleText(text);
+                const suggestion = fillSuggestions(text);
+                setImportMessage(
+                  `Drive files are ready. ${suggestion.added} suggested details filled. ${suggestion.conflicts ? "Conflicting details were skipped. " : ""}Review everything before saving.`,
+                );
+              } else {
+                setImportMessage(
+                  `${photos.length} Drive photos selected. Review the vehicle before saving; photos are not yet uploaded.`,
                 );
               }
             }}
           />
-          {importMessage && <p role="status">{importMessage}</p>}
+          {pendingImportedText !== null && (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                textRevision.current++;
+                setVehicleText(pendingImportedText.text);
+                const suggestion = fillSuggestions(pendingImportedText.text);
+                setPendingImportedText(null);
+                setImportMessage(
+                  `${pendingImportedText.source === "folder" ? "Folder" : pendingImportedText.source} text loaded. ${suggestion.added} suggested details filled. ${suggestion.conflicts ? "Conflicting details were skipped. " : ""}Review everything before saving.`,
+                );
+              }}
+            >
+              Use selected {pendingImportedText.source} text
+            </button>
+          )}
+          {(canChooseFolder || folderGroups.length > 1) && (
+            <>
+              {canChooseFolder && (
+                <>
+                  <label htmlFor="vehicle-draft-folder">Choose a vehicle folder</label>
+                  <input
+                    ref={folderPicker}
+                    id="vehicle-draft-folder"
+                    type="file"
+                    multiple
+                    onChange={async (event) => {
+                      const files = Array.from(event.currentTarget.files ?? []);
+                      event.currentTarget.value = "";
+                      if (!files.length) return;
+                      const scan = ++folderScan.current;
+                      setFolderPreviews([]);
+                      setFolderPreviewMessage("");
+                      const groups = groupVehicleFolders(files);
+                      if (groups.length > 1) {
+                        textRevision.current++;
+                        setFolderGroups(groups);
+                        setFolderGroupIndex("");
+                        void previewVehicleFolders(groups).then(
+                          (previews) => {
+                            if (
+                              scan === folderScan.current &&
+                              draftIdentity() === `${owner}:${role}`
+                            )
+                              setFolderPreviews(previews);
+                          },
+                          () => {
+                            if (
+                              scan === folderScan.current &&
+                              draftIdentity() === `${owner}:${role}`
+                            )
+                              setFolderPreviewMessage(
+                                "Preview up to 30 folders at a time; you can still choose a folder below.",
+                              );
+                          },
+                        );
+                        setImportMessage(
+                          "Several folders were found. Choose one vehicle folder to continue; your current selection was kept.",
+                        );
+                        return;
+                      }
+                      setFolderGroups([]);
+                      await importVehicleFolder(files);
+                    }}
+                  />
+                </>
+              )}
+              {folderGroups.length > 1 && (
+                <div>
+                  <p>
+                    Review the folder summaries before choosing a vehicle. Suggestions are
+                    unverified.
+                  </p>
+                  {folderPreviewMessage && <p role="status">{folderPreviewMessage}</p>}
+                  {folderPreviews.length > 0 && (
+                    <ul aria-label="Vehicle folder previews">
+                      {folderPreviews.map((preview, index) => (
+                        <li key={index}>
+                          <strong>{preview.name}</strong>:{" "}
+                          {[
+                            preview.fields.year,
+                            preview.fields.make,
+                            preview.fields.model,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || "Vehicle details not recognized"}
+                          ; {preview.photos} {preview.photos === 1 ? "photo" : "photos"}.
+                          {preview.fields.stockNumber && (
+                            <>
+                              {" "}
+                              Source reference (not used as lot number):{" "}
+                              {preview.fields.stockNumber}.
+                            </>
+                          )}
+                          {preview.warnings.length > 0 && (
+                            <span> {preview.warnings.join(" ")}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}{" "}
+                  {folderPreviews.length === folderGroups.length &&
+                    folderGroups.length > 1 && (
+                      <VehicleBatchDraftReview
+                        key={folderScan.current}
+                        groups={folderGroups}
+                        previews={folderPreviews}
+                        branchId={form.watch("branchId")}
+                        includeCost={includeCost}
+                        onReviewBatch={(items) => void onReviewBatch(items)}
+                      />
+                    )}{" "}
+                  <label htmlFor="vehicle-folder-group">Choose one vehicle folder</label>
+                  <select
+                    id="vehicle-folder-group"
+                    value={folderGroupIndex}
+                    onChange={(event) => setFolderGroupIndex(event.target.value)}
+                  >
+                    <option value="">Choose a folder</option>
+                    <option value="all">All folders belong to one vehicle</option>
+                    {folderGroups.map((group, index) => (
+                      <option value={String(index)} key={index}>
+                        {group.name} ({group.files.length} files)
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="button secondary"
+                    disabled={folderGroupIndex === ""}
+                    onClick={() => {
+                      const files =
+                        folderGroupIndex === "all"
+                          ? folderGroups.flatMap((group) => group.files)
+                          : folderGroups[Number(folderGroupIndex)]?.files;
+                      if (!files) return;
+                      folderScan.current++;
+                      setFolderPreviews([]);
+                      setFolderGroups([]);
+                      setFolderGroupIndex("");
+                      void importVehicleFolder(files);
+                    }}
+                  >
+                    Use this vehicle folder
+                  </button>
+                </div>
+              )}{" "}
+              <p>
+                Select a vehicle folder containing photos and, optionally, one text file.
+                If subfolders are photo categories for the same vehicle, you can choose
+                all folders. Files stay in memory; reselect them if you reload.
+              </p>
+            </>
+          )}
+          {folderPhotos.length > 0 && (
+            <section
+              className="vc-selected-photos"
+              aria-labelledby="vc-selected-photos-title"
+            >
+              <h3 id="vc-selected-photos-title">
+                Selected photos ({folderPhotos.length})
+              </h3>
+              <p>
+                Review these photos now. They are not uploaded until you prepare them
+                after saving.
+              </p>
+              <ul aria-label="Photos selected for this vehicle">
+                {folderPhotos.map((file, index) => (
+                  <li key={`${file.name}-${file.size}-${file.lastModified}-${index}`}>
+                    <ImportedPhotoPreview file={file} />
+                    <span>{file.name}</span>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      aria-label={`Remove ${file.name} from selected photos`}
+                      onClick={() =>
+                        selectPhotos(
+                          folderPhotos.filter((_, position) => position !== index),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <label htmlFor="vehicle-text-file">
+            Choose a text file (replaces the text below)
+          </label>
+          <input
+            id="vehicle-text-file"
+            type="file"
+            accept=".txt,text/plain"
+            onChange={async (event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (!file) return;
+              const revision = ++textRevision.current;
+              if (file.size > 16384) {
+                setImportMessage(
+                  "Choose a text file no larger than 16 KB. Your current text was kept.",
+                );
+                return;
+              }
+              try {
+                const content = await file.text();
+                if (
+                  revision !== textRevision.current ||
+                  draftIdentity() !== `${owner}:${role}`
+                )
+                  return;
+                setPendingImportedText(null);
+                setVehicleText(content);
+                setImportMessage(
+                  "Text loaded on this device. Review it before filling fields.",
+                );
+              } catch {
+                setImportMessage(
+                  "The file could not be read. Your current text was kept.",
+                );
+              }
+            }}
+          />
+          <label htmlFor="vehicle-text-intake">Vehicle details</label>
+          <textarea
+            id="vehicle-text-intake"
+            value={vehicleText}
+            maxLength={16384}
+            rows={6}
+            onChange={(event) => {
+              textRevision.current++;
+              setPendingImportedText(null);
+              setVehicleText(event.target.value);
+            }}
+          />
+          <button
+            type="button"
+            className="button secondary"
+            onClick={() => {
+              const { added, conflicts } = fillSuggestions(vehicleText);
+              setImportMessage(
+                `Added ${added} suggested ${added === 1 ? "detail" : "details"} to empty fields. ` +
+                  (conflicts ? "Conflicting details were skipped. " : "") +
+                  "Check the condition and all supplied details before saving.",
+              );
+            }}
+          >
+            Fill empty fields
+          </button>
+          {importMessage && (
+            <p className="vc-import-status" role="status">
+              {importMessage}
+            </p>
+          )}
         </details>
         {group(
           1,
@@ -827,10 +1675,10 @@ function CreationForm({
                 />
               </div>
             )}
-            {input("stockNumber", "Stock number", 40)}
+            {input("stockNumber", "Lot number", 40)}
             <p className="vc-field-note">
-              Stock numbers are unique. Complete the branch, stock number, make, model,
-              year and condition.
+              A unique lot number is generated for this vehicle. Complete the branch,
+              make, model, year and condition.
             </p>
             {input("make", "Make", 80)}
             {input("model", "Model", 80)}

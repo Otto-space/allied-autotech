@@ -248,6 +248,8 @@ export function registerCatalogOpenApi(registry: OpenAPIRegistry): void {
       method: "post",
       path: "/admin/catalog/products",
       summary: "Create a product",
+      description:
+        "When SKU is omitted, the server generates one. Existing clients may continue supplying a SKU; a generated SKU does not make a creation request idempotent.",
       response: responseSchema.extend({ data: adminProductResponseSchema }),
       status: "201",
       body: productCreateBodySchema,

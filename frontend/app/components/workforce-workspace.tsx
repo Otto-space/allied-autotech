@@ -24,10 +24,12 @@ import { workforceDestination, workforceAllows } from "@/lib/workforce-registry"
 export function WorkforceWorkspace({
   access,
   refreshAccess,
+  revalidateAccess,
   children,
 }: {
   access: WorkforceAccess;
   refreshAccess: () => void;
+  revalidateAccess: () => void;
   children?: React.ReactNode;
 }) {
   const path = usePathname();
@@ -73,6 +75,7 @@ export function WorkforceWorkspace({
           id={path.slice(destination.href.length + 1)}
           access={access}
           refreshAccess={refreshAccess}
+          revalidateAccess={revalidateAccess}
         />
       );
     case "finance":
