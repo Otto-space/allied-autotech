@@ -22,10 +22,13 @@ request does not authorise unverified migrations or enabling gated capabilities.
 
 ## Owner's local disk reserve
 
-Keep at least 20 GiB free on C:. Before a build, dependency install, Docker
+Keep at least 30 GiB free on C:. Before a build, dependency install, Docker
 pull/build/test, substantial download/worktree/write, run
 `powershell -NoProfile -File C:/Users/PC/.codex/scripts/assert-disk-space.ps1`.
-Its default includes 5 GiB growth; justify any operation-specific
+Require at least 35 GiB before ordinary growth operations (30 GiB reserve plus
+5 GiB anticipated growth). If the shared script is absent or still uses the old
+reserve, also enforce the 30/35 GiB thresholds directly; never rely on the
+outdated lower threshold. Justify any operation-specific
 `-ExpectedGrowthGiB` without reducing the reserve. Stop a failed operation,
 review safe cleanup, reuse dependencies and preserve other tasks' resources.
 Recheck between large stages and at completion. This is a preflight, not an OS quota.
@@ -76,10 +79,11 @@ current deployment before choosing source for a change.
 
 ## Local Docker disk hygiene — mandatory
 
-- Preserve the owner's minimum 20 GiB free-space reserve on C: across all linked
+- Preserve the owner's minimum 30 GiB free-space reserve on C: across all linked
   worktrees. Before substantial writes, run the shared read-only preflight at
-  `C:/Users/PC/.codex/scripts/assert-disk-space.ps1`; its default requires 25 GiB
-  free, allowing 5 GiB growth above the reserve. Budget larger operations explicitly
+  `C:/Users/PC/.codex/scripts/assert-disk-space.ps1` where available and enforce
+  at least 35 GiB free (5 GiB growth above the reserve) even if that script is
+  absent or outdated. Budget larger operations explicitly
   and stop on failure. Reuse existing worktrees and dependencies where suitable.
 - Before Docker builds/tests and at task completion, follow
   `backend/docs/docker-disk-hygiene.md`. This applies across linked worktrees.
@@ -99,6 +103,44 @@ current deployment before choosing source for a change.
 - Follow the local-artifact section in the same document for generated worktree
   builds and temporary editor/test profiles. Avoid full extension/profile copies;
   preserve source, uncommitted work, history, secrets, data and useful current caches.
+
+## Master frontend refinement directive — 9 December 2026
+
+For every relevant frontend task, read
+`frontend/docs/Allied_AutoTech_Frontend_Master_Directive.md` completely. It is
+the standing master directive for the entire frontend refinement programme,
+not a one-off styling request. Its 30 sections govern discovery, route and
+state inventory, design systems, role journeys, implementation, verification
+and final refinement. Retain earlier quality records and use their evidence;
+where visual instructions conflict, this newer directive takes precedence.
+
+- Mandatory dashboard sidebar `#101419` and dashboard header `#FFFFFF` across
+  applicable roles, routes and breakpoints. Derive supporting semantic tokens
+  with measured contrast; use brand red strategically. Previous Midnight
+  header/sidebar colours are superseded, not the accepted geometry or work.
+- Preserve the approved 1024px desktop sidebar breakpoint, existing 60/80/288
+  shell geometry where applicable, accessible mobile drawer and concise Admin
+  naming. Reconsider geometry only with verified evidence and recorded rationale.
+- Audit every relevant route, layout, component, role, permission, interaction
+  state and journey. Use actual rendered evidence when available; maintain the
+  existing quality register, site completion tracker and P1–P7 package status.
+  Keep mocked, source-only, hosted and accessibility evidence distinct.
+- Prioritize shared root causes, semantic tokens, readable UX writing,
+  accessible authentication/recovery, forms, tables, trackers, notifications,
+  background update stability and responsive workflows. Target WCAG 2.2 AA;
+  measure actual contrast and touch targets; never weaken regression assertions.
+- Integrate broadly. Release selectively. Simplify aggressively. Expand gradually.
+  Scope 2 remains the selected release scope; deferred features stay gated.
+  Preserve approved business truth, 20% deposit on approved quotations, Zoho
+  balance settlement, backend permissions and request-versus-confirmed semantics.
+- Work autonomously in bounded, verified batches. Reuse accepted evidence, run
+  relevant checks rather than redundant suites, and document blocked or untested
+  work. Do not treat the master directive as permission to publish, activate
+  providers, change production data or bypass exact-release acceptance.
+- Keep the current signed production candidate and verified backend images
+  frozen while developing the new refinement programme in separate source.
+  Reconcile through the approved integration workflow after release acceptance;
+  do not silently reset previously accepted P1–P7 work or expand release scope.
 
 ## Standing UI and UX quality responsibility
 

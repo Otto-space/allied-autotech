@@ -1,3 +1,18 @@
+### 9 December · Frontend master directive (policy accepted; implementation pending)
+
+The full 30-section directive is preserved in
+`frontend/docs/Allied_AutoTech_Frontend_Master_Directive.md` and enforced as
+standing guidance by root `AGENTS.md`. Mandatory sidebar `#101419` and header
+`#FFFFFF` supersede conflicting prior Midnight visual targets. Preserve the
+1024px breakpoint, accepted shell geometry, role authorization, and existing
+P1–P7 evidence. Supporting colours require semantic token and contrast review.
+No new visual implementation, route audit, hosted acceptance or full WCAG pass
+is claimed by this documentation update. Maintain the existing register and
+site completion tracker; resume the next unverified package after release
+reconciliation. Keep the current production candidate and verified backend
+images separate from this programme; no feature activation or deployment is
+authorized by the directive alone.
+
 ### 8 December ? Midnight dashboard shell (local candidate)
 
 The shared shell now uses the approved charcoal, midnight, slate and restrained
