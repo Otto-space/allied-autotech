@@ -176,9 +176,12 @@ export function RegisterForm() {
           <p role="status">
             Check your email for verification instructions before signing in.
           </p>
-          <Link className="button login-submit" href="/login">
-            Sign in
+          <Link className="button login-submit" href="/verify-email">
+            Verify email
             <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link href="/login" className="register-signin-link">
+            Already verified? Sign in
           </Link>
           <button
             type="button"
@@ -271,6 +274,11 @@ export function RegisterForm() {
           )}
         </div>
         <IntakePrivacyNote account />
+        <p className="register-hint">
+          Before creating your account, read our{" "}
+          <Link href="/terms-of-use">Terms of Use</Link> and{" "}
+          <Link href="/terms-and-conditions">Terms &amp; Conditions</Link>.
+        </p>
         {!customerAccountsEnabled && (
           <p role="status">Account creation is temporarily unavailable.</p>
         )}

@@ -29,7 +29,10 @@ for (const role of ["STAFF", "ADMIN", "SUPER_ADMIN"])
     ).toBeVisible();
     const nav = page.locator("#dashboard-navigation");
     await nav
-      .locator('summary[aria-label="Customers & Support, unread updates"]')
+      .getByRole("button", {
+        name: "Open Customers & Support navigation, unread updates",
+        exact: true,
+      })
       .click();
     await expect(
       nav.getByRole("link", { name: "Customer care, 1 unread updates", exact: true }),

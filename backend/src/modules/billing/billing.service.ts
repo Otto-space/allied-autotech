@@ -28,6 +28,7 @@ import type {
 } from "./billing.schemas.js";
 import { invoiceJsonSafe, invoicePage } from "./billing.types.js";
 import { buildInvoiceSnapshot } from "./document-snapshot.js";
+import { bookingDepositCredit } from "./booking-deposit-credit.js";
 
 const number = () =>
   `INV-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
@@ -185,6 +186,10 @@ export class BillingService {
           dueAt,
         };
       } else if (input.sourceType === "BOOKING") {
+        // Deposit settlement takes this advisory lock before locking Booking.
+        // Serialize invoice creation with settlement so a paid deposit cannot
+        // be omitted by a concurrent invoice snapshot.
+        await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`booking-deposit:${input.sourceId}`}, 0))`;
         await transaction.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${input.sourceId}::uuid FOR UPDATE`;
         const source = await this.repository.bookingSource(input.sourceId, transaction);
         const quote = source?.quotes[0];
@@ -210,15 +215,23 @@ export class BillingService {
         const refundedKobo = refunds
           .filter((refund) => refund.status === "SUCCEEDED")
           .reduce((sum, refund) => sum + refund.amountKobo, 0n);
-        const depositCreditKobo =
-          source.bookingSlotId !== null &&
-          source.depositPayment?.status === "SUCCEEDED" &&
-          source.depositPaidAt !== null &&
-          source.depositForfeitedAt === null
-            ? (source.depositAmountKobo ?? 0n) - refundedKobo
-            : 0n;
-        if (depositCreditKobo < 0n || depositCreditKobo > quote.totalKobo)
+        let depositCreditKobo: bigint;
+        try {
+          depositCreditKobo = bookingDepositCredit({
+            bookingSlotId: source.bookingSlotId,
+            depositPolicyVersion: source.depositPolicyVersion,
+            depositBaseKobo: source.depositBaseKobo,
+            depositBasisPoints: source.depositBasisPoints,
+            depositAmountKobo: source.depositAmountKobo,
+            depositPaidAt: source.depositPaidAt,
+            depositForfeitedAt: source.depositForfeitedAt,
+            depositPaymentStatus: source.depositPayment?.status ?? null,
+            refundedKobo,
+            acceptedQuoteTotalKobo: quote.totalKobo,
+          });
+        } catch {
           throw invoiceConflict("The booking deposit credit is inconsistent");
+        }
         branchId = source.branchId;
         data = {
           invoiceNumber: number(),

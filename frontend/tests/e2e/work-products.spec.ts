@@ -24,10 +24,7 @@ for (const width of [320, 768, 1440])
     await page.goto(`${path}?edit=${bookingId(1000)}`);
     await expect(page.getByLabel("Minimum sourcing days (optional)")).toHaveValue("");
     if (width === 1440) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
     }
     await page.getByLabel("Minimum sourcing days (optional)").fill("3");
     await activate(review(page));
@@ -70,23 +67,15 @@ for (const width of [320, 768, 1440])
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);
-    if (width === 1440) {
-      // A full navigation intentionally starts a fresh dashboard shell.
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
-      await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      ).toBe(true);
-    }
   });
 async function fillCreate(page: Page) {
   await expect(page.getByLabel("Name", { exact: true })).toBeEnabled();
   await page.getByLabel("Name", { exact: true }).fill("Synthetic oil filter");
   await page.getByLabel("URL name", { exact: true }).fill("synthetic-oil-filter");
-  await page.getByLabel("SKU", { exact: true }).fill("qa-new-1");
+  await expect(page.getByLabel("SKU", { exact: true })).toHaveValue(
+    /^SKU-[0-9A-F-]{36}$/,
+  );
+  await expect(page.getByLabel("SKU", { exact: true })).toHaveAttribute("readonly", "");
   await page
     .getByLabel("Category", { exact: true })
     .selectOption(productCategories[0].id);
@@ -102,6 +91,23 @@ async function fillCreate(page: Page) {
   await page.getByLabel("Comparison price (NGN, optional)").fill("13000");
   await page.getByLabel("Featured", { exact: true }).check();
 }
+test("a generated SKU stays with its unfinished product draft after reload", async ({
+  page,
+}) => {
+  const { state } = await workProductsFixture(page);
+  await page.goto(`${path}?view=create`);
+  const sku = page.getByLabel("SKU", { exact: true });
+  await expect(sku).toHaveValue(/^SKU-[0-9A-F-]{36}$/);
+  const original = await sku.inputValue();
+  await page.getByLabel("Name", { exact: true }).fill("Unfinished synthetic part");
+  await page.reload();
+  await expect(sku).toHaveValue(original);
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+    "Unfinished synthetic part",
+  );
+  expect(state.writes).toHaveLength(0);
+});
+
 test("catalogue pagination, URL filters, advanced fields and history survive reload", async ({
   page,
 }) => {
@@ -150,12 +156,13 @@ test("creation validates, reviews all eleven facts, cancels without writing and 
   await review(page).click();
   await expect(page.getByLabel("Name", { exact: true })).toBeFocused();
   await fillCreate(page);
+  const generatedSku = await page.getByLabel("SKU", { exact: true }).inputValue();
   await review(page).click();
   const dialog = page.getByRole("dialog");
   for (const text of [
     "Synthetic oil filter",
     "synthetic-oil-filter",
-    "QA-NEW-1",
+    generatedSku,
     "Braking",
     "Quality Parts",
     "OEM-123",
@@ -176,7 +183,7 @@ test("creation validates, reviews all eleven facts, cancels without writing and 
   expect(state.writes[0]).toMatchObject({
     method: "POST",
     body: {
-      sku: "QA-NEW-1",
+      sku: generatedSku,
       condition: "NEW",
       classification: "AFTERMARKET",
       productType: "OIL_FILTER",

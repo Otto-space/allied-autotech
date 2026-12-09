@@ -32,7 +32,7 @@ import { MutationReview, type MutationProposal } from "./mutation-review";
 export { WorkVehicleCreate as NewVehicleRecord } from "./work-vehicle-create";
 
 const fields = [
-  ["stockNumber", "Stock number", 40],
+  ["stockNumber", "Lot number", 40],
   ["make", "Make", 80],
   ["model", "Model", 80],
   ["year", "Model year", 4],
@@ -101,7 +101,7 @@ export function VehicleRecordForm({
         ? "Public vehicle details update every existing listing for this stock record. Saving does not create a listing or change its status. Empty optional fields are recorded as not set."
         : "This saves the permitted vehicle details. It does not create or publish a sale listing. Empty optional fields are recorded as not set.",
       facts: [
-        { label: "Stock number", value: values.stockNumber.toUpperCase() },
+        { label: "Lot number", value: values.stockNumber.toUpperCase() },
         ...(vehicle ? [{ label: "Workshop branch", value: vehicle.branch.name }] : []),
         ...Object.entries(fields).map(([key, value]) => ({
           label:
@@ -207,7 +207,7 @@ export function VehicleRecordForm({
       )}
       {uncertain && (
         <p className="notice" role="status">
-          Creation is unconfirmed. Check the stock list for this stock number before
+          Creation is unconfirmed. Check the stock list for this lot number before
           starting another record. This form will not resend the request.
         </p>
       )}
@@ -222,8 +222,7 @@ export function VehicleRecordForm({
         >
           {vehicle ? (
             <p>
-              Branch: {vehicle.branch.name}. Branch and stock number cannot be changed
-              here.
+              Branch: {vehicle.branch.name}. Branch and lot number cannot be changed here.
             </p>
           ) : branchId ? (
             <p>Your assigned branch will be used for this record.</p>

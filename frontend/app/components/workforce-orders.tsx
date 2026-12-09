@@ -71,7 +71,11 @@ export function WorkforceOrders({
       <header className="wfc-heading">
         <div>
           <h1>Order progress</h1>
-          <p>Track orders and prepare paid collections within your responsibilities.</p>
+          <p>Use the order record to check payment and prepare workshop collection.</p>
+          <p>
+            For a supply issue, cancellation or refund, review the related case on the
+            order before changing its collection status.
+          </p>
         </div>
         <div className="wfc-refresh">
           <button

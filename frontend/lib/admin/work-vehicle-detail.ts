@@ -20,6 +20,7 @@ export type StockChange = {
   kind: (typeof stockChangeKinds)[number];
   id?: string;
   expectedVersion?: number;
+  photoCount?: number;
   expected?: Record<string, unknown>;
 };
 const date = z.iso.datetime({ offset: true }),
@@ -194,9 +195,17 @@ export function validateStockChange(
     )
       throw Error("Unexpected photo receipt scope");
     const receipt = z.object({ version: z.number().int().positive() }).parse(data);
+    const photoCount = change.photoCount ?? 1;
+    if (
+      !Number.isInteger(photoCount) ||
+      photoCount < 1 ||
+      photoCount > 20 ||
+      (photoCount > 1 && change.expectedVersion === undefined)
+    )
+      throw Error("Unexpected photo count");
     if (
       change.expectedVersion !== undefined &&
-      receipt.version !== change.expectedVersion + 1
+      receipt.version !== change.expectedVersion + photoCount
     )
       throw Error("Unexpected photo version");
     return { kind: "photo" as const, version: receipt.version };

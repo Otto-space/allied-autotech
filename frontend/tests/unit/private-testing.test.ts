@@ -219,4 +219,34 @@ describe("private test frontend perimeter", () => {
     expect(privateTestingAuthorization()).toBeUndefined();
     expect(proxy(new NextRequest("https://example.com/")).status).toBe(200);
   });
+  it("forwards only the explicitly enabled WhatsApp webhook without weakening the private perimeter", () => {
+    enable();
+    const path = "/api/v1/webhooks/whatsapp-vehicle-intake";
+    delete process.env.WHATSAPP_WEBHOOK_FORWARDING_ENABLED;
+    expect(proxy(new NextRequest(`https://staging.example.com${path}`)).status).toBe(401);
+    process.env.WHATSAPP_WEBHOOK_FORWARDING_ENABLED = "true";
+    try {
+      for (const method of ["GET", "POST"]) {
+        const result = proxy(
+          new NextRequest(`https://staging.example.com${path}`, { method }),
+        );
+        expect(result.status).toBe(200);
+        expect(result.cookies.get(privateTestingCookieName)).toBeUndefined();
+        expect(result.headers.get("authorization")).toBeNull();
+      }
+      expect(
+        proxy(new NextRequest(`https://staging.example.com${path}/extra`)).status,
+      ).toBe(401);
+      expect(
+        proxy(new NextRequest(`https://staging.example.com${path}`, { method: "PUT" }))
+          .status,
+      ).toBe(401);
+      expect(
+        proxy(new NextRequest("https://staging.example.com/api/v1/staff/vehicles"))
+          .status,
+      ).toBe(401);
+    } finally {
+      delete process.env.WHATSAPP_WEBHOOK_FORWARDING_ENABLED;
+    }
+  });
 });

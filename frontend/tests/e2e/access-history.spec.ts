@@ -227,9 +227,27 @@ test("the owner can open the current history destination", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Access change history", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Change history", exact: true }),
-  ).toHaveAttribute("aria-current", "page");
+  const group = page.getByRole("button", {
+    name: /Open Team & Access navigation/,
+  });
+  await expect(group).toHaveAttribute("data-active", "true");
+  await group.press("Enter");
+  await expect(group).toHaveAttribute("aria-expanded", "true");
+
+  const panel = page.locator(".dashboard-secondary-nav");
+  await expect(panel).toBeVisible();
+
+  const history = panel.getByRole("link", {
+    name: "Change history",
+    exact: true,
+  });
+  await expect(history).toBeVisible();
+  await expect(history).toHaveAttribute("href", "/admin/team/history");
+  await expect(history).toHaveAttribute("aria-current", "page");
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(group).toBeFocused();
   await expect(page.locator(".wa-event")).toHaveCount(6);
   expect(f.writes).toEqual([]);
 });

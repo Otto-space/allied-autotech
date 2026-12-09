@@ -82,7 +82,19 @@ export default async function VehiclesPage({
               : "Explore vehicle listings"
           }
           description="Compare vehicle details and contact our team about a vehicle."
-        />
+        >
+          <div className="actions">
+            {emptyCatalogue ? (
+              <Link href={enquiryHref} className="button">
+                Tell us what you need
+              </Link>
+            ) : (
+              <a href="#inventory" className="button">
+                Browse vehicle listings
+              </a>
+            )}
+          </div>
+        </CatalogueBanner>
         <section
           className="public-wrap vehicle-inventory"
           id="inventory"

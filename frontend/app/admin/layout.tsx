@@ -3,7 +3,7 @@ import { DashboardShell } from "../components/dashboard-shell";
 import { AssetStorageProvider } from "../components/asset-storage-context";
 import { assetStorageHosts } from "@/lib/assets";
 export const metadata: Metadata = {
-  title: "Administration",
+  title: "Admin",
   robots: { index: false, follow: false },
 };
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

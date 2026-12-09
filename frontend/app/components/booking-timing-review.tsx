@@ -330,12 +330,16 @@ export function BookingTimingReview({
       </p>
       <Feedback message={error} />
       <form
+        className="form-grid"
         onSubmit={(event) => {
           event.preventDefault();
           review(event.currentTarget);
         }}
       >
-        <fieldset disabled={disabled || saving || !!proposal}>
+        <fieldset
+          className="booking-timing-fields"
+          disabled={disabled || saving || !!proposal}
+        >
           <legend>Estimate and occupied time</legend>
           {(["durationMinutes", "preparationMinutes", "cleanupMinutes"] as const).map(
             (field) => (

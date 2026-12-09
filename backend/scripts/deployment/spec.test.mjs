@@ -49,6 +49,8 @@ function fixtures() {
     registry: manifest.registry,
     region: "lon",
     databaseCluster: "synthetic-postgres",
+    paystackMode: "test",
+    bookingDepositTestEnabled: true,
     values: {
       DB_HOST: "synthetic.db.ondigitalocean.com",
       DB_PORT: "25060",
@@ -58,6 +60,7 @@ function fixtures() {
       MIGRATION_DB_PASSWORD: randomBytes(24).toString("hex"),
       DB_SSL_CA_BASE64: Buffer.from(ca).toString("base64"),
       PAYSTACK_SECRET_KEY: "sk_test_synthetic_provider_credential",
+      PAYSTACK_WEBHOOK_SECRET: "whsec_synthetic_independent_webhook_secret",
       OBJECT_STORAGE_ENDPOINT: "https://lon1.digitaloceanspaces.com",
       OBJECT_STORAGE_BUCKET: "synthetic-private-bucket",
       OBJECT_STORAGE_ACCESS_KEY_ID: "synthetic-access-key",
@@ -74,7 +77,9 @@ function fixtures() {
 test("disabled payments need no provider key and cannot enable reconciliation or live payments", () => {
   const { input, manifest, keys } = fixtures();
   input.paystackMode = "disabled";
+  input.bookingDepositTestEnabled = false;
   input.values.PAYSTACK_SECRET_KEY = "";
+  input.values.PAYSTACK_WEBHOOK_SECRET = "";
   const spec = renderSpec(template, input, manifest, keys);
   for (const component of [...spec.services, ...spec.workers]) {
     const env = Object.fromEntries(
@@ -83,6 +88,7 @@ test("disabled payments need no provider key and cannot enable reconciliation or
     if (env.PAYSTACK_MODE !== undefined) {
       assert.equal(env.PAYSTACK_MODE, "disabled");
       assert.equal(env.PAYSTACK_SECRET_KEY, "");
+      if (component.name === "api") assert.equal(env.PAYSTACK_WEBHOOK_SECRET, "");
       assert.equal(env.PAYSTACK_LIVE_ENABLED, "false");
     }
     if (env.PAYMENT_RECONCILIATION_ENABLED !== undefined) {
@@ -90,7 +96,7 @@ test("disabled payments need no provider key and cannot enable reconciliation or
     }
   }
   input.values.PAYSTACK_SECRET_KEY = "sk_live_synthetic";
-  assert.throws(() => renderSpec(template, input, manifest, keys), /empty Paystack key/);
+  assert.throws(() => renderSpec(template, input, manifest, keys), /empty Paystack credentials/);
   input.paystackMode = "live";
   assert.throws(() => renderSpec(template, input, manifest, keys), /disabled or test/);
 });
@@ -118,6 +124,15 @@ test("rendered spec preserves all four process boundaries and initial staging sa
     );
     assert.equal(env.NODE_ENV, "production");
     assert.equal(env.DEPLOYMENT_ENV, "staging");
+    if (component.name !== "migrate") {
+      assert.equal(env.PUBLIC_LAUNCH_MODE, "full");
+      assert.equal(env.BOOKING_REQUESTS_ENABLED, "false");
+      assert.equal(env.PRODUCT_PURCHASES_ENABLED, "false");
+      assert.equal(
+        env.BOOKING_DEPOSIT_TEST_ENABLED,
+        component.name === "api" ? "true" : undefined,
+      );
+    }
     assert.equal(env.DB_SSL_MODE, "verify-full");
     assert.equal(env.DB_SSL_CA_FILE, "/tmp/allied-autotech-secrets/database-ca.pem");
     assert.equal(
@@ -134,6 +149,7 @@ test("rendered spec preserves all four process boundaries and initial staging sa
           "DB_PASSWORD",
           "DB_SSL_CA_BASE64",
           "PAYSTACK_SECRET_KEY",
+          "PAYSTACK_WEBHOOK_SECRET",
           "OBJECT_STORAGE_ACCESS_KEY_ID",
           "OBJECT_STORAGE_SECRET_ACCESS_KEY",
           "PRIVATE_TESTING_PASSWORD",
@@ -157,6 +173,7 @@ test("rendered spec preserves all four process boundaries and initial staging sa
         assert.equal(env.SMS_DELIVERY_ENABLED, "false");
         assert.equal(env.PAYSTACK_MODE, "test");
         assert.equal(env.PAYSTACK_LIVE_ENABLED, "false");
+        assert.equal(env.PAYMENT_RECONCILIATION_ENABLED, "false");
         assert.equal(env.MONNIFY_MODE, "disabled");
       }
     }
@@ -171,6 +188,12 @@ test("rendered spec preserves all four process boundaries and initial staging sa
   assert.equal(api.FRONTEND_URL, "https://staging.alliedautotech.com");
   assert.equal(api.PRIVATE_TESTING_ENABLED, "true");
   assert.equal(api.PRIVATE_TESTING_PASSWORD, input.values.PRIVATE_TESTING_PASSWORD);
+  assert.equal(api.PAYSTACK_WEBHOOK_SECRET, input.values.PAYSTACK_WEBHOOK_SECRET);
+  assert.ok(
+    spec.workers.every((component) =>
+      component.envs.every((entry) => entry.key !== "PAYSTACK_WEBHOOK_SECRET"),
+    ),
+  );
   assert.equal(
     spec.jobs[0].run_command,
     "aat-with-database-ca node --import tsx scripts/check-database-safety.ts",
@@ -187,6 +210,71 @@ test("rendered spec preserves all four process boundaries and initial staging sa
       (c) => !c.envs.some((e) => e.key === "PRIVATE_TESTING_PASSWORD"),
     ),
   );
+});
+
+test("deposit-only test mode cannot enable bookings, purchases, live mode or reconciliation", () => {
+  const { input, manifest, keys } = fixtures();
+  for (const [name, value] of [
+    ["BOOKING_REQUESTS_ENABLED", "true"],
+    ["PRODUCT_PURCHASES_ENABLED", "true"],
+    ["PUBLIC_LAUNCH_MODE", "browse_enquiries"],
+    ["PAYSTACK_LIVE_ENABLED", "true"],
+    ["PAYMENT_RECONCILIATION_ENABLED", "true"],
+  ]) {
+    const altered = structuredClone(template);
+    const api = altered.services[0];
+    const target = api.envs.find((entry) => entry.key === name);
+    target.value = value;
+    assert.throws(() => renderSpec(altered, input, manifest, keys));
+  }
+  input.bookingDepositTestEnabled = false;
+  assert.throws(() => renderSpec(template, input, manifest, keys), /enabled together/);
+  input.bookingDepositTestEnabled = true;
+  input.paystackMode = "disabled";
+  input.values.PAYSTACK_SECRET_KEY = "";
+  input.values.PAYSTACK_WEBHOOK_SECRET = "";
+  assert.throws(() => renderSpec(template, input, manifest, keys), /enabled together/);
+});
+
+test("disabled staging mode stays explicitly closed with no API deposit exception", () => {
+  const { input, manifest, keys } = fixtures();
+  input.paystackMode = "disabled";
+  input.bookingDepositTestEnabled = false;
+  input.values.PAYSTACK_SECRET_KEY = "";
+  input.values.PAYSTACK_WEBHOOK_SECRET = "";
+  const spec = renderSpec(template, input, manifest, keys);
+  const api = Object.fromEntries(spec.services[0].envs.map((e) => [e.key, e.value]));
+  assert.equal(api.PUBLIC_LAUNCH_MODE, "full");
+  assert.equal(api.BOOKING_REQUESTS_ENABLED, "false");
+  assert.equal(api.PRODUCT_PURCHASES_ENABLED, "false");
+  assert.equal(api.BOOKING_DEPOSIT_TEST_ENABLED, "false");
+  assert.equal(api.PAYSTACK_MODE, "disabled");
+  assert.equal(api.PAYSTACK_WEBHOOK_SECRET, "");
+  assert.equal(api.PAYMENT_RECONCILIATION_ENABLED, "false");
+});
+
+test("staging test checkout requires a separate private webhook signing secret", () => {
+  const { input, manifest, keys } = fixtures();
+  for (const invalid of [
+    "",
+    "sk_test_synthetic_provider_credential",
+    "whsec_short",
+    "whsec_with newline\n",
+    "REPLACE_PAYSTACK_TEST_WEBHOOK_SECRET",
+  ]) {
+    input.values.PAYSTACK_WEBHOOK_SECRET = invalid;
+    assert.throws(() => renderSpec(template, input, manifest, keys));
+  }
+  input.values.PAYSTACK_WEBHOOK_SECRET = "whsec_synthetic_independent_webhook_secret";
+  const missing = structuredClone(template);
+  missing.services[0].envs = missing.services[0].envs.filter(
+    (entry) => entry.key !== "PAYSTACK_WEBHOOK_SECRET",
+  );
+  assert.throws(() => renderSpec(missing, input, manifest, keys));
+  const exposed = structuredClone(template);
+  exposed.services[0].envs.find((entry) => entry.key === "PAYSTACK_WEBHOOK_SECRET").type =
+    "GENERAL";
+  assert.throws(() => renderSpec(exposed, input, manifest, keys));
 });
 
 for (const [description, mutate] of [
@@ -291,6 +379,7 @@ for (const [description, mutate] of [
           "DB_PASSWORD",
           "MIGRATION_DB_PASSWORD",
           "PAYSTACK_SECRET_KEY",
+          "PAYSTACK_WEBHOOK_SECRET",
           "OBJECT_STORAGE_SECRET_ACCESS_KEY",
         ]) {
           assert.ok(!error.message.includes(data.input.values[name]));

@@ -33,7 +33,9 @@ function controls(form: HTMLFormElement): [string, Control][] {
         ["password", "file", "hidden", "submit", "button", "reset"].includes(
           element.type,
         )) ||
-      ("readOnly" in element && element.readOnly)
+      ("readOnly" in element &&
+        element.readOnly &&
+        !element.hasAttribute("data-draft-readonly"))
     )
       return [];
     const label = Array.from(

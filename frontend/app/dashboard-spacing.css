@@ -5,6 +5,24 @@
   --dashboard-section-gap: 1.5rem;
 }
 
+/* The sidebar must not force the content or its tables beyond the viewport. */
+.dashboard .dashboard-main,
+.dashboard .dashboard-content,
+.dashboard .dashboard-content > * {
+  min-width: 0;
+}
+.dashboard .dashboard-content {
+  padding-inline: clamp(16px, 2vw, 32px);
+}
+.dashboard .dashboard-content :is(.table-region, [class$="-table-wrap"]) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+}
+.dashboard .dashboard-content :is(.table-region, [class$="-table-wrap"]) :is(th, td) {
+  overflow-wrap: break-word;
+}
+
 .dashboard
   .dashboard-content
   :is(
@@ -138,22 +156,28 @@
   margin-top: var(--dashboard-section-gap);
 }
 
-.dashboard .dashboard-content :is(.workflow-progress, .support-delivery) {
+.dashboard .dashboard-content .workflow-progress {
+  padding: clamp(0.875rem, 2vw, 1.4rem);
+  margin-block: 1rem;
+  border-color: #e6dfe0;
+  background: linear-gradient(145deg, #fff 0%, #fcf8f8 100%);
+}
+.dashboard .dashboard-content .support-delivery {
   padding: clamp(1rem, 2vw, 1.5rem);
   margin-block: var(--dashboard-section-gap);
 }
 .dashboard .dashboard-content .workflow-stages {
-  gap: 1rem;
+  gap: 0.65rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
 }
 .dashboard .dashboard-content .workflow-stages li {
   min-width: 0;
-  gap: 0.5rem;
-  padding: 0.875rem;
+  gap: 0.375rem;
+  padding: 0.625rem;
 }
 .dashboard .dashboard-content .workflow-progress-heading {
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+  gap: 0.625rem;
+  margin-bottom: 0.875rem;
 }
 .dashboard .dashboard-content .support-delivery-list {
   gap: 1rem;

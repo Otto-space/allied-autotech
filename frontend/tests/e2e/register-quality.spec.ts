@@ -70,6 +70,10 @@ test("visible password never submits or persists and is masked on request", asyn
   await expect(page.getByRole("button", { name: "Creating account…" })).toBeDisabled();
   state.release?.();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Verify email" })).toHaveAttribute(
+    "href",
+    "/verify-email",
+  );
 });
 test("accepted request resets all fields and offers an explicit new form", async ({
   page,

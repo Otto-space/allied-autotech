@@ -58,7 +58,7 @@ export default async function ServicesPage({
         <CatalogueBanner
           kind="services"
           title="Find the service your vehicle needs"
-          description="Explore our services or tell the team what you have noticed about your vehicle."
+          description="Browse by service or describe a vehicle problem so our team can guide you."
           breadcrumbs={
             <nav className="services-breadcrumb" aria-label="Breadcrumb">
               <ol>

@@ -109,6 +109,35 @@ for (const width of [320, 360, 375, 390, 430, 768, 1024, 1280, 1440, 1536])
     ).toBe(true);
     expect(errors).toEqual([]);
   });
+test("a single authenticator skips the redundant factor selector", async ({ page }) => {
+  const state = await fixture(page);
+  state.singleTotp = true;
+  await page.goto("/mfa");
+  await page.getByRole("button", { name: "Authenticator", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Authenticator" })).toHaveCount(0);
+  await expect(page.getByLabel("6-digit code")).toBeFocused();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: "Verify code" }).click();
+  await expect
+    .poll(() => state.writes.filter((write) => write.endpoint.endsWith("/verify")).length)
+    .toBe(1);
+});
+test("first-factor setup stays optional until explicitly expanded", async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto("/mfa");
+  const disclosure = page.locator(".mfa-first-factor");
+  await expect(disclosure).not.toHaveAttribute("open", "");
+  await expect(
+    page.getByRole("button", { name: "Check first-factor setup" }),
+  ).toBeHidden();
+  expect(state.writes).toHaveLength(0);
+  await page.getByText("Setting up MFA for the first time?").click();
+  await expect(disclosure).toHaveAttribute("open", "");
+  await expect(
+    page.getByRole("button", { name: "Check first-factor setup" }),
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+});
 for (const width of [320, 390, 768, 1440])
   test(`MFA challenge accessibility at ${width}px`, async ({ page }) => {
     await fixture(page);

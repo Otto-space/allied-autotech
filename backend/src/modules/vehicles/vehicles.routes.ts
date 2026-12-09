@@ -1,3 +1,11 @@
+import {
+  getVehicleIntake,
+  getVehicleIntakePhoto,
+  intakeParamsSchema,
+  intakeQuerySchema,
+  listVehicleIntake,
+} from "./vehicle-intake-review.js";
+import { successResponse } from "../../common/http/api-response.js";
 import { vehiclesService } from "./vehicles.service.js";
 import {
   vehicleDiscoveryQuerySchema,
@@ -29,6 +37,7 @@ import {
   savedVehiclePageQuerySchema,
   staffVehicleListQuerySchema,
   vehicleCreateBodySchema,
+  stockCreationHeadersSchema,
   vehicleEmptySchema,
   vehicleParamsSchema,
   vehicleUpdateBodySchema,
@@ -107,11 +116,62 @@ export function createStaffVehiclesRouter(service = vehiclesService): Router {
     res.setHeader("Cache-Control", "private, no-store");
     next();
   });
+  const intakeContext = (req: import("express").Request) => ({
+    requestId: String(req.id),
+    ipAddress: req.ip ?? null,
+    userAgent: req.get("user-agent") ?? null,
+  });
+  router.get(
+    "/intake/messages",
+    validate({ query: intakeQuerySchema }),
+    async (req, res) => {
+      const data = await listVehicleIntake(
+        req.actor!,
+        res.locals.validated!["query"] as { limit: number; cursor?: string },
+        intakeContext(req),
+      );
+      res.json(successResponse("Vehicle intake messages retrieved", req.id, data));
+    },
+  );
+  router.get(
+    "/intake/messages/:intakeId",
+    validate({ params: intakeParamsSchema, query: vehicleEmptySchema }),
+    async (req, res) => {
+      const data = await getVehicleIntake(
+        req.actor!,
+        (res.locals.validated!["params"] as { intakeId: string }).intakeId,
+        intakeContext(req),
+      );
+      res.json(successResponse("Vehicle intake message retrieved", req.id, data));
+    },
+  );
+  router.get(
+    "/intake/messages/:intakeId/photo",
+    createSensitiveRateLimit(20, 60000),
+    validate({ params: intakeParamsSchema, query: vehicleEmptySchema }),
+    async (req, res) => {
+      const bytes = await getVehicleIntakePhoto(
+        req.actor!,
+        (res.locals.validated!["params"] as { intakeId: string }).intakeId,
+        intakeContext(req),
+      );
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader(
+        "X-Vehicle-Intake-Id",
+        (res.locals.validated!["params"] as { intakeId: string }).intakeId,
+      );
+      res.type("image/webp").send(bytes);
+    },
+  );
   router.get("/", validate({ query: staffVehicleListQuerySchema }), controller.staffList);
   router.post(
     "/",
     requireCsrf,
-    validate({ query: vehicleEmptySchema, body: vehicleCreateBodySchema }),
+    validate({
+      query: vehicleEmptySchema,
+      body: vehicleCreateBodySchema,
+      headers: stockCreationHeadersSchema,
+    }),
     controller.createVehicle,
   );
   router.post(

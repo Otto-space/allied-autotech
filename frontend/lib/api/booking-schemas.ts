@@ -79,6 +79,9 @@ export const rescheduleRequestSchema = z.object({
 });
 export type BookingRescheduleRequest = z.infer<typeof rescheduleRequestSchema>;
 export const bookingSchema = z.object({
+  issuedInvoices: z
+    .array(z.object({ id: z.uuid(), invoiceNumber: z.string().min(1) }))
+    .optional(),
   attendanceEvents: z.array(attendanceEventSchema).max(30).optional(),
   startedAt: z.iso.datetime({ offset: true }).nullable().optional(),
   workEstimate: bookingWorkEstimateSchema.nullable().optional(),

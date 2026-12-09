@@ -27,6 +27,8 @@ export type TokenPurpose =
   | "workforce-aftercare-review"
   | "vehicle-reservation-idempotency"
   | "vehicle-creation-idempotency"
+  | "vehicle-stock-creation-idempotency"
+  | "vehicle-intake-message"
   | "saved-vehicle-cursor"
   | "catalogue-cursor"
   | "operational-jobs-cursor"
@@ -45,9 +47,18 @@ export function generateOpaqueToken(bytes = 32): string {
 }
 
 export function hashToken(purpose: TokenPurpose, rawValue: string): string {
-  return createHmac("sha256", tokenHashKey)
+  return hashTokenWithKey(purpose, rawValue, tokenHashKey, env.TOKEN_HASH_KEY_ID);
+}
+
+export function hashTokenWithKey(
+  purpose: TokenPurpose,
+  rawValue: string,
+  key: Buffer,
+  keyId: string,
+): string {
+  return createHmac("sha256", key)
     .update("allied-autotech:identity:v1\0", "utf8")
-    .update(env.TOKEN_HASH_KEY_ID, "utf8")
+    .update(keyId, "utf8")
     .update("\0", "utf8")
     .update(purpose, "utf8")
     .update("\0", "utf8")

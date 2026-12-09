@@ -291,7 +291,7 @@ for (const width of [320, 1440])
     });
     await expect(invitation).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Operational overview", exact: true }),
+      page.getByRole("heading", { name: "Work overview", exact: true }),
     ).toBeVisible();
     await invitation.getByRole("link", { name: "Review notification settings" }).click();
     await expect(

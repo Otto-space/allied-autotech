@@ -40,27 +40,31 @@ for (const width of [430, 1440])
     await expect(
       page.getByRole("button", { name: "Open notifications, 2 unread", exact: true }),
     ).toBeVisible();
-    if (width < 901) {
+    if (width < 1024) {
       const bell = await page.locator(".dashboard-icon-link").boundingBox();
       const account = await page.locator(".dashboard-account-link").boundingBox();
-      const logout = await page.locator(".dashboard-mobile-logout").boundingBox();
       expect(bell!.x + bell!.width).toBeLessThanOrEqual(account!.x);
-      expect(account!.x + account!.width).toBeLessThanOrEqual(logout!.x);
+      expect(account!.x + account!.width).toBeLessThanOrEqual(width);
     }
-    if (width < 901)
+    if (width < 1024)
       await page.getByRole("button", { name: "Open dashboard navigation" }).click();
     const nav =
-      width < 901
+      width < 1024
         ? page.locator("#dashboard-mobile-navigation")
         : page.locator("#dashboard-navigation");
-    await expect(
-      nav.locator('summary[aria-label="Support, unread updates"] .notification-badge'),
-    ).toBeVisible();
-    await nav.locator('summary[aria-label="Support, unread updates"]').click();
+    const support =
+      width < 1024
+        ? nav.locator('summary[aria-label="Support, unread updates"]')
+        : nav.getByRole("button", {
+            name: "Open Support navigation, unread updates",
+            exact: true,
+          });
+    await expect(support.locator(".notification-badge")).toBeVisible();
+    await support.click();
     await expect(
       nav.getByRole("link", { name: "Customer care, 2 unread updates", exact: true }),
     ).toBeVisible();
-    if (width < 901)
+    if (width < 1024)
       await page.getByRole("button", { name: "Close dashboard navigation" }).click();
     await page
       .getByRole("button", { name: "Mark Enquiry update 1 as read", exact: true })
@@ -94,7 +98,6 @@ test("large count and collapsed sidebar remain visible without overflow", async 
   await expect(
     page.getByRole("button", { name: "Open notifications, 100 unread", exact: true }),
   ).toHaveText("99+");
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
   await expect(
     page
       .getByRole("button", {

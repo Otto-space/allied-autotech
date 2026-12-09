@@ -106,10 +106,11 @@ test("delegated refund access and sidebar disappear together when the grant is r
 }) => {
   const state = await fixture(page, ["REFUND_APPROVE"]);
   await open(page);
-  const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-  await expect(
-    nav.getByRole("link", { name: "Refund requests", exact: true }),
-  ).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+  const finance = nav.getByRole("button", { name: /^Open Finance navigation/ });
+  if (await finance.isVisible()) await finance.click();
+  await expect(nav.locator('a[href="/admin/refunds"]')).toBeVisible();
+  if (await finance.isVisible()) await page.keyboard.press("Escape");
   await expect(page.getByLabel("Refund decision", { exact: true })).toBeVisible();
   expect(state.profiles).toBe(1);
   state.grants = [];
@@ -119,9 +120,9 @@ test("delegated refund access and sidebar disappear together when the grant is r
       "An active refund approval, transfer or checking permission is required.",
     ),
   ).toBeVisible();
-  await expect(
-    nav.getByRole("link", { name: "Refund requests", exact: true }),
-  ).toHaveCount(0);
+  await expect(finance).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Finance/ })).toHaveCount(0);
+  await expect(nav.locator('a[href="/admin/refunds"]')).toHaveCount(0);
   await expect(page.getByText(state.row.refundNumber, { exact: true })).toHaveCount(0);
   expect(state.profiles).toBe(2);
   expect(state.writes).toEqual([]);

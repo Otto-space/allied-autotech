@@ -16,6 +16,7 @@ const originalEnvironment = env.DEPLOYMENT_ENV;
 const originalMode = env.PUBLIC_LAUNCH_MODE;
 const originalBookings = env.BOOKING_REQUESTS_ENABLED;
 const originalPurchases = env.PRODUCT_PURCHASES_ENABLED;
+const originalVehicleTransactions = env.VEHICLE_TRANSACTIONS_ENABLED;
 const now = new Date("2026-09-24T12:00:00Z");
 const address =
   "133 Stadium Road, beside Kilimanjaro Pizza Jungle Restaurant, Port Harcourt, Rivers State, Nigeria";
@@ -57,10 +58,26 @@ afterEach(() => {
   env.PUBLIC_LAUNCH_MODE = originalMode;
   env.BOOKING_REQUESTS_ENABLED = originalBookings;
   env.PRODUCT_PURCHASES_ENABLED = originalPurchases;
+  env.VEHICLE_TRANSACTIONS_ENABLED = originalVehicleTransactions;
   vi.restoreAllMocks();
 });
 
 describe("public policy availability summary", () => {
+  it.each([false, true])(
+    "requires independent production vehicle activation: %s",
+    async (enabled) => {
+      env.DEPLOYMENT_ENV = "production";
+      env.PUBLIC_LAUNCH_MODE = "full";
+      env.PRODUCT_PURCHASES_ENABLED = true;
+      env.VEHICLE_TRANSACTIONS_ENABLED = enabled;
+      vi.spyOn(prisma.businessPolicyVersion, "findFirst").mockResolvedValue(
+        policy("finance", "APPROVED"),
+      );
+      const summary = await safeCapabilities(prisma, now);
+      expect(summary.checkoutEnabled).toBe(true);
+      expect(summary.vehicleDeposits.enabled).toBe(enabled);
+    },
+  );
   it("blocks both checkout engines before data writes when purchasing is closed", async () => {
     env.PUBLIC_LAUNCH_MODE = "full";
     env.BOOKING_REQUESTS_ENABLED = true;
@@ -202,7 +219,7 @@ describe("public policy availability summary", () => {
         checkoutEnabled: checkout,
         collection: { enabled: true, address },
         delivery: { enabled: false },
-        vehicleDeposits: { enabled: checkout },
+        vehicleDeposits: { enabled: deployment !== "production" && checkout },
         finance: { approvalStatus: finance?.approvalStatus ?? null },
         marketing: { enabled: false },
         destructiveRetention: { enabled: false },
@@ -237,7 +254,7 @@ describe("public policy availability summary", () => {
         inspectionRequestsEnabled: mode === "full",
       });
       expect(summary.checkoutEnabled).toBe(mode === "full");
-      expect(summary.vehicleDeposits.enabled).toBe(mode === "full");
+      expect(summary.vehicleDeposits.enabled).toBe(false);
       expect((await publicFulfillmentOptions(prisma, now)).checkoutEnabled).toBe(
         mode === "full",
       );

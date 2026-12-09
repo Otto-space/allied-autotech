@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   decideFitment,
   selectionFromQuery,
@@ -433,7 +434,10 @@ export class CatalogService {
       if (category === null) throw catalogResourceNotFound();
       if (input.isActive) await this.assertProductCategoryActive(transaction, category);
       await this.assertRecordedProduct(transaction, input, category);
-      const product = await this.repository.createProduct(input, transaction);
+      const product = await this.repository.createProduct(
+        { ...input, sku: input.sku ?? `SKU-${randomUUID().toUpperCase()}` },
+        transaction,
+      );
       await appendAuditEvent(transaction, {
         actorUserId: actor.userId,
         action: "CREATE",

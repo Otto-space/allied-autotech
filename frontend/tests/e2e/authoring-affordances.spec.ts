@@ -127,13 +127,6 @@ for (const role of ["ADMIN", "SUPER_ADMIN", "STAFF"])
             links.map((link) => Math.round(link.getBoundingClientRect().y)),
           );
         expect(new Set(positions).size).toBe(1);
-        await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-        const collapsed = await nav
-          .getByRole("link")
-          .evaluateAll((links) =>
-            links.map((link) => Math.round(link.getBoundingClientRect().y)),
-          );
-        expect(new Set(collapsed).size).toBe(1);
       }
       expect(
         (

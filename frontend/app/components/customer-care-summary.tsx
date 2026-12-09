@@ -228,7 +228,7 @@ export function CustomerCareSummary({
               <p>
                 {!checkoutEnabled
                   ? "Recorded quote and payment information. Online payment is unavailable."
-                  : "Latest issued quote and open payment request."}
+                  : "Review your quotation or open payment request below."}
               </p>
               {care.quote && (
                 <div className="care-review-row">

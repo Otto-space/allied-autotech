@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { jobSchema } from "@/lib/api/operations-schemas";
 import { inspectionPageParams } from "./work-inspections";
+import { withoutTrackingParams } from "./work-query-tracking";
 const date = z.iso.datetime({ offset: true }),
   uuid = z.uuid();
 export const jobCursor = z
@@ -95,7 +96,8 @@ export function jobSelection(value: string | null) {
     return;
   return { source: source as "outbox" | "webhook", id: id!.toLowerCase() };
 }
-export function jobQuery(input: URLSearchParams) {
+export function jobQuery(raw: URLSearchParams) {
+  const input = withoutTrackingParams(raw);
   const params = new URLSearchParams(input),
     source = input.get("source") ?? "OUTBOX",
     status = input.get("status"),

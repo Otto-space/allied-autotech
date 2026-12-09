@@ -358,18 +358,19 @@ test("grants and navigation revoke together without retaining private work detai
 }) => {
   const state = await fixture(page);
   await open(page);
-  const nav = page.getByRole("navigation", { name: "Administration", exact: true });
-  await expect(
-    nav.getByRole("link", { name: "Dispute work queue", exact: true }),
-  ).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+  const finance = nav.getByRole("button", { name: /^Open Finance navigation/ });
+  if (await finance.isVisible()) await finance.click();
+  await expect(nav.locator('a[href="/admin/payment-disputes/work"]')).toBeVisible();
+  if (await finance.isVisible()) await page.keyboard.press("Escape");
   state.grants = [];
   await page.getByRole("button", { name: "Check permissions" }).click();
   await expect(
     page.getByText("An active dispute-management grant is required to use this queue."),
   ).toBeVisible();
-  await expect(
-    nav.getByRole("link", { name: "Dispute work queue", exact: true }),
-  ).toHaveCount(0);
+  await expect(finance).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: /^Finance/ })).toHaveCount(0);
+  await expect(nav.locator('a[href="/admin/payment-disputes/work"]')).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "PAYSTACK · ISOLATED-DISPUTE-020" }),
   ).toHaveCount(0);

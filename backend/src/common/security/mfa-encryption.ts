@@ -16,7 +16,8 @@ type EncryptionPurpose =
   | "notification-outbox"
   | "payment-checkout"
   | "refund-beneficiary"
-  | "assistant-context";
+  | "assistant-context"
+  | "vehicle-intake";
 
 function deriveKey(keyMaterial: string, purpose: EncryptionPurpose): Buffer {
   return Buffer.from(
@@ -172,6 +173,54 @@ export function decryptAssistantContext(
   }
 }
 
+export function encryptVehicleIntakePayload(
+  value: unknown,
+  binding: string,
+): EncryptedEnvelope {
+  return encrypt(
+    JSON.stringify({ binding, value }),
+    "vehicle-intake",
+    env.OUTBOX_ENCRYPTION_KEY,
+    env.OUTBOX_ENCRYPTION_KEY_ID,
+  );
+}
+export function decryptVehicleIntakePayload(
+  envelope: EncryptedEnvelope,
+  binding: string,
+): unknown {
+  try {
+    if (
+      envelope.keyId !== env.OUTBOX_ENCRYPTION_KEY_ID &&
+      (!env.WHATSAPP_PREVIOUS_ENCRYPTION_KEY ||
+        !env.WHATSAPP_PREVIOUS_ENCRYPTION_KEY_ID ||
+        envelope.keyId !== env.WHATSAPP_PREVIOUS_ENCRYPTION_KEY_ID)
+    )
+      throw new Error();
+    const payload: unknown = JSON.parse(
+      decrypt(
+        envelope,
+        "vehicle-intake",
+        envelope.keyId === env.OUTBOX_ENCRYPTION_KEY_ID
+          ? env.OUTBOX_ENCRYPTION_KEY
+          : (env.WHATSAPP_PREVIOUS_ENCRYPTION_KEY ?? ""),
+        envelope.keyId === env.OUTBOX_ENCRYPTION_KEY_ID
+          ? env.OUTBOX_ENCRYPTION_KEY_ID
+          : (env.WHATSAPP_PREVIOUS_ENCRYPTION_KEY_ID ?? ""),
+      ),
+    );
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      !("binding" in payload) ||
+      payload.binding !== binding ||
+      !("value" in payload)
+    )
+      throw new Error();
+    return payload.value;
+  } catch {
+    throw new Error("Vehicle intake message is unavailable");
+  }
+}
 export function encryptPaymentCheckoutState(payload: unknown): EncryptedEnvelope {
   return encrypt(
     JSON.stringify(payload),

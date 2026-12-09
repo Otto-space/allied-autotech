@@ -214,6 +214,35 @@ describe("vehicle detail contracts", () => {
       ),
     ).toThrow();
   });
+  it("accepts only the exact final version for a bounded photo batch", () => {
+    const before = row();
+    const change = { kind: "photo" as const, expectedVersion: 0, photoCount: 2 };
+    expect(
+      validateStockChange({ success: true, data: { version: 2 } }, change, before, role)
+        .kind,
+    ).toBe("photo");
+    expect(() =>
+      validateStockChange({ success: true, data: { version: 1 } }, change, before, role),
+    ).toThrow();
+    expect(() =>
+      validateStockChange(
+        { success: true, data: { version: 21 } },
+        { ...change, photoCount: 21 },
+        before,
+        role,
+      ),
+    ).toThrow();
+  });
+  it("requires the starting version when validating multiple photos", () => {
+    expect(() =>
+      validateStockChange(
+        { success: true, data: { version: 2 } },
+        { kind: "photo", photoCount: 2 },
+        row(),
+        role,
+      ),
+    ).toThrow();
+  });
   it("holds a minimal owner-scoped lock until its token is cleared and redacts it on account invalidation", () => {
     const current = row(),
       key = stockDetailPendingKey(owner, role, current.id),

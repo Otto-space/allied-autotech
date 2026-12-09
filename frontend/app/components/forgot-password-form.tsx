@@ -217,9 +217,12 @@ export function ForgotPasswordForm() {
           <p className="recovery-hint">
             Check your spam folder. If you request another link, use the newest email.
           </p>
-          <Link className="button login-submit" href="/login">
-            Return to sign in
+          <Link className="button login-submit" href="/reset-password">
+            Enter a recovery token
             <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+          <Link href="/login" className="recovery-signin-link">
+            Return to sign in
           </Link>
           <button className="recovery-restart" type="button" onClick={restart}>
             Use another email

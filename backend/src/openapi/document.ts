@@ -1,3 +1,4 @@
+import { registerWhatsAppIntakeOpenApi } from "../providers/messaging/whatsapp-webhook.openapi.js";
 import { registerCategoryMediaOpenApi } from "../modules/service-operations/category-media.openapi.js";
 import { registerFitmentOpenApi } from "../modules/fitment/fitment.openapi.js";
 import { registerLearningOpenApi } from "../modules/learning/learning.openapi.js";
@@ -66,6 +67,7 @@ export function createOpenApiDocument(options: OpenApiDocumentOptions) {
   registerOverviewOpenApi(registry);
   registerOwnerPolicyOpenApi(registry);
   registerWorkforceOpenApi(registry);
+  registerWhatsAppIntakeOpenApi(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
 
   return hardenOpenApiDocument(
