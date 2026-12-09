@@ -16,9 +16,8 @@ import "./brand-system.css";
 import "./status-progress.css";
 import "./dashboard-spacing.css";
 import "./learning.css";
-import { LearningCompanion } from "./components/learning/learning-companion";
+import { SupportRuntime } from "./components/support-runtime";
 
-import { SupportWidget } from "./components/support-widget";
 import { ToastRegion } from "./components/toast-region";
 import { FormDrafts } from "./components/form-drafts";
 import { ViewportNavigation } from "./components/viewport-navigation";
@@ -73,8 +72,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <PublicCapabilitiesProvider initial={snapshot}>
           {children}
-          <SupportWidget />
-          <LearningCompanion />
+          <SupportRuntime />
           <ToastRegion />
           <FormDrafts />
           <ViewportNavigation />

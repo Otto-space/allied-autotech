@@ -1,11 +1,12 @@
 "use client";
+import { PhotoBatchPartialError } from "@/lib/admin/vehicle-photo-batch";
 import { VehicleEngineSummary } from "./vehicle-engine-summary";
 import { VehicleFeatures } from "./vehicle-features";
 import { WorkflowProgress } from "./status-progress";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight, RefreshCw } from "lucide-react";
-import { apiRequest, ApiError } from "@/lib/api/client";
+import { apiRequest, ApiError, SESSION_CHANGED } from "@/lib/api/client";
 import { useResource } from "@/lib/api/use-resource";
 import { parseOwnStaffProfile } from "@/lib/api/capability-schemas";
 import { draftIdentity } from "@/lib/forms/drafts";
@@ -161,8 +162,11 @@ function DetailWorkspace({
   }, [resource.data]);
   useEffect(() => {
     active.current = true;
+    const invalidate = () => request.current?.abort();
+    window.addEventListener(SESSION_CHANGED, invalidate);
     return () => {
       active.current = false;
+      window.removeEventListener(SESSION_CHANGED, invalidate);
       request.current?.abort();
     };
   }, []);
@@ -273,7 +277,7 @@ function DetailWorkspace({
             setPending(marker);
             sent = true;
           }
-          const result = await offer.submit();
+          const result = await offer.submit(controller.signal);
           identity(controller.signal);
           const receipt = validateStockChange(result, change, before, role, branchId);
           if (receipt.kind === "record") adopt(receipt.saved);
@@ -312,7 +316,12 @@ function DetailWorkspace({
           resource.refresh();
         } catch (error) {
           const submitted = sent;
-          if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
+          const accessError =
+            error instanceof PhotoBatchPartialError ? error.cause : error;
+          if (
+            accessError instanceof ApiError &&
+            [401, 403, 404].includes(accessError.status)
+          ) {
             setUnavailable(true);
             refreshAccess();
           }
@@ -560,7 +569,7 @@ function DetailWorkspace({
               <h2>Stock identity</h2>
               <dl className="vd-identity">
                 {[
-                  { label: "Stock number", value: current.stockNumber },
+                  { label: "Lot number", value: current.stockNumber },
                   {
                     label: "Branch",
                     value: `${current.branch.name} (${current.branch.code})${current.branch.isActive ? "" : " · Inactive branch"}`,

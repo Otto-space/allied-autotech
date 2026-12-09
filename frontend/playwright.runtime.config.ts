@@ -47,7 +47,7 @@ export default defineConfig({
     ...(["chromium", "firefox", "webkit"] as const).map((browserName) => ({
       name: `sidebar-breakpoint-${browserName}`,
       testMatch: ["dashboard-navigation.spec.ts"],
-      grep: /sidebar preserves the desktop choice across mobile|sidebar restores browser-evicted focus/,
+      grep: /sidebar breakpoint transfers focus/,
       use: {
         browserName,
         ...(browserName === "webkit"
@@ -104,12 +104,13 @@ export default defineConfig({
         "reset-password-quality.spec.ts",
         "email-verification-quality.spec.ts",
         "mfa-quality.spec.ts",
+        "legal-pages-quality.spec.ts",
         "staff-admin.spec.ts",
       ],
       // Exercise the changed forms and invitation flow in the required matrix,
       // preserving the synthetic WebAuthn origin and all existing projects.
       use: { baseURL: "http://localhost:3103" },
-      grep: /login fits|registration fits|recovery fits|reset link and manual entry fit|verification and resend fit|MFA methods and enrollment fit|security-key preparation|login accessibility|registration accessible|recovery accessibility|reset accessible|verification accessible|MFA challenge accessibility|anonymous invitation check|unavailable invitation session read|acceptance scrubs|acceptance handles|cross-tab account changes discard invitation/,
+      grep: /login fits|registration fits|recovery fits|reset link and manual entry fit|verification and resend fit|MFA methods and enrollment fit|security-key preparation|login accessibility|registration accessible|recovery accessibility|reset accessible|verification accessible|MFA challenge accessibility|Terms of Use is readable|Terms & Conditions is readable|registration exposes both legal documents|anonymous invitation check|unavailable invitation session read|acceptance scrubs|acceptance handles|cross-tab account changes discard invitation/,
     },
     {
       name: "home-design",

@@ -30,3 +30,15 @@
   font-size: 13px;
   line-height: 1.6;
 }
+.authenticator-help .authenticator-replace {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 4px 8px;
+  padding: 8px 0;
+  text-align: left;
+}
+.authenticator-help .authenticator-replace:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

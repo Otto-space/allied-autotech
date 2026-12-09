@@ -53,7 +53,24 @@ for (const [width, height] of [
       await page.getByLabel("Invoice status", { exact: true }).selectOption("PAID");
       await expect(page.locator(".invlist-table tbody tr")).toHaveCount(1);
       await expect(page).toHaveURL(/status=PAID/);
+      // Complete the filtered read before testing persistence across reload.
+      // Otherwise WebKit can interrupt the in-flight fixture request.
+      const paginationResponse = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return (
+          url.origin === new URL(page.url()).origin &&
+          url.pathname === "/api/v1/customers/invoices" &&
+          url.searchParams.get("status") === "PAID" &&
+          url.searchParams.get("limit") === "10" &&
+          response.request().method() === "GET"
+        );
+      });
       await page.getByLabel("Rows per page").selectOption("10");
+      const response = await paginationResponse;
+      expect(response.ok()).toBe(true);
+      expect(await response.finished()).toBeNull();
+      await expect(page).toHaveURL(/limit=10/);
+      await expect(page.locator(".invlist-table tbody tr")).toHaveCount(1);
       await page.reload();
       await expect(page.getByLabel("Invoice status", { exact: true })).toHaveValue(
         "PAID",

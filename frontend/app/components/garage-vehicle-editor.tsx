@@ -16,6 +16,7 @@ import {
   type GarageFields,
 } from "@/lib/customer-garage";
 import { GarageDialog } from "./garage-dialog";
+import { parseVehicleText } from "@/lib/forms/vehicle-text-intake";
 
 export function GarageVehicleEditor({
   vehicle,
@@ -36,6 +37,8 @@ export function GarageVehicleEditor({
   const [busy, setBusy] = useState(false),
     [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<string>();
+  const [sourceText, setSourceText] = useState("");
+  const [suggestionMessage, setSuggestionMessage] = useState("");
   const [nickname, setNickname] = useState(vehicle?.nickname || "");
   const [isDefault, setIsDefault] = useState(vehicle?.isDefault || false);
   const [linked, setLinked] = useState(!!vehicle?.vehicleModelId);
@@ -154,6 +157,67 @@ export function GarageVehicleEditor({
       if (active.current) setBusy(false);
     }
   }
+  function suggestVehicleDetails() {
+    const parsed = parseVehicleText(sourceText);
+    const normalize = (value: string) =>
+      value
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[\s-]+/g, "");
+    const identityFields = ["make", "model", "year"] as const;
+    const identityConflict = identityFields.some((name) => {
+      if (parsed.conflicts.includes(name)) return true;
+      const incoming = parsed.fields[name],
+        current = form.getValues(name);
+      const untouchedDefault =
+        name === "year" &&
+        !vehicle &&
+        !form.getFieldState("year").isDirty &&
+        current === String(new Date().getUTCFullYear());
+      return (
+        !!incoming &&
+        !!current.trim() &&
+        !untouchedDefault &&
+        normalize(incoming) !== normalize(current)
+      );
+    });
+    if (identityConflict) {
+      setSuggestionMessage(
+        "The vehicle identity differs or conflicts. No details were filled; check that the source describes this vehicle.",
+      );
+      return;
+    }
+    const allowed: (keyof GarageFields)[] = [
+      "make",
+      "model",
+      "year",
+      "registrationNumber",
+      "color",
+      "vin",
+      "mileageKm",
+    ];
+    let added = 0;
+    for (const name of allowed) {
+      const value = parsed.fields[name];
+      if (!value || (linked && ["make", "model", "year"].includes(name))) continue;
+      const current = form.getValues(name);
+      const untouchedDefaultYear =
+        name === "year" &&
+        !vehicle &&
+        !form.getFieldState("year").isDirty &&
+        current === String(new Date().getUTCFullYear());
+      if (
+        (current.trim() && !untouchedDefaultYear) ||
+        garageFieldError(name, value) !== true
+      )
+        continue;
+      form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
+      added++;
+    }
+    setSuggestionMessage(
+      `${added} suggested ${added === 1 ? "detail" : "details"} filled. ${parsed.conflicts.length ? "Conflicting details were skipped. " : ""}${linked ? "Shop-linked make, model and year were kept. " : ""}Check every detail before saving.`,
+    );
+  }
   function field(name: keyof GarageFields, label: string, required = false) {
     const issue = form.formState.errors[name];
     const hints: Partial<Record<keyof GarageFields, string>> = {
@@ -254,6 +318,35 @@ export function GarageVehicleEditor({
               {error}
             </div>
           )}
+          <details className="garage-search-setup garage-import" data-no-draft>
+            <summary>Paste vehicle details</summary>
+            <p>
+              Paste details for one vehicle, such as a message or a description.
+              Suggestions fill empty fields and need your review. Your pasted text is not
+              saved as a draft.
+            </p>
+            <label htmlFor="garage-vehicle-source">Vehicle details to review</label>
+            <textarea
+              id="garage-vehicle-source"
+              value={sourceText}
+              maxLength={16384}
+              rows={5}
+              disabled={busy || uncertain}
+              onChange={(event) => {
+                setSourceText(event.target.value);
+                setSuggestionMessage("");
+              }}
+            />
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || uncertain || !sourceText.trim()}
+              onClick={suggestVehicleDetails}
+            >
+              Suggest vehicle details
+            </button>
+            {suggestionMessage && <p role="status">{suggestionMessage}</p>}
+          </details>
           <fieldset disabled={busy || uncertain} className="garage-fields">
             <legend>Vehicle details</legend>
             <div className="garage-field-grid">

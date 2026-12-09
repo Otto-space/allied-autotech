@@ -66,8 +66,8 @@ export default async function ContactPage() {
             <div className="contact-hero-copy">
               <h1 id="contact-title">Let’s talk about your vehicle.</h1>
               <p>
-                Questions about a service, a vehicle or an order? Our team can help you
-                take the next step.
+                Send an enquiry about a service, vehicle, part or existing order. For a
+                direct conversation, call or message our team.
               </p>
               <div className="contact-actions">
                 <ContactAnchor className="button" target="enquiry">
@@ -105,7 +105,7 @@ export default async function ContactPage() {
               <MessageCircle size={20} aria-hidden="true" />
               <span>
                 <strong>
-                  Whatsapp <ArrowUpRight size={14} aria-hidden="true" />
+                  WhatsApp <ArrowUpRight size={14} aria-hidden="true" />
                 </strong>
               </span>
             </a>

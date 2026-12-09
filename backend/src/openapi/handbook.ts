@@ -129,9 +129,11 @@ function operationMarkdown(method: string, path: string, operation: JsonObject):
   const authentication =
     Array.isArray(operation["security"]) && operation["security"].length > 0
       ? "Opaque session cookie"
-      : path.startsWith("/webhooks/")
-        ? "Provider signature plus authoritative verification"
-        : "None";
+      : path === "/webhooks/whatsapp-vehicle-intake" && method === "get"
+        ? "Provider verification token"
+        : path.startsWith("/webhooks/")
+          ? "Provider signature plus authoritative verification"
+          : "None";
   return [
     `### ${method.toUpperCase()} \`${path}\``,
     "",
@@ -148,9 +150,13 @@ function operationMarkdown(method: string, path: string, operation: JsonObject):
       : []),
     "",
     `Success: HTTP ${response.status}.`,
-    response.binaryType
-      ? `Binary ${response.binaryType} bytes (no JSON envelope).`
-      : compact(response.example),
+    path === "/webhooks/whatsapp-vehicle-intake"
+      ? method === "get"
+        ? "Plain-text verification challenge (no JSON envelope)."
+        : "Empty acknowledgement body."
+      : response.binaryType
+        ? `Binary ${response.binaryType} bytes (no JSON envelope).`
+        : compact(response.example),
     "",
     `Relevant errors: ${response.errors || "No operation-specific error response."}`,
     "",

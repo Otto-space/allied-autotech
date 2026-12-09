@@ -69,10 +69,7 @@ for (const role of ["ADMIN", "STAFF"])
       };
       await assertWholeStatusWords();
       if (width === 1440) {
-        await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-        await expect(
-          page.getByRole("button", { name: "Expand sidebar", exact: true }),
-        ).toBeVisible();
+        await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
         await assertWholeStatusWords();
       }
       const reviewBounds = await page
@@ -127,10 +124,6 @@ for (const role of ["ADMIN", "STAFF"])
         0,
       );
       if (width === 1440) {
-        await page.getByRole("button", { name: "Expand sidebar", exact: true }).click();
-        await expect(
-          page.getByRole("button", { name: "Collapse sidebar", exact: true }),
-        ).toBeVisible();
       }
       await page.reload();
       await expect(

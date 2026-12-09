@@ -132,6 +132,31 @@ async function review(page: Page) {
   await page.getByRole("button", { name: "Review estimate change", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
 }
+test("manual booking refresh preserves an unsaved appointment override reason", async ({
+  page,
+}) => {
+  const { f, check } = await start(page);
+  const reason = page.getByLabel("Reason for this appointment override (internal)");
+  const draft = "Keep this unsent workshop timing explanation.";
+  await reason.fill(draft);
+  let reads = 0;
+  await page.route(
+    `**/api/v1/staff/workforce/bookings/${f.booking.id}`,
+    async (route) => {
+      reads++;
+      await route.fallback();
+    },
+  );
+  await page.getByRole("button", { name: "Refresh booking", exact: true }).click();
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  await expect(reason).toHaveValue(draft);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Updating booking details" }),
+  ).toHaveCount(0);
+  await expect(reason).toHaveValue(draft);
+  expect(f.writes).toEqual([]);
+  await check();
+});
 for (const role of ["STAFF", "ADMIN"] as const)
   for (const width of [320, 768, 1440])
     test(`${role} reviews an individual estimate at ${width}px without moving the appointment`, async ({

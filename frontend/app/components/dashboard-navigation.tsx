@@ -11,7 +11,6 @@ export function DashboardNavigation({
   onNavigate,
   label,
   collapsed = false,
-  onExpand,
   unreadCounts = {},
   unreadLinks = {},
 }: {
@@ -20,32 +19,83 @@ export function DashboardNavigation({
   onNavigate: () => void;
   label: string;
   collapsed?: boolean;
-  onExpand?: () => void;
   unreadCounts?: Readonly<Record<string, number>>;
   unreadLinks?: Readonly<Record<string, string>>;
 }) {
-  const pendingGroup = useRef<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const navigation = useRef<HTMLElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panelId = `dashboard-panel-${useId()}`;
+  const openGroup = collapsed
+    ? groups.find((group) => group.id === openId && group.links.length > 1)
+    : undefined;
+  const expandedId = openGroup?.id;
+  if (openId && !expandedId) setOpenId(null);
   useEffect(() => {
-    if (collapsed || !pendingGroup.current) return;
-    const group = navigation.current?.querySelector<HTMLDetailsElement>(
-      `#dashboard-group-${CSS.escape(pendingGroup.current)}`,
-    );
-    if (group) {
-      group.open = true;
-      group.querySelector("summary")?.focus();
+    if (!expandedId) return;
+    const mobile = window.matchMedia("(width < 1024px)");
+    function closeOutside(event: PointerEvent) {
+      if (event.target instanceof Node && !navigation.current?.contains(event.target))
+        setOpenId(null);
     }
-    pendingGroup.current = null;
-  }, [collapsed]);
+    function closeOnEscape(event: KeyboardEvent) {
+      if (
+        event.key !== "Escape" ||
+        event.defaultPrevented ||
+        document.querySelector("dialog:modal")
+      )
+        return;
+      event.preventDefault();
+      setOpenId(null);
+      trigger.current?.focus();
+    }
+    function closeAtBreakpoint() {
+      setOpenId(null);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    mobile.addEventListener("change", closeAtBreakpoint);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+      mobile.removeEventListener("change", closeAtBreakpoint);
+    };
+  }, [expandedId]);
+  useEffect(() => {
+    if (expandedId) panel.current?.querySelector("a")?.focus({ preventScroll: true });
+  }, [expandedId]);
   const activeHref = groups
     .flatMap((group) => group.links)
     .filter((link) => isDashboardDestination(pathname, link.href))
     .reduce((match, link) => (link.href.length > match.length ? link.href : match), "");
+  const groupLinks = (group: DashboardGroup) =>
+    group.links.map((link) => (
+      <Link
+        href={unreadLinks[link.href] ?? link.href}
+        key={link.href}
+        prefetch={false}
+        aria-current={link.href === activeHref ? "page" : undefined}
+        aria-label={
+          (unreadCounts[link.href] ?? 0) > 0
+            ? `${link.label}, ${unreadCounts[link.href]} unread updates`
+            : undefined
+        }
+        onClick={() => {
+          setOpenId(null);
+          onNavigate();
+        }}
+      >
+        {link.label}
+        <NotificationBadge count={unreadCounts[link.href] ?? 0} />
+      </Link>
+    ));
   return (
     <nav className="side-nav" aria-label={label} key={pathname} ref={navigation}>
       {groups.map((group) => {
         const active = group.links.some((link) => link.href === activeHref);
         const destination = group.links[0];
+        const compactLabel = group.compactLabel ?? group.label;
         const hasUnread = group.links.some((link) => (unreadCounts[link.href] ?? 0) > 0);
         if (!destination) return null;
         if (group.links.length === 1)
@@ -64,7 +114,7 @@ export function DashboardNavigation({
               onClick={onNavigate}
             >
               <group.icon size={20} aria-hidden="true" />
-              <span>{group.label}</span>
+              <span>{collapsed ? compactLabel : group.label}</span>
               <NotificationBadge
                 count={unreadCounts[destination.href] ?? 0}
                 dot={collapsed}
@@ -78,14 +128,27 @@ export function DashboardNavigation({
               className="dashboard-nav-compact"
               aria-label={`Open ${group.label} navigation${hasUnread ? ", unread updates" : ""}`}
               title={group.label}
-              aria-expanded={false}
+              type="button"
+              aria-controls={openGroup?.id === group.id ? panelId : undefined}
+              aria-expanded={openGroup?.id === group.id}
               data-active={active}
-              onClick={() => {
-                pendingGroup.current = group.id;
-                onExpand?.();
+              onClick={(event) => {
+                trigger.current = event.currentTarget;
+                setOpenId(openGroup?.id === group.id ? null : group.id);
+              }}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Tab" &&
+                  !event.shiftKey &&
+                  openGroup?.id === group.id
+                ) {
+                  event.preventDefault();
+                  panel.current?.querySelector("a")?.focus();
+                }
               }}
             >
-              <group.icon size={20} aria-hidden="true" />
+              <group.icon size={18} aria-hidden="true" />
+              <span>{compactLabel}</span>
               <NotificationBadge count={hasUnread ? 1 : 0} dot />
             </button>
           );
@@ -104,28 +167,21 @@ export function DashboardNavigation({
               <NotificationBadge count={hasUnread ? 1 : 0} dot />
               <ChevronDown className="nav-chevron" size={15} aria-hidden="true" />
             </summary>
-            <div className="dashboard-nav-children">
-              {group.links.map((link) => (
-                <Link
-                  href={unreadLinks[link.href] ?? link.href}
-                  key={link.href}
-                  prefetch={false}
-                  aria-current={link.href === activeHref ? "page" : undefined}
-                  aria-label={
-                    (unreadCounts[link.href] ?? 0) > 0
-                      ? `${link.label}, ${unreadCounts[link.href]} unread updates`
-                      : undefined
-                  }
-                  onClick={onNavigate}
-                >
-                  {link.label}
-                  <NotificationBadge count={unreadCounts[link.href] ?? 0} />
-                </Link>
-              ))}
-            </div>
+            <div className="dashboard-nav-children">{groupLinks(group)}</div>
           </details>
         );
       })}
+      {openGroup && (
+        <section
+          id={panelId}
+          ref={panel}
+          aria-labelledby={`${panelId}-title`}
+          className="dashboard-secondary-nav"
+        >
+          <h2 id={`${panelId}-title`}>{openGroup.label}</h2>
+          {groupLinks(openGroup)}
+        </section>
+      )}
     </nav>
   );
 }

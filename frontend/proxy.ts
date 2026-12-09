@@ -1,3 +1,4 @@
+import { googleDrivePickerConfig } from "./lib/google-drive-picker-config";
 import { backendClientAddress, clientProofHeaders } from "./lib/backend-client-address";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
@@ -13,9 +14,13 @@ import {
   privateTestingCookieSeconds,
 } from "./lib/private-testing";
 
-function contentSecurityPolicy(nonce: string, allowWorkshopMap: boolean): string {
+function contentSecurityPolicy(
+  nonce: string,
+  allowWorkshopMap: boolean,
+  allowDrivePicker: boolean,
+): string {
   const development = process.env.NODE_ENV !== "production";
-  return [
+  const policy = [
     "default-src 'self'",
     "worker-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
@@ -37,6 +42,21 @@ function contentSecurityPolicy(nonce: string, allowWorkshopMap: boolean): string
     `frame-src 'self'${allowWorkshopMap ? " https://www.google.com/maps/embed/" : ""}`,
     ...(development ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
+  if (!allowDrivePicker) return policy;
+  return policy
+    .replace(
+      "script-src 'self'",
+      "script-src 'self' https://apis.google.com/js/api.js https://accounts.google.com/gsi/client",
+    )
+    .replace("style-src 'self'", "style-src 'self' https://accounts.google.com/gsi/style")
+    .replace(
+      "connect-src 'self'",
+      "connect-src 'self' https://www.googleapis.com https://content.googleapis.com https://accounts.google.com/gsi/",
+    )
+    .replace(
+      "frame-src 'self'",
+      "frame-src 'self' https://docs.google.com https://drive.google.com https://accounts.google.com/gsi/",
+    );
 }
 
 export function proxy(request: NextRequest) {
@@ -72,7 +92,19 @@ export function proxy(request: NextRequest) {
       authorization,
     ),
   );
-  if (authorization && !publicBrandImage && !basicAllowed && !cookieAllowed) {
+  // Provider traffic still requires backend challenge/signature verification. Never
+  // extend this exception to other API paths or methods.
+  const whatsappWebhook =
+    process.env.WHATSAPP_WEBHOOK_FORWARDING_ENABLED === "true" &&
+    ["GET", "POST"].includes(request.method) &&
+    request.nextUrl.pathname === "/api/v1/webhooks/whatsapp-vehicle-intake";
+  if (
+    authorization &&
+    !publicBrandImage &&
+    !whatsappWebhook &&
+    !basicAllowed &&
+    !cookieAllowed
+  ) {
     return new NextResponse("Private testing access is required.", {
       status: 401,
       headers: {
@@ -155,10 +187,14 @@ export function proxy(request: NextRequest) {
     return rememberAccess(response);
   }
   const nonce = crypto.randomUUID().replaceAll("-", "");
+  const allowDrivePicker =
+    /^\/admin\/vehicles\/new\/?$/.test(request.nextUrl.pathname) &&
+    !!googleDrivePickerConfig(process.env);
   const csp = contentSecurityPolicy(
     nonce,
     request.nextUrl.pathname === "/contact" &&
       Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim()),
+    allowDrivePicker,
   );
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
@@ -166,6 +202,8 @@ export function proxy(request: NextRequest) {
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  if (allowDrivePicker)
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
   if (authorization || privatePage(request.nextUrl.pathname)) {
     response.headers.set("Cache-Control", "private, no-store, max-age=0");
     response.headers.set("X-Robots-Tag", "noindex, nofollow");

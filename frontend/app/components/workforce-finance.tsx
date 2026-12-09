@@ -72,7 +72,10 @@ export function WorkforceFinance({
       <header className="wfc-heading">
         <div>
           <h1>Payment records</h1>
-          <p>Review recorded payments within your permitted branches.</p>
+          <p>
+            Review payments in your permitted branches. Use the Allied payment and related
+            record references when matching an entry in Zoho Books.
+          </p>
         </div>
         <div className="wfc-refresh">
           <button

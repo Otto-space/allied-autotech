@@ -256,8 +256,18 @@ export function registerServiceOperationsOpenApi(registry: OpenAPIRegistry): voi
     {
       method: "get",
       path: "/customers/bookings/{bookingId}",
-      summary: "Get an owned booking with previously issued quotations only",
+      summary:
+        "Get an owned booking with customer-visible quotations and issued invoice references",
       params: bookingParamsSchema,
+      response: responseSchema.extend({
+        data: z.looseObject({
+          id: z.uuid(),
+          status: z.string(),
+          issuedInvoices: z.array(
+            z.object({ id: z.uuid(), invoiceNumber: z.string().min(1) }),
+          ),
+        }),
+      }),
       secured: true,
     },
     {

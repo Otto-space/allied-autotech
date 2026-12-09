@@ -103,6 +103,7 @@ for (const kind of ["malformedOptions", "optionsFailure"] as const)
     const state = await fixture(page);
     state[kind] = true;
     await page.goto("/mfa?setup=1");
+    await page.getByText("Setting up MFA for the first time?").click();
     await page.getByRole("button", { name: "Check first-factor setup" }).click();
     await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
     await expect(
@@ -114,6 +115,7 @@ test("existing factor blocks first-factor setup, including a direct setup query"
 }) => {
   await fixture(page);
   await page.goto("/mfa?setup=1");
+  await page.getByText("Setting up MFA for the first time?").click();
   await page.getByRole("button", { name: "Check first-factor setup" }).click();
   await expect(page.getByText(/An MFA method is already linked/)).toBeVisible();
   await expect(
@@ -126,6 +128,7 @@ test("first-factor setup requires all unavailable methods and explicit recovery-
   const state = await fixture(page);
   state.noMethods = true;
   await page.goto("/mfa");
+  await page.getByText("Setting up MFA for the first time?").click();
   await page.getByRole("button", { name: "Check first-factor setup" }).click();
   await page.getByRole("button", { name: "Set up first MFA factor" }).click();
   await expect(
@@ -329,6 +332,7 @@ test("failed reassessment removes previously available first-factor setup", asyn
   const state = await fixture(page);
   state.noMethods = true;
   await page.goto("/mfa");
+  await page.getByText("Setting up MFA for the first time?").click();
   await page.getByRole("button", { name: "Check first-factor setup" }).click();
   await expect(
     page.getByRole("button", { name: "Set up first MFA factor" }),

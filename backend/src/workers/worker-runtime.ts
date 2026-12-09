@@ -1,3 +1,4 @@
+import { purgeVehicleIntakePayloads } from "../providers/messaging/whatsapp-intake-retention.js";
 import { SupportCustomerEmailWorker } from "./support-customer-email.worker.js";
 import { SupportChannelWorker } from "./support-channel.worker.js";
 import { purgeExpiredAllieState } from "../modules/learning/allie.retention.js";
@@ -126,6 +127,13 @@ export async function runGeneralWorker(): Promise<void> {
         await safely("assistant-retention", () =>
           purgeExpiredAllieState(Math.min(env.WORKER_BATCH_SIZE, 500)),
         );
+        if (env.WHATSAPP_VEHICLE_RETENTION_DAYS !== undefined)
+          await safely("vehicle-intake-retention", () =>
+            purgeVehicleIntakePayloads(
+              env.WHATSAPP_VEHICLE_RETENTION_DAYS!,
+              Math.min(env.WORKER_BATCH_SIZE, 500),
+            ),
+          );
         await safely("media-cleanup", () => mediaCleanup.runOnce(env.WORKER_BATCH_SIZE));
         await safely("expiration", () => expiration.runOnce(env.WORKER_BATCH_SIZE));
         await safely("operational-alerts", () => operationalAlerts.runOnce());

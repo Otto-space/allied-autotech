@@ -74,8 +74,11 @@ import type {
   BookingAlternativeResponseInput,
 } from "./service-operations.schemas.js";
 import { basisPoints } from "../policies/policy-money.js";
+import { assessBookingDepositCancellation } from "./booking-cancellation-policy.js";
+import { requestEarlyBookingDepositRefundReview } from "../payments/refund-workflow.js";
 import { bookingReminderMinutes, reminderSchedule } from "./booking-reminder-schedule.js";
 import { quotationTerms } from "../policies/quotation-terms.js";
+import { isIndependentQuotationReviewer } from "./quotation-reviewer.js";
 import {
   approvedPolicy,
   policySnapshot,
@@ -934,7 +937,11 @@ export class ServiceOperationsService {
   async customerBooking(actor: AuthenticatedActor, id: string) {
     assertCustomerActor(actor);
     const booking = await this.ownedCustomerBooking(actor.userId, id);
-    return jsonSafe(customerSafeBooking(booking));
+    const issuedInvoices = await this.repository.issuedBookingInvoices(
+      booking.id,
+      booking.customerId,
+    );
+    return jsonSafe({ ...customerSafeBooking(booking), issuedInvoices });
   }
 
   async createBooking(
@@ -2369,6 +2376,16 @@ export class ServiceOperationsService {
           "Contact the workshop about work that has started or already ended",
         );
       const now = new Date();
+      const approvedDepositDisposition =
+        booking.depositPaidAt !== null &&
+        booking.depositPolicyVersion === "approved-quote-deposit-20-v1"
+          ? assessBookingDepositCancellation({
+              circumstance: "CUSTOMER_CANCELLED",
+              appointmentAt: booking.scheduledAt,
+              assessedAt: now,
+              workStarted: booking.startedAt !== null,
+            })
+          : null;
       const result = await this.repository.updateBooking(
         id,
         input.expectedVersion,
@@ -2388,6 +2405,8 @@ export class ServiceOperationsService {
           },
           data: { status: "CANCELLED", cancelledAt: now },
         });
+      if (approvedDepositDisposition === "FULL_REFUND_REVIEW")
+        await requestEarlyBookingDepositRefundReview(transaction, booking.id, actor.userId);
       await cancelPendingReminders(transaction, id);
       await transaction.bookingRescheduleRequest.updateMany({
         where: { bookingId: id, status: "PENDING" },
@@ -2408,7 +2427,11 @@ export class ServiceOperationsService {
         message:
           booking.depositPaidAt === null
             ? "Your booking was cancelled and the unpaid slot hold was released."
-            : "Your booking was cancelled without a cancellation fee. Any existing payment requires a reviewed refund; no deposit is forfeited.",
+            : approvedDepositDisposition === "FULL_REFUND_REVIEW"
+              ? "Your booking was cancelled. Your deposit qualifies for a full refund review; the refund has not been sent yet."
+              : approvedDepositDisposition === "STAFF_REVIEW"
+                ? "Your booking was cancelled. The workshop will review the deposit under the late-cancellation policy. No fee or forfeiture has been applied automatically."
+                : "Your booking was cancelled without a cancellation fee. Any existing payment requires a reviewed refund; no deposit is forfeited.",
         resourceType: "BOOKING",
         resourceId: id,
         deduplicationKey: `booking:${id}:cancelled:${updated.version}`,
@@ -2460,6 +2483,20 @@ export class ServiceOperationsService {
     return jsonSafe(booking);
   }
 
+  async workforceQuotationBooking(actor: AuthenticatedActor, id: string) {
+    const booking = await this.authorizedStaffBooking(actor, id);
+    if (actor.role === "STAFF") {
+      const profile = await this.repository.staffProfile(actor.userId);
+      if (!profile) throw serviceOperationForbidden();
+      const capability =
+        booking.assignedStaff?.id === profile.id
+          ? "QUOTATION_PREPARE"
+          : "QUOTATION_APPROVE";
+      await this.database.$transaction((tx) => assertCapability(tx, actor, capability));
+    }
+    return jsonSafe(booking);
+  }
+
   async assignBooking(
     actor: AuthenticatedActor,
     id: string,
@@ -2489,15 +2526,21 @@ export class ServiceOperationsService {
           await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`booking-slot:${slotId}`}, 0))`;
           await transaction.$queryRaw`SELECT "id" FROM "BookingSlot" WHERE "id" = ${slotId}::uuid FOR UPDATE`;
         }
-        const replacement = await this.repository.bookingSlot(input.replacementSlotId, transaction);
+        const replacement = await this.repository.bookingSlot(
+          input.replacementSlotId,
+          transaction,
+        );
         if (
-          !replacement || replacement.status !== "OPEN" ||
+          !replacement ||
+          replacement.status !== "OPEN" ||
           replacement.branchId !== booking.branchId ||
           replacement.serviceId !== booking.serviceId ||
           replacement.staffId !== input.assignedStaffId ||
           replacement.startsAt.getTime() !== booking.scheduledAt.getTime()
         )
-          throw serviceOperationConflict("Choose an open slot for this service, branch, time and technician");
+          throw serviceOperationConflict(
+            "Choose an open slot for this service, branch, time and technician",
+          );
         await this.reviewOfferedSlot(transaction, replacement, booking.id);
         replacementSlotId = replacement.id;
       }
@@ -3321,6 +3364,7 @@ export class ServiceOperationsService {
   ) {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
+      await this.assertManagedQuotationDuty(transaction, actor, "QUOTATION_PREPARE");
       const booking = await this.lockAuthorizedStaffBooking(
         actor,
         bookingId,
@@ -3379,6 +3423,7 @@ export class ServiceOperationsService {
   ) {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
+      await this.assertManagedQuotationDuty(transaction, actor, "QUOTATION_PREPARE");
       await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
       const quote = await this.repository.quote(quoteId, bookingId, transaction);
       if (quote === null) throw serviceOperationNotFound();
@@ -3441,9 +3486,19 @@ export class ServiceOperationsService {
   ) {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
-      await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
+      await this.assertManagedQuotationDuty(transaction, actor, "QUOTATION_APPROVE");
+      // The independently authorised reviewer can be another staff member
+      // at the same branch, without becoming the booking's assigned technician.
+      await this.lockAuthorizedStaffBooking(actor, bookingId, transaction, false);
       const quote = await this.repository.quote(quoteId, bookingId, transaction);
       if (quote === null) throw serviceOperationNotFound();
+      // A preparer cannot approve their own quotation, even if both capabilities
+      // were granted. Owner/admin reviewers without staff profiles remain eligible.
+      if (actor.role === "STAFF") {
+        const reviewer = await this.repository.staffProfile(actor.userId, transaction);
+        if (!isIndependentQuotationReviewer(reviewer?.id ?? null, quote.createdByStaff.id))
+          throw serviceOperationForbidden();
+      }
       if (
         quote.status !== "DRAFT" ||
         quote.items.length === 0 ||
@@ -3929,6 +3984,21 @@ export class ServiceOperationsService {
     )
       throw serviceOperationForbidden();
     return booking;
+  }
+
+  // Legacy staff accounts retain their existing quotation workflow. Managed
+  // workforce accounts require an explicit owner grant and verified MFA.
+  private async assertManagedQuotationDuty(
+    transaction: Prisma.TransactionClient,
+    actor: AuthenticatedActor,
+    capability: "QUOTATION_PREPARE" | "QUOTATION_APPROVE",
+  ) {
+    if (actor.role !== "STAFF") return;
+    const managed = await transaction.workforceAccess.findUnique({
+      where: { userId: actor.userId },
+      select: { userId: true },
+    });
+    if (managed) await assertCapability(transaction, actor, capability);
   }
 
   private async priceLines(

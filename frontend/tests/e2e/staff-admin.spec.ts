@@ -819,10 +819,13 @@ for (const role of ["STAFF", "CUSTOMER"] as const)
     if (role === "STAFF") {
       await page.setViewportSize({ width: 1440, height: 1000 });
       await page.evaluate(() => window.scrollTo(0, 0));
-      const nav = page.getByRole("navigation", { name: "Administration", exact: true });
+      const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+      const team = nav.getByRole("button", { name: /^Open Team & Access navigation/ });
+      await expect(team).toHaveAttribute("data-active", "true");
+      await team.click();
       await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
       await expect(
-        nav.getByRole("link", { name: "Promotions & invitations" }),
+        nav.getByRole("link", { name: "Invitations & staff access", exact: true }),
       ).toHaveAttribute("aria-current", "page");
       await page.screenshot({
         path: path.join(os.tmpdir(), "allied-team-desktop.png"),

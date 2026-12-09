@@ -2,6 +2,7 @@ import { z } from "zod";
 import { paymentSchema } from "@/lib/api/payment-schemas";
 import { refundSchema } from "@/lib/api/staff-payment-schemas";
 import { inspectionPageParams } from "./work-inspections";
+import { withoutTrackingParams } from "./work-query-tracking";
 const uuid = z.uuid(),
   date = z.iso.datetime({ offset: true }),
   money = z
@@ -123,7 +124,8 @@ export function parseWorkPayment(value: unknown) {
     throw Error("Unconfirmed payment scope");
   return v;
 }
-export function paymentQuery(input: URLSearchParams) {
+export function paymentQuery(raw: URLSearchParams) {
+  const input = withoutTrackingParams(raw);
   const params = new URLSearchParams();
   let invalid = false;
   for (const key of new Set(input.keys()))

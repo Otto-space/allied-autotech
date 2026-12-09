@@ -31,7 +31,7 @@ export type MutationProposal = {
   subject?: string;
   description: string;
   facts: { label: string; value: string }[];
-  submit: () => Promise<unknown>;
+  submit: (signal?: AbortSignal) => Promise<unknown>;
   onUncertain?: () => void;
   onConfirmed?: () => void;
   retrySafely?: boolean;

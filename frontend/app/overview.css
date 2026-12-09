@@ -9,10 +9,7 @@
   margin: 4px 0 20px;
 }
 .dashboard-content .overview h1 {
-  font-size: clamp(24px, 2vw, 30px);
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  margin: 0 0 8px;
+  margin: 0 0 0.5rem;
 }
 .overview-welcome p {
   color: var(--muted);
@@ -494,11 +491,6 @@
 .overview-skeleton .overview-panel {
   height: 350px;
   background: #f8f9fb;
-}
-@media (min-width: 1600px) {
-  .dashboard {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
 }
 @media (max-width: 1250px) {
   .overview-metrics {

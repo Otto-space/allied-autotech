@@ -4,11 +4,13 @@ import { overviewFixture } from "../fixtures/overview";
 import { publicCapabilitiesFixture } from "../fixtures/public-capabilities";
 const id = (n: number) => `b9000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 for (const [width, height] of [
+  [1440, 900],
   [1280, 720],
   [1024, 768],
   [768, 1024],
   [430, 932],
   [390, 844],
+  [375, 812],
   [360, 800],
   [320, 720],
 ]) {
@@ -93,23 +95,44 @@ for (const [width, height] of [
         await expect(action).toHaveAttribute("href", path);
         await action.focus();
         await expect(action).toBeFocused();
-        const box = await action.boundingBox();
-        expect(box!.height).toBeGreaterThanOrEqual(44);
-        const top = await page.locator(".dashboard-top").boundingBox();
-        expect(box!.y).toBeGreaterThanOrEqual(top!.y + top!.height);
-        const dock = await page.locator(".support-controls").boundingBox();
-        expect(
-          Boolean(
-            dock &&
-            box!.x < dock.x + dock.width &&
-            box!.x + box!.width > dock.x &&
-            box!.y < dock.y + dock.height &&
-            box!.y + box!.height > dock.y,
-          ),
-        ).toBe(false);
-
-        expect(box!.x).toBeGreaterThanOrEqual(0);
-        expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+        // Focus can trigger native scroll and the viewport-navigation reveal.
+        // Sample all rectangles in one browser frame, never across scroll states.
+        await expect
+          .poll(async () =>
+            action.evaluate((el) => {
+              const box = el.getBoundingClientRect();
+              const header = document.querySelector(".dashboard-top");
+              const dock = document.querySelector(".support-controls");
+              if (!header || !dock) return null;
+              const top = header.getBoundingClientRect();
+              const support = dock.getBoundingClientRect();
+              const hit = document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              );
+              return {
+                focused: document.activeElement === el,
+                targetSize: box.height >= 44,
+                belowHeader: box.top >= top.bottom,
+                inViewport:
+                  box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight,
+                overlapsDock:
+                  box.left < support.right &&
+                  box.right > support.left &&
+                  box.top < support.bottom &&
+                  box.bottom > support.top,
+                receivesPointer: hit !== null && el.contains(hit),
+              };
+            }),
+          )
+          .toEqual({
+            focused: true,
+            targetSize: true,
+            belowHeader: true,
+            inViewport: true,
+            overlapsDock: false,
+            receivesPointer: true,
+          });
       }
       await page.locator(".overview-welcome").scrollIntoViewIfNeeded();
       await page.screenshot({ path: info.outputPath("attention-first-viewport.png") });

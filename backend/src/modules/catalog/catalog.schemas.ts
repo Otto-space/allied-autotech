@@ -209,7 +209,7 @@ const validPrices = (value: {
   value.compareAtPriceKobo == null ||
   BigInt(value.compareAtPriceKobo) >= BigInt(value.priceKobo);
 export const productCreateBodySchema = z
-  .object(productFields)
+  .object({ ...productFields, sku: productFields.sku.optional() })
   .strict()
   .refine(validProductTiming, {
     path: ["sourcingDaysMax"],

@@ -2,7 +2,7 @@
 import { productTimingLabels, supportsProductTiming } from "@/lib/product-timing";
 
 import { statusLabel } from "@/lib/status-progress";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -230,6 +230,12 @@ function ProductForm({
       isActive: record?.isActive ?? true,
     },
   });
+  useEffect(() => {
+    if (!record && !form.getValues("sku"))
+      form.setValue("sku", `SKU-${crypto.randomUUID().toUpperCase()}`, {
+        shouldValidate: true,
+      });
+  }, [form, record]);
   const errors = form.formState.errors;
   const selectedCategory = useWatch({ control: form.control, name: "categoryId" });
   const family = useWatch({ control: form.control, name: "family" });
@@ -426,7 +432,7 @@ function ProductForm({
                 form.reset({
                   name: "",
                   slug: "",
-                  sku: "",
+                  sku: `SKU-${crypto.randomUUID().toUpperCase()}`,
                   categoryId: "",
                   condition: "",
                   family: "",
@@ -501,9 +507,17 @@ function ProductForm({
               <input
                 {...form.register("sku")}
                 {...common("sku")}
+                readOnly={!record}
+                data-draft-readonly={!record ? "" : undefined}
+                data-draft-context={!record ? "" : undefined}
                 maxLength={80}
                 autoComplete="off"
               />
+              {!record && (
+                <span className="field-hint">
+                  Generated automatically for this product.
+                </span>
+              )}
               {error("sku")}
             </div>
             <div className="field product-field-wide">

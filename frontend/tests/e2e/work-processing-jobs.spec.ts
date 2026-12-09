@@ -110,7 +110,7 @@ test("source/status and signed cursor history survive reload, selection and Back
 }) => {
   const f = await workJobsFixture(page);
   f.rows = Array.from({ length: 28 }, (_, n) => jobRow(n));
-  await page.goto("/admin/processing-jobs");
+  await page.goto("/admin/processing-jobs?utm_source=chatgpt.com");
   await expect(page.locator(".wj-row")).toHaveCount(25);
   await page.getByLabel("Job status", { exact: true }).selectOption("FAILED");
   await page.getByRole("button", { name: "Next", exact: true }).click();

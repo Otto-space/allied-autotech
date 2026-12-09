@@ -6,9 +6,15 @@ export type PublicLaunchMode = "full" | "browse_enquiries" | "catalogue";
 export interface PublicTransactionControls {
   bookingRequestsEnabled: boolean;
   productPurchasesEnabled: boolean;
+  bookingDepositTestEnabled?: boolean;
+  whatsappVehicleIntakeEnabled?: boolean;
 }
 const transactionPath =
   /^\/customers\/(?:parts-quotes|cart|orders|bookings|payments|vehicle-transactions|vehicle-inspections)(?:\/|$)/i;
+
+// Temporary, exact-target staging acceptance for the owner-approved QA booking.
+// No other booking or customer write inherits this exception.
+const stagingQaBookingId = "cc831cc8-6c9b-4066-bfda-213c19533d5e";
 
 /** Mounted at /api/v1 before domain routers. Staff/admin authentication is unchanged. */
 export function publicLaunch(
@@ -26,7 +32,11 @@ export function publicLaunch(
         /^\/auth\/register(?:\/|$)/i.test(request.path) ||
         (isWrite &&
           /^\/(?:public|webhooks)(?:\/|$)/i.test(request.path) &&
-          request.path !== "/webhooks/resend"))
+          request.path !== "/webhooks/resend" &&
+          !(
+            controls.whatsappVehicleIntakeEnabled === true &&
+            request.path === "/webhooks/whatsapp-vehicle-intake"
+          )))
     ) {
       next(
         new AppError({
@@ -56,6 +66,25 @@ export function publicLaunch(
       return;
     }
     if (mode === "full" && isWrite) {
+      // The reviewed staging QA deposit flow is independent of parts checkout.
+      // Only these exact customer payment operations receive this exception;
+      // payment-service authorization and provider guards still apply.
+      const stagingDepositWrite =
+        controls.bookingDepositTestEnabled === true &&
+        request.method === "POST" &&
+        (/^\/customers\/payments\/booking-deposits\/[0-9a-f-]{36}\/?$/i.test(
+          request.path,
+        ) ||
+          /^\/customers\/payments\/[0-9a-f-]{36}\/(?:paystack|attempts\/[0-9a-f-]{36}\/verify)\/?$/i.test(
+            request.path,
+          ));
+      const stagingQaQuoteDecision =
+        controls.bookingDepositTestEnabled === true &&
+        request.method === "POST" &&
+        new RegExp(
+          `^/customers/bookings/${stagingQaBookingId}/quotes/[0-9a-f-]{36}/(?:accept|reject)/?$`,
+          "i",
+        ).test(request.path);
       const bookingWrite =
         /^\/customers\/(?:bookings|vehicle-inspections)(?:\/|$)/i.test(request.path) ||
         /^\/public\/booking-response(?:\/|$)/i.test(request.path);
@@ -64,8 +93,8 @@ export function publicLaunch(
           request.path,
         ) || /^\/purchase\/(?:orders|payments|parts-quotes)(?:\/|$)/i.test(request.path);
       if (
-        (bookingWrite && !controls.bookingRequestsEnabled) ||
-        (purchasingWrite && !controls.productPurchasesEnabled)
+        (bookingWrite && !controls.bookingRequestsEnabled && !stagingQaQuoteDecision) ||
+        (purchasingWrite && !controls.productPurchasesEnabled && !stagingDepositWrite)
       ) {
         next(
           new AppError({

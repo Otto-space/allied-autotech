@@ -1,3 +1,6 @@
+import { createWhatsAppWebhookRouter } from "../providers/messaging/whatsapp-webhook.routes.js";
+import { storeVerifiedWhatsAppIntake } from "../providers/messaging/whatsapp-intake-store.js";
+import { prisma } from "../config/database.js";
 import { partsQuotesRouter } from "../modules/orders/parts-quotes.routes.js";
 import { createPurchaseRouter } from "../modules/orders/purchase.routes.js";
 import { createCategoryMediaRouter } from "../modules/service-operations/category-media.routes.js";
@@ -76,7 +79,7 @@ import {
   createCustomerVehicleSalesRouter,
   createStaffVehicleSalesRouter,
 } from "../modules/vehicle-sales/vehicle-sales.index.js";
-import { env } from "../config/env.js";
+import { bookingDepositTestEnabled, env } from "../config/env.js";
 import {
   createCustomerPaymentsRouter,
   createMonnifyWebhookRouter,
@@ -113,6 +116,8 @@ export function createApiRouter(options: ApiRouterOptions): Router {
     publicLaunch(env.PUBLIC_LAUNCH_MODE, {
       bookingRequestsEnabled: env.BOOKING_REQUESTS_ENABLED,
       productPurchasesEnabled: env.PRODUCT_PURCHASES_ENABLED,
+      bookingDepositTestEnabled: bookingDepositTestEnabled(env),
+      whatsappVehicleIntakeEnabled: env.WHATSAPP_VEHICLE_INTAKE_ENABLED,
     }),
   );
   apiRouter.use("/purchase", createPurchaseRouter());
@@ -179,6 +184,32 @@ export function createApiRouter(options: ApiRouterOptions): Router {
   apiRouter.use("/webhooks/paystack", createPaystackWebhookRouter());
   apiRouter.use("/webhooks/monnify", createMonnifyWebhookRouter());
   apiRouter.use("/webhooks/resend", createResendWebhookRouter());
+  apiRouter.use(
+    "/webhooks/whatsapp-vehicle-intake",
+    createWhatsAppWebhookRouter(
+      env.WHATSAPP_VEHICLE_INTAKE_ENABLED
+        ? {
+            appSecret: env.WHATSAPP_APP_SECRET!,
+            verifyToken: env.WHATSAPP_VERIFY_TOKEN!,
+            policy: {
+              businessAccountId: env.WHATSAPP_BUSINESS_ACCOUNT_ID!,
+              phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID!,
+              allowedSenders: env
+                .WHATSAPP_ALLOWED_SENDERS!.split(",")
+                .map((value) => value.trim()),
+            },
+          }
+        : null,
+      (raw, signature, config) =>
+        storeVerifiedWhatsAppIntake(
+          prisma,
+          raw,
+          signature,
+          config.appSecret,
+          config.policy,
+        ),
+    ),
+  );
   if (env.API_DOCS_ENABLED) {
     apiRouter.get("/openapi.json", (_req, res): void => {
       res.setHeader("Cache-Control", "no-store");

@@ -8,6 +8,25 @@ test.beforeEach(async ({ request, page }) => {
   await bookingRuntimeCapabilities(request, page);
 });
 const root = `/admin/booking-resources?branch=${id(1)}`;
+test("resource form fields stack before narrow laptop widths cause cramped controls", async ({
+  page,
+}) => {
+  const state = await resourceEditorFixture(page);
+  for (const width of [375, 768, 900, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 920 });
+    await page.goto(root);
+    const period = page.locator(".resource-period").first();
+    await expect(period).toBeVisible();
+    const columns = await period.evaluate(
+      (element) => getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    );
+    expect(columns).toBe(width <= 1050 ? 1 : 3);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
+  }
+  expect(state.writes).toEqual([]);
+});
 async function approval(page: Page) {
   await page
     .getByLabel("Approval source", { exact: true })
@@ -57,10 +76,7 @@ for (const [width, collapsed] of [
     await page.setViewportSize({ width, height: 1000 });
     await page.goto(root);
     if (collapsed) {
-      await page.getByRole("button", { name: "Collapse sidebar", exact: true }).click();
-      await expect(
-        page.getByRole("button", { name: "Expand sidebar", exact: true }),
-      ).toBeVisible();
+      await expect(page.locator(".dashboard .sidebar")).toHaveCSS("width", "80px");
     }
     await expect(page).toHaveURL(/\/admin\/booking-resources\?branch=/);
     await expect(page).toHaveTitle(/Workshop resources/);
@@ -551,20 +567,31 @@ for (const role of ["SUPER_ADMIN", "ADMIN"])
     );
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(root);
+    const nav = page.getByRole("navigation", { name: "Admin", exact: true });
+    const policies = nav.getByRole("button", {
+      name: /^Open Workshop policies navigation/,
+    });
     if (role === "SUPER_ADMIN") {
-      await expect(
-        page
-          .getByRole("navigation", { name: "Administration", exact: true })
-          .getByRole("link", { name: "Workshop resources", exact: true }),
-      ).toBeVisible();
+      await expect(policies).toHaveAttribute("data-active", "true");
+      await policies.press("Enter");
+      const resources = nav.getByRole("link", {
+        name: "Workshop resources",
+        exact: true,
+      });
+      await expect(resources).toBeVisible();
+      await expect(resources).toHaveAttribute("href", "/admin/booking-resources");
+      await expect(resources).toHaveAttribute("aria-current", "page");
+      await page.keyboard.press("Escape");
+      await expect(policies).toBeFocused();
       await expect(page.getByLabel("Unit name")).toHaveValue(
         "Synthetic alignment machine",
       );
     } else {
+      await expect(policies).toHaveCount(0);
       await expect(page.getByLabel("Unit name")).toHaveCount(0);
       await expect(
         page
-          .getByRole("navigation", { name: "Administration", exact: true })
+          .getByRole("navigation", { name: "Admin", exact: true })
           .getByRole("link", { name: "Workshop resources", exact: true }),
       ).toHaveCount(0);
       expect(state.readCount).toBe(0);

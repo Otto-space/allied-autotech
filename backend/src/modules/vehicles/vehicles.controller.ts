@@ -25,7 +25,7 @@ import type {
   VehicleFacetQuery,
 } from "./vehicle-discovery.schemas.js";
 
-const validated = <T>(res: Response, location: "body" | "params" | "query") =>
+const validated = <T>(res: Response, location: "body" | "params" | "query" | "headers") =>
   res.locals.validated?.[location] as T;
 const actor = (req: Request) => req.actor as AuthenticatedActor;
 const context = (req: Request): RequestSecurityContext => ({
@@ -127,6 +127,7 @@ export class VehiclesController {
             actor(req),
             validated<VehicleCreateInput>(res, "body"),
             context(req),
+            validated<{ "idempotency-key"?: string }>(res, "headers")["idempotency-key"],
           ),
         ),
       );
