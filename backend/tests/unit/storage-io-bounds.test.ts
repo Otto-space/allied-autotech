@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 const { send } = vi.hoisted(() => ({ send: vi.fn() }));
@@ -206,5 +207,170 @@ describe("bounded storage I/O", () => {
     await expect(adapter.verifyObject(upload)).resolves.toBe(true);
     await expect(adapter.read(upload.key, 9)).resolves.toEqual(Buffer.from("%PDF-test"));
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("S3-compatible checksum verification", () => {
+  const original = Buffer.from("%PDF-synthetic-private-evidence");
+
+  const asset = {
+    key: "private/synthetic-checksum-test",
+    mimeType: "application/pdf",
+    sizeBytes: original.length,
+    checksumSha256: createHash("sha256").update(original).digest("hex"),
+  };
+
+  const matchingMetadata = {
+    ContentLength: original.length,
+    ContentType: asset.mimeType,
+  };
+
+  it("verifies valid stored bytes when provider checksum metadata is absent", async () => {
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockResolvedValueOnce({
+      ContentLength: original.length,
+      Body: body([original]),
+    });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(true);
+
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1]?.[0]).toBeInstanceOf(GetObjectCommand);
+    expect(send.mock.calls[1]?.[0].input.Range).toBeUndefined();
+  });
+
+  it("rejects same-length corrupted stored bytes", async () => {
+    const corrupted = Buffer.from(original);
+    corrupted[corrupted.length - 1] ^= 1;
+
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockResolvedValueOnce({
+      ContentLength: corrupted.length,
+      Body: body([corrupted]),
+    });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(false);
+  });
+
+  it("rejects truncated stored bytes", async () => {
+    const truncated = original.subarray(0, original.length - 1);
+
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockResolvedValueOnce({
+      ContentLength: truncated.length,
+      Body: body([truncated]),
+    });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(false);
+  });
+
+  it("rejects oversized stored bytes and cancels the stream", async () => {
+    const oversized = body([Buffer.concat([original, Buffer.from("extra")])], {
+      stall: true,
+    });
+
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockResolvedValueOnce({ Body: oversized });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(false);
+
+    expect(oversized.cancel).toHaveBeenCalled();
+  });
+
+  it("does not use fallback for incorrect provider checksum metadata", async () => {
+    send.mockResolvedValueOnce({
+      ...matchingMetadata,
+      ChecksumSHA256: Buffer.alloc(32).toString("base64"),
+    });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(false);
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects invalid MIME metadata before downloading bytes", async () => {
+    send.mockResolvedValueOnce({
+      ...matchingMetadata,
+      ContentType: "image/png",
+    });
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).resolves.toBe(false);
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects invalid file signatures even when the actual checksum matches", async () => {
+    const invalid = Buffer.from("not-a-valid-pdf");
+
+    send.mockResolvedValueOnce({
+      ContentLength: invalid.length,
+      ContentType: asset.mimeType,
+    });
+    send.mockResolvedValueOnce({
+      ContentLength: invalid.length,
+      Body: body([invalid]),
+    });
+
+    await expect(
+      new S3ObjectStorageAdapter().verifyObject({
+        ...asset,
+        sizeBytes: invalid.length,
+        checksumSha256: createHash("sha256").update(invalid).digest("hex"),
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it("rejects fallback requests exceeding the verification limit", async () => {
+    const oversized = 20 * 1024 * 1024 + 1;
+
+    send.mockResolvedValueOnce({
+      ...matchingMetadata,
+      ContentLength: oversized,
+    });
+
+    await expect(
+      new S3ObjectStorageAdapter().verifyObject({
+        ...asset,
+        sizeBytes: oversized,
+      }),
+    ).resolves.toBe(false);
+
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("shares the existing deadline with fallback downloads", async () => {
+    const stalled = body([original], {
+      stall: true,
+      stalledCancel: true,
+    });
+
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockResolvedValueOnce({ Body: stalled });
+
+    const result = observe(new S3ObjectStorageAdapter().verifyObject(asset));
+
+    await vi.advanceTimersByTimeAsync(20001);
+
+    expect(result.state).toBe("rejected");
+    expect(result.value).toMatchObject({
+      code: "PROVIDER_UNAVAILABLE",
+      statusCode: 503,
+    });
+
+    expect(stalled.cancel).toHaveBeenCalled();
+  });
+
+  it("preserves safe provider errors during fallback downloads", async () => {
+    send.mockResolvedValueOnce(matchingMetadata);
+    send.mockRejectedValueOnce(
+      Object.assign(new Error("Private provider details"), {
+        name: "AccessDenied",
+      }),
+    );
+
+    await expect(new S3ObjectStorageAdapter().verifyObject(asset)).rejects.toMatchObject({
+      code: "PROVIDER_UNAVAILABLE",
+      statusCode: 503,
+    });
   });
 });

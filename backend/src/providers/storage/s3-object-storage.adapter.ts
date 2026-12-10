@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   GetObjectCommand,
   DeleteObjectCommand,
@@ -124,10 +125,47 @@ export class S3ObjectStorageAdapter implements ObjectStoragePort, MediaStoragePo
         signal.throwIfAborted();
         const metadataMatches =
           metadata.ContentLength === request.sizeBytes &&
-          metadata.ContentType === request.mimeType &&
-          metadata.ChecksumSHA256 ===
-            Buffer.from(request.checksumSha256, "hex").toString("base64");
+          metadata.ContentType === request.mimeType;
         if (!metadataMatches) return false;
+
+        const expectedChecksum = Buffer.from(request.checksumSha256, "hex").toString(
+          "base64",
+        );
+
+        // A supplied but incorrect checksum is invalid evidence.
+        // Only absent provider checksum metadata permits byte verification.
+        if (metadata.ChecksumSHA256 !== undefined) {
+          if (metadata.ChecksumSHA256 !== expectedChecksum) return false;
+        } else {
+          // S3-compatible providers may store valid bytes without exposing
+          // SHA-256 through HeadObject. Verify the actual stored object.
+          const maximumVerificationBytes = 20 * 1024 * 1024;
+          if (
+            !Number.isSafeInteger(request.sizeBytes) ||
+            request.sizeBytes < 1 ||
+            request.sizeBytes > maximumVerificationBytes
+          )
+            return false;
+
+          const object = await this.client.send(
+            new GetObjectCommand({
+              Bucket: bucket,
+              Key: request.key,
+            }),
+            { abortSignal: signal },
+          );
+
+          const bytes = await readStorageBody(object, request.sizeBytes, signal);
+
+          signal.throwIfAborted();
+
+          return (
+            bytes !== undefined &&
+            bytes.length === request.sizeBytes &&
+            matchesAllowedFileSignature(request.mimeType, bytes) &&
+            createHash("sha256").update(bytes).digest("base64") === expectedChecksum
+          );
+        }
         const object = await this.client.send(
           new GetObjectCommand({
             Bucket: bucket,

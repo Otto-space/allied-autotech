@@ -13,6 +13,11 @@ import { issuePaymentEvidenceTicket } from "../../src/common/security/payment-ev
 import { VehiclesService } from "../../src/modules/vehicles/vehicles.service.js";
 import { VehicleSalesService } from "../../src/modules/vehicle-sales/vehicle-sales.service.js";
 import { PaymentsService } from "../../src/modules/payments/payments.service.js";
+import { paymentTestSession } from "../helpers/payment-session.js";
+import {
+  fixtureAcceptedReview,
+  reviewFixtureOrderForPayment,
+} from "../helpers/purchase-review.js";
 
 const context = { requestId: "unconfigured-storage", ipAddress: null, userAgent: null };
 const file = {
@@ -37,7 +42,7 @@ async function account(role: "ADMIN" | "CUSTOMER") {
     userId: user.id,
     email: user.email,
     role,
-    sessionId: randomUUID(),
+    sessionId: await paymentTestSession(user.id, role),
     mfaRequired: role === "ADMIN",
     mfaVerifiedAt: role === "ADMIN" ? new Date() : null,
   };
@@ -160,9 +165,15 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         },
       });
       const service = new PaymentsService();
+      await reviewFixtureOrderForPayment(order.id);
       await service.createIntent(
         actor,
-        { targetType: "ORDER", targetId: order.id, purpose: "ORDER_PAYMENT" },
+        {
+          targetType: "ORDER",
+          targetId: order.id,
+          purpose: "ORDER_PAYMENT",
+          acceptedReview: await fixtureAcceptedReview(order.id),
+        },
         randomUUID(),
         context,
       );
