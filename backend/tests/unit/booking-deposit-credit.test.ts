@@ -28,7 +28,9 @@ describe("booking deposit invoice credit", () => {
 
   it("rejects a deposit that no longer matches the accepted quote", () => {
     expect(() => bookingDepositCredit({ ...paid, depositBaseKobo: 900_000n })).toThrow();
-    expect(() => bookingDepositCredit({ ...paid, depositAmountKobo: 300_000n })).toThrow();
+    expect(() =>
+      bookingDepositCredit({ ...paid, depositAmountKobo: 300_000n }),
+    ).toThrow();
     expect(() => bookingDepositCredit({ ...paid, refundedKobo: 200_001n })).toThrow();
   });
 

@@ -67,13 +67,11 @@ describe("WhatsApp vehicle intake application wiring", () => {
     env.PRIVATE_TESTING_PASSWORD = "a".repeat(64);
     env.PUBLIC_LAUNCH_MODE = "catalogue";
     const app = createApp({ checkReadiness: async () => undefined });
-    const challenge = await request(app)
-      .get(endpoint)
-      .query({
-        "hub.mode": "subscribe",
-        "hub.verify_token": "test-token",
-        "hub.challenge": "123",
-      });
+    const challenge = await request(app).get(endpoint).query({
+      "hub.mode": "subscribe",
+      "hub.verify_token": "test-token",
+      "hub.challenge": "123",
+    });
     expect(challenge.status).toBe(200);
     expect(challenge.text).toBe("123");
     expect((await request(app).get(`${endpoint}/extra`)).status).toBe(401);

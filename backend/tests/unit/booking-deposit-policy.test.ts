@@ -31,7 +31,13 @@ describe("approved quotation booking deposit", () => {
     ]) {
       expect(bookingDepositCaptureWithinWindow({ ...window, capturedAt })).toBe(false);
     }
-    expect(bookingDepositCaptureWithinWindow({ ...window, termsAcceptedAt: null, capturedAt: new Date("2026-11-23T10:15:00Z") })).toBe(false);
+    expect(
+      bookingDepositCaptureWithinWindow({
+        ...window,
+        termsAcceptedAt: null,
+        capturedAt: new Date("2026-11-23T10:15:00Z"),
+      }),
+    ).toBe(false);
   });
   it("requires explicit deposit terms and an identified accepted quotation", () => {
     const accepted = {

@@ -62,7 +62,10 @@ export const names = readdirSync(migrationsDirectory, { withFileTypes: true })
 if (names.length !== expectedCount || names.at(-1) !== expectedLast) {
   throw new Error("The source no longer has the expected first 59 migrations");
 }
-if (crlfMigrations.size !== 6 || [...crlfMigrations].some((name) => !names.includes(name))) {
+if (
+  crlfMigrations.size !== 6 ||
+  [...crlfMigrations].some((name) => !names.includes(name))
+) {
   throw new Error("The six historical CRLF migrations are no longer present");
 }
 

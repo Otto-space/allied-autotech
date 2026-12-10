@@ -74,7 +74,9 @@ it("explains resource allocation, rollback, cleanup and unknown legacy work with
   expect(customer.steps.join(" ")).toContain("does not offer or reserve new times");
 
   expect(customer.steps.join(" ")).toContain("Overview prioritises booked vehicles");
-  expect(customer.steps.join(" ")).toContain("changing a default does not change bookings");
+  expect(customer.steps.join(" ")).toContain(
+    "changing a default does not change bookings",
+  );
   expect(customer.steps.join(" ")).toContain("does not create a payment");
 });
 
@@ -91,7 +93,6 @@ it("explains available late alternatives and preserves actual arrival facts", ()
   ])
     expect(text).toContain(phrase);
 });
-
 
 it("distinguishes saved account details from booking submission", () => {
   const article = learningArticles.find((row) => row.id === "service-request")!;

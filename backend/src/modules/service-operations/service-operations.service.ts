@@ -2406,7 +2406,11 @@ export class ServiceOperationsService {
           data: { status: "CANCELLED", cancelledAt: now },
         });
       if (approvedDepositDisposition === "FULL_REFUND_REVIEW")
-        await requestEarlyBookingDepositRefundReview(transaction, booking.id, actor.userId);
+        await requestEarlyBookingDepositRefundReview(
+          transaction,
+          booking.id,
+          actor.userId,
+        );
       await cancelPendingReminders(transaction, id);
       await transaction.bookingRescheduleRequest.updateMany({
         where: { bookingId: id, status: "PENDING" },
@@ -3496,7 +3500,9 @@ export class ServiceOperationsService {
       // were granted. Owner/admin reviewers without staff profiles remain eligible.
       if (actor.role === "STAFF") {
         const reviewer = await this.repository.staffProfile(actor.userId, transaction);
-        if (!isIndependentQuotationReviewer(reviewer?.id ?? null, quote.createdByStaff.id))
+        if (
+          !isIndependentQuotationReviewer(reviewer?.id ?? null, quote.createdByStaff.id)
+        )
           throw serviceOperationForbidden();
       }
       if (
