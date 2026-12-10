@@ -12,13 +12,17 @@ describe.skipIf(!runDatabaseTests)("booking deposit database controls", () => {
     expect(definitions).toHaveLength(1);
     const definition = definitions[0]!.definition;
     expect(definition).toContain("approved-quote-deposit-20-v1");
-    expect(definition).toContain('b."depositPolicyVersion" = \'approved-quote-deposit-20-v1\'');
+    expect(definition).toContain(
+      "b.\"depositPolicyVersion\" = 'approved-quote-deposit-20-v1'",
+    );
     expect(definition).toContain('b."depositPaidAt" IS NOT NULL');
     expect(definition).toContain('p."id" IS NOT NULL');
     expect(definition).toContain('b."depositBaseKobo" = q."totalKobo"');
     expect(definition).toContain('b."bookingSlotId" IS NULL');
     expect(definition).toContain('b."depositBaseKobo" IS DISTINCT FROM q."totalKobo"');
-    expect(definition).toContain('Paid booking deposit and accepted quotation are inconsistent');
+    expect(definition).toContain(
+      "Paid booking deposit and accepted quotation are inconsistent",
+    );
   });
 
   it("preserves legacy snapshots and restricts the new 20% policy to its version", async () => {

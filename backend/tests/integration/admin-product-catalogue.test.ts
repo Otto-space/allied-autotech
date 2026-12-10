@@ -96,13 +96,10 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       ).toMatchObject(timing);
       expect(
         (
-          await request(app)
-            .patch(`${endpoint}/${row.id}`)
-            .set(actor.headers)
-            .send({
-              preparationMinutes: 15,
-              expectedUpdatedAt: row.updatedAt.toISOString(),
-            })
+          await request(app).patch(`${endpoint}/${row.id}`).set(actor.headers).send({
+            preparationMinutes: 15,
+            expectedUpdatedAt: row.updatedAt.toISOString(),
+          })
         ).status,
       ).toBe(409);
       const clear = await request(app)
