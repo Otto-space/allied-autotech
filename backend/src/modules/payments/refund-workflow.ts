@@ -141,7 +141,10 @@ export async function requestEarlyBookingDepositRefundReview(
   const policy = await currentPolicy(tx, "cancellation");
   for (const attempt of attempts) {
     await tx.$queryRaw`SELECT "id" FROM "PaymentAttempt" WHERE "id" = ${attempt.id}::uuid FOR UPDATE`;
-    const key = hashToken("refund-idempotency", `booking-early-cancellation:${attempt.id}`);
+    const key = hashToken(
+      "refund-idempotency",
+      `booking-early-cancellation:${attempt.id}`,
+    );
     if (await tx.refund.findUnique({ where: { idempotencyKeyHash: key } })) continue;
     const committed =
       (

@@ -499,7 +499,10 @@ export function createWorkforceRouter(): Router {
           break;
         case "bookingQuotation":
           res.set("Cache-Control", "private, no-store");
-          data = await new ServiceOperationsService().workforceQuotationBooking(actor, id);
+          data = await new ServiceOperationsService().workforceQuotationBooking(
+            actor,
+            id,
+          );
           break;
         case "bookingAlternativeOptions":
           res.set("Cache-Control", "private, no-store");

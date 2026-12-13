@@ -37,16 +37,14 @@ describe("WhatsApp media retrieval", () => {
   });
   it("never sends the token to an untrusted URL", async () => {
     const { input, metadata } = await setup();
-    const fetcher = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            ...metadata,
-            url: "https://lookaside.fbsbx.com.attacker.test/file",
-          }),
-        ),
-      );
+    const fetcher = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ...metadata,
+          url: "https://lookaside.fbsbx.com.attacker.test/file",
+        }),
+      ),
+    );
     await expect(fetchWhatsAppPhoto(input, config, fetcher)).rejects.toThrow(
       "unavailable",
     );

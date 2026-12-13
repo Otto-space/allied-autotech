@@ -265,7 +265,10 @@ export function renderSpec(template, input, manifest, keys) {
     );
     for (const name of ["PAYSTACK_LIVE_ENABLED", "PAYMENT_RECONCILIATION_ENABLED"]) {
       if (component.name === "identity-worker") {
-        requireValue(flags[name] === undefined, "Identity worker cannot enable payments.");
+        requireValue(
+          flags[name] === undefined,
+          "Identity worker cannot enable payments.",
+        );
       } else {
         requireValue(
           flags[name]?.value === "false",
