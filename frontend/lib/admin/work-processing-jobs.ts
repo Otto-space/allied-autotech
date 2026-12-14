@@ -43,6 +43,10 @@ export const currentJobSchema = z.discriminatedUnion("source", [
           "CONSENT_WITHDRAWN",
           "NO_RECIPIENT",
           "SUPPORT_REPLY_ADDRESS_MISSING",
+          "STALE_BOOKING_REMINDER",
+          "STAGING_RECIPIENT_NOT_ALLOWLISTED",
+          "NOTIFICATION_DELIVERY_REJECTED",
+          "MARKETING_DISABLED",
         ])
         .nullable()
         .optional(),
@@ -60,10 +64,14 @@ export type CurrentJob = z.infer<typeof currentJobSchema>;
 export function jobSuppressionExplanation(row: CurrentJob) {
   if (row.source !== "OUTBOX" || !row.deliverySuppressionReason) return null;
   return {
-    CHANNEL_DISABLED: "Email delivery is disabled.",
-    CONSENT_WITHDRAWN: "Operational email consent is off.",
+    CHANNEL_DISABLED: "This delivery channel is disabled.",
+    CONSENT_WITHDRAWN: "The recipient has withdrawn consent for operational messages.",
     NO_RECIPIENT: "No customer email address is available.",
     SUPPORT_REPLY_ADDRESS_MISSING: "The support reply address needs configuration.",
+    STALE_BOOKING_REMINDER: "The booking changed; this reminder is no longer current.",
+    STAGING_RECIPIENT_NOT_ALLOWLISTED: "Staging recipient is not allowlisted.",
+    NOTIFICATION_DELIVERY_REJECTED: "The notification was rejected by delivery policy.",
+    MARKETING_DISABLED: "Marketing delivery is disabled.",
   }[row.deliverySuppressionReason];
 }
 export type QueueJob = z.infer<typeof queueJob>;
@@ -171,9 +179,13 @@ export function parseCurrentJob(value: unknown, key: string) {
   if (
     row.source === "OUTBOX" &&
     row.deliverySuppressionReason &&
-    (row.eventType !== "support.customer-email.requested" ||
-      row.aggregateType !== "SupportCustomerEmail" ||
-      !["FAILED", "DEAD_LETTER"].includes(row.status))
+    !(
+      ((row.eventType === "support.customer-email.requested" &&
+        row.aggregateType === "SupportCustomerEmail") ||
+        (row.eventType === "notification.delivery.requested" &&
+          row.aggregateType === "Notification")) &&
+      ["FAILED", "DEAD_LETTER"].includes(row.status)
+    )
   )
     throw Error("Unexpected delivery diagnostic scope");
   if (jobKey(row) !== key) throw Error("Unexpected current job");

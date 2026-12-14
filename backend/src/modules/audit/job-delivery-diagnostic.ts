@@ -1,10 +1,30 @@
-// Only these recorded support-email outcomes may leave the private queue record.
-// Never return raw errors or infer suppression from an attempt count.
+// Only explicitly allowlisted delivery outcomes may leave private queue records.
+// Raw provider errors, recipient data and encrypted payloads are never exposed.
 export const supportDeliverySuppressionReasons = [
   "CHANNEL_DISABLED",
   "CONSENT_WITHDRAWN",
   "NO_RECIPIENT",
   "SUPPORT_REPLY_ADDRESS_MISSING",
+] as const;
+
+export const notificationDeliverySuppressionReasons = [
+  "CHANNEL_DISABLED",
+  "CONSENT_WITHDRAWN",
+  "STALE_BOOKING_REMINDER",
+  "STAGING_RECIPIENT_NOT_ALLOWLISTED",
+  "NOTIFICATION_DELIVERY_REJECTED",
+  "MARKETING_DISABLED",
+] as const;
+
+export const deliverySuppressionReasons = [
+  "CHANNEL_DISABLED",
+  "CONSENT_WITHDRAWN",
+  "NO_RECIPIENT",
+  "SUPPORT_REPLY_ADDRESS_MISSING",
+  "STALE_BOOKING_REMINDER",
+  "STAGING_RECIPIENT_NOT_ALLOWLISTED",
+  "NOTIFICATION_DELIVERY_REJECTED",
+  "MARKETING_DISABLED",
 ] as const;
 
 export function jobDeliveryDiagnostic(row: {
@@ -13,19 +33,30 @@ export function jobDeliveryDiagnostic(row: {
   status: string;
   lastError: string | null;
 }) {
+  if (!["FAILED", "DEAD_LETTER"].includes(row.status)) return null;
+
   if (
-    row.eventType !== "support.customer-email.requested" ||
-    row.aggregateType !== "SupportCustomerEmail" ||
-    !["FAILED", "DEAD_LETTER"].includes(row.status)
+    row.eventType === "support.customer-email.requested" &&
+    row.aggregateType === "SupportCustomerEmail"
   )
-    return null;
-  return (
-    supportDeliverySuppressionReasons.find((reason) => reason === row.lastError) ?? null
-  );
+    return (
+      supportDeliverySuppressionReasons.find((reason) => reason === row.lastError) ?? null
+    );
+
+  if (
+    row.eventType === "notification.delivery.requested" &&
+    row.aggregateType === "Notification"
+  )
+    return (
+      notificationDeliverySuppressionReasons.find((reason) => reason === row.lastError) ??
+      null
+    );
+
+  return null;
 }
 
-// Kept inside the atomic update predicate so a concurrent suppression cannot be
-// cleared by an operator who inspected the job before its delivery state changed.
+// Keep support-email suppression inside the atomic update predicate. Notification
+// retries intentionally re-evaluate runtime channel and consent checks in the worker.
 export const unsuppressedJobPredicate = {
   OR: [
     { lastError: null },

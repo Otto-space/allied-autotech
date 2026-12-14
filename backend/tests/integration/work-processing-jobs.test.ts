@@ -273,11 +273,12 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         prisma.outboxEvent.create({
           data: {
             eventId: randomUUID(),
-            aggregateType: "NOTIFICATION",
+            aggregateType: "Notification",
             aggregateId: note.id,
             eventType: "notification.delivery.requested",
             payload: { private: "PRIVATE-JOB-CANARY" },
             status: "DEAD_LETTER",
+            lastError: "CHANNEL_DISABLED",
             attempts: 0,
           },
         });
@@ -503,6 +504,20 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       ).toBe(200);
     });
     it("atomically resets matching notification delivery and rolls back a missing delivery", async () => {
+      const inspectedNotification = await read("outbox", notificationJob).query({
+        diagnostics: "safe_delivery",
+      });
+      expect(inspectedNotification.status).toBe(200);
+      const notificationRow = currentOperationalJobResponseSchema.parse(
+        inspectedNotification.body.data,
+      );
+      expect(notificationRow).toMatchObject({
+        eventType: "notification.delivery.requested",
+        aggregateType: "Notification",
+        deliverySuppressionReason: "CHANNEL_DISABLED",
+      });
+      expect(notificationRow).not.toHaveProperty("lastError");
+      expect(notificationRow).not.toHaveProperty("payload");
       const beforeMissing = await prisma.outboxEvent.findUniqueOrThrow({
         where: { id: mismatchedJob },
       });
