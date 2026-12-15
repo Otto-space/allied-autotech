@@ -73,6 +73,44 @@ for (const [width, height] of [
         await page.screenshot({ path: info.outputPath("suppression-explanation.png") });
       expect(f.writes).toEqual([]);
     });
+
+    test("notification channel restriction permits a safeguarded retry review", async ({
+      page,
+    }) => {
+      const f = await workJobsFixture(page);
+      const row = jobRow(1);
+
+      if (row.source !== "OUTBOX") throw Error("Expected outbox fixture");
+
+      f.rows = [
+        {
+          ...row,
+          aggregateType: "Notification",
+          status: "DEAD_LETTER",
+          deliverySuppressionReason: "CHANNEL_DISABLED",
+        },
+      ];
+
+      await page.goto("/admin/processing-jobs");
+      await openFirst(page);
+
+      await expect(page.locator(".wj-retry")).toContainText(
+        "Previous delivery attempt was blocked",
+      );
+
+      await expect(
+        page.getByRole("heading", { name: "Review a retry", exact: true }),
+      ).toBeVisible();
+
+      await expect(
+        page.getByRole("button", { name: "Review job retry", exact: true }),
+      ).toBeVisible();
+
+      await review(page);
+      await expect(page.getByRole("dialog")).toBeVisible();
+
+      expect(f.writes).toEqual([]);
+    });
   });
 }
 for (const width of [320, 375, 430, 768, 1280, 1440, 1920])
