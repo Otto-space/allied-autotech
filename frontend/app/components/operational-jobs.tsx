@@ -17,6 +17,7 @@ import { formatStockInstant } from "@/lib/admin/work-vehicle-detail";
 import {
   jobAttempts,
   jobSuppressionExplanation,
+  jobRetryRestrictionExplanation,
   jobKey,
   jobName,
   jobPageParams,
@@ -720,16 +721,18 @@ function JobWorkspace({
                     <JobFacts row={row} />
                     <section className="wj-retry">
                       <h3>
-                        {jobSuppressionExplanation(row)
+                        {jobRetryRestrictionExplanation(row)
                           ? "Delivery restriction"
                           : "Review a retry"}
                       </h3>
-                      {jobSuppressionExplanation(row) ? (
+                      {jobRetryRestrictionExplanation(row) ? (
                         <p className="notice">
-                          Delivery is suppressed: {jobSuppressionExplanation(row)} A
-                          manual retry is unavailable. Review the authorised support
-                          delivery history and resolve the recorded restriction through
-                          its normal workflow. Do not change consent to resend this job.
+                          Delivery is suppressed: {jobRetryRestrictionExplanation(row)}{" "}
+                          {row.source === "OUTBOX" &&
+                          row.eventType === "support.customer-email.requested" &&
+                          row.aggregateType === "SupportCustomerEmail"
+                            ? "Review the authorised support delivery history and resolve the recorded restriction through its normal workflow. Do not change consent to resend this job."
+                            : "Resolve the notification restriction through its normal workflow. Do not override recipient consent or delivery policy to resend this job."}
                         </p>
                       ) : !["FAILED", "DEAD_LETTER"].includes(row.status) ? (
                         <p className="notice">
@@ -744,6 +747,16 @@ function JobWorkspace({
                         </p>
                       ) : (
                         <>
+                          {jobSuppressionExplanation(row) && (
+                            <p className="notice">
+                              Previous delivery attempt was blocked:{" "}
+                              {jobSuppressionExplanation(row)} After restoring the
+                              delivery channel, an administrator may review a retry. The
+                              worker rechecks current channel availability, recipient
+                              consent, booking freshness and staging recipient allowlist.
+                              A retry does not bypass these safeguards.
+                            </p>
+                          )}
                           <p>
                             Investigate the failure and previous processing before
                             retrying. Queueing does not confirm completion.

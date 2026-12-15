@@ -74,6 +74,19 @@ export function jobSuppressionExplanation(row: CurrentJob) {
     MARKETING_DISABLED: "Marketing delivery is disabled.",
   }[row.deliverySuppressionReason];
 }
+export function jobRetryRestrictionExplanation(row: CurrentJob) {
+  const explanation = jobSuppressionExplanation(row);
+
+  if (
+    row.source === "OUTBOX" &&
+    row.eventType === "notification.delivery.requested" &&
+    row.aggregateType === "Notification" &&
+    row.deliverySuppressionReason === "CHANNEL_DISABLED"
+  )
+    return null;
+
+  return explanation;
+}
 export type QueueJob = z.infer<typeof queueJob>;
 export const jobKey = (row: { id: string; source: string }) =>
   `${row.source === "OUTBOX" ? "outbox" : "webhook"}:${row.id}`;
