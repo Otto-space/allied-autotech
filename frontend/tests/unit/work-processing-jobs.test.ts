@@ -6,6 +6,7 @@ import {
   parseCurrentJob,
   validateJobRetry,
   jobSuppressionExplanation,
+  jobRetryRestrictionExplanation,
   type CurrentJob,
 } from "@/lib/admin/work-processing-jobs";
 const id = "d1000000-0000-4000-8000-000000400000",
@@ -34,8 +35,45 @@ it("accepts legacy inspection but rejects private or contradictory suppression d
     deliverySuppressionReason: "CONSENT_WITHDRAWN",
   };
   expect(jobSuppressionExplanation(parseCurrentJob(suppressed, `outbox:${id}`))).toBe(
-    "Operational email consent is off.",
+    "The recipient has withdrawn consent for operational messages.",
   );
+  const notificationSuppressed = {
+    ...row,
+    eventType: "notification.delivery.requested",
+    aggregateType: "Notification",
+    deliverySuppressionReason: "CHANNEL_DISABLED",
+  };
+  expect(
+    jobSuppressionExplanation(parseCurrentJob(notificationSuppressed, `outbox:${id}`)),
+  ).toBe("This delivery channel is disabled.");
+
+  expect(
+    jobRetryRestrictionExplanation(
+      parseCurrentJob(notificationSuppressed, `outbox:${id}`),
+    ),
+  ).toBeNull();
+
+  const notificationConsentRestricted = {
+    ...notificationSuppressed,
+    deliverySuppressionReason: "CONSENT_WITHDRAWN",
+  };
+
+  expect(
+    jobRetryRestrictionExplanation(
+      parseCurrentJob(notificationConsentRestricted, `outbox:${id}`),
+    ),
+  ).toBe("The recipient has withdrawn consent for operational messages.");
+
+  const supportChannelRestricted = {
+    ...suppressed,
+    deliverySuppressionReason: "CHANNEL_DISABLED",
+  };
+
+  expect(
+    jobRetryRestrictionExplanation(
+      parseCurrentJob(supportChannelRestricted, `outbox:${id}`),
+    ),
+  ).toBe("This delivery channel is disabled.");
   for (const change of [
     { deliverySuppressionReason: "private diagnostic" },
     { eventType: "synthetic" },
