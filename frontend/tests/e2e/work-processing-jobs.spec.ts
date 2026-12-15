@@ -56,7 +56,7 @@ for (const [width, height] of [
         page.getByRole("heading", { name: "Delivery restriction", exact: true }),
       ).toBeVisible();
       await expect(page.locator(".wj-retry")).toContainText(
-        "Operational email consent is off.",
+        "The recipient has withdrawn consent for operational messages.",
       );
       await expect(page.locator(".wj-retry")).toContainText("Do not change consent");
       await expect(
