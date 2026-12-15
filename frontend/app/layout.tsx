@@ -1,6 +1,5 @@
 import { getPublicCapabilities } from "@/lib/api/public-capabilities-server";
 import { PublicCapabilitiesProvider } from "./components/public-capabilities";
-import { indexingEnabled } from "@/lib/seo";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { headers } from "next/headers";
@@ -42,7 +41,6 @@ export async function generateMetadata(): Promise<Metadata> {
       default: "Allied AutoTech",
       template: "%s · Allied AutoTech",
     },
-    robots: { index: indexingEnabled(), follow: indexingEnabled() },
     description: !bookingRequestsEnabled
       ? "Explore vehicle care, automotive parts and vehicles, and contact the Allied AutoTech team."
       : "Book trusted vehicle care, track service, and manage your Allied AutoTech account.",
