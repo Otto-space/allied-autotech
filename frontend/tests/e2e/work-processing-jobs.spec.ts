@@ -56,7 +56,7 @@ for (const [width, height] of [
         page.getByRole("heading", { name: "Delivery restriction", exact: true }),
       ).toBeVisible();
       await expect(page.locator(".wj-retry")).toContainText(
-        "Operational email consent is off.",
+        "The recipient has withdrawn consent for operational messages.",
       );
       await expect(page.locator(".wj-retry")).toContainText("Do not change consent");
       await expect(
@@ -71,6 +71,44 @@ for (const [width, height] of [
       await page.locator(".wj-retry").scrollIntoViewIfNeeded();
       if ([320, 1280].includes(width))
         await page.screenshot({ path: info.outputPath("suppression-explanation.png") });
+      expect(f.writes).toEqual([]);
+    });
+
+    test("notification channel restriction permits a safeguarded retry review", async ({
+      page,
+    }) => {
+      const f = await workJobsFixture(page);
+      const row = jobRow(1);
+
+      if (row.source !== "OUTBOX") throw Error("Expected outbox fixture");
+
+      f.rows = [
+        {
+          ...row,
+          aggregateType: "Notification",
+          status: "DEAD_LETTER",
+          deliverySuppressionReason: "CHANNEL_DISABLED",
+        },
+      ];
+
+      await page.goto("/admin/processing-jobs");
+      await openFirst(page);
+
+      await expect(page.locator(".wj-retry")).toContainText(
+        "Previous delivery attempt was blocked",
+      );
+
+      await expect(
+        page.getByRole("heading", { name: "Review a retry", exact: true }),
+      ).toBeVisible();
+
+      await expect(
+        page.getByRole("button", { name: "Review job retry", exact: true }),
+      ).toBeVisible();
+
+      await review(page);
+      await expect(page.getByRole("dialog")).toBeVisible();
+
       expect(f.writes).toEqual([]);
     });
   });
