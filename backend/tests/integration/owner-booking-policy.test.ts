@@ -222,14 +222,12 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           settledAttemptId: paymentAttemptId,
         },
       });
-      const offered = async () =>
-        (
-          await f.operations.publicBookingSlots(f.service.id, {
-            branchId: f.branch.id,
-            limit: 25,
-          })
-        ).items;
-      expect(await offered()).toHaveLength(0);
+      const offered = () =>
+        f.operations.publicBookingSlots(f.service.id, {
+          branchId: f.branch.id,
+          limit: 25,
+        });
+      expect(await offered()).toMatchObject({ items: [] });
       const reason = "Synthetic workshop cancellation before work starts";
       const cancel = () =>
         f.operations.transitionBooking(
@@ -247,7 +245,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         depositPaidAt: paidAt,
         depositForfeitedAt: null,
       });
-      expect(await offered()).toMatchObject([{ id: f.slot.id }]);
+      expect(await offered()).toMatchObject({ items: [{ id: f.slot.id }] });
       expect(
         await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } }),
       ).toMatchObject({
@@ -580,7 +578,13 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           f.operations.createBooking(customer.actor, input, key, context()),
         ),
       );
-      expect(results.map((result) => result.replayed).sort()).toEqual([false, true]);
+      expect(results).toHaveLength(2);
+      expect(results).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ replayed: false }),
+          expect.objectContaining({ replayed: true }),
+        ]),
+      );
       const saved = await prisma.booking.findFirstOrThrow({
         where: { customerId: customer.user.profile!.id },
       });
@@ -680,7 +684,13 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           f.operations.createBooking(customer.actor, input, key, context()),
         ),
       );
-      expect(results.map((value) => value.replayed).sort()).toEqual([false, true]);
+      expect(results).toHaveLength(2);
+      expect(results).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ replayed: false }),
+          expect.objectContaining({ replayed: true }),
+        ]),
+      );
       const records = await prisma.booking.findMany({
         where: { customerId: customer.user.profile!.id },
       });
