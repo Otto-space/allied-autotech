@@ -3037,6 +3037,22 @@ export class ServiceOperationsService {
       transaction,
     );
     if (result.count !== 1) throw staleServiceOperation();
+    if (
+      input.status === "CANCELLED" &&
+      booking.depositPaidAt !== null &&
+      booking.depositPolicyVersion === "approved-quote-deposit-20-v1" &&
+      booking.depositPayment?.settledAttemptId &&
+      assessBookingDepositCancellation({
+        circumstance: "WORKSHOP_CANCELLED",
+        appointmentAt: booking.scheduledAt,
+        assessedAt: now,
+        workStarted: booking.startedAt !== null,
+      }) === "FULL_REFUND_REVIEW"
+    ) {
+      await requestEarlyBookingDepositRefundReview(transaction, id, actor.userId, {
+        settledAttemptId: booking.depositPayment.settledAttemptId,
+      });
+    }
     if (["IN_PROGRESS", "COMPLETED", "CANCELLED", "NO_SHOW"].includes(input.status))
       await transaction.bookingRescheduleRequest.updateMany({
         where: { bookingId: id, status: "PENDING" },
@@ -4175,6 +4191,7 @@ export class ServiceOperationsService {
       scheduledAt: Date;
     },
     updated: {
+      cancellationReason?: string | null;
       status: BookingStatus;
       version: number;
       assignedStaffId: string | null;
@@ -4198,6 +4215,9 @@ export class ServiceOperationsService {
         version: updated.version,
         assignedStaffId: updated.assignedStaffId,
         scheduledAt: updated.scheduledAt.toISOString(),
+        ...(updated.status === "CANCELLED" && updated.cancellationReason
+          ? { cancellationReason: updated.cancellationReason }
+          : {}),
       },
       context,
     });

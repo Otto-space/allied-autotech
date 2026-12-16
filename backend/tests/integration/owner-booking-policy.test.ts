@@ -157,6 +157,131 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
   "Owner booking requests and one-hour reminders",
   () => {
     afterAll(() => prisma.$disconnect());
+    it("releases a paid slot and records one independent refund review on workshop cancellation", async () => {
+      const f = await fixture();
+      const id = f.booking.id;
+      await f.operations.transitionBooking(
+        f.admin.actor,
+        id,
+        {
+          status: "CONFIRMED",
+          expectedVersion: f.booking.version,
+          resourceReviewNote: "Synthetic capacity check before cancellation",
+        },
+        context(),
+      );
+      const paidAt = new Date();
+      const amountKobo = 215000n;
+      const paid = await prisma.booking.update({
+        where: { id },
+        data: {
+          depositBaseKobo: 1075000n,
+          depositBasisPoints: 2000,
+          depositAmountKobo: amountKobo,
+          depositPolicyVersion: "approved-quote-deposit-20-v1",
+          depositTermsAcceptedAt: paidAt,
+          depositPaidAt: paidAt,
+          paymentHoldExpiresAt: new Date(paidAt.getTime() + 1800000),
+          depositPayment: {
+            create: {
+              customerId: f.customer.user.profile!.id,
+              paymentNumber: randomUUID(),
+              purpose: "BOOKING_DEPOSIT",
+              amountKobo,
+              idempotencyKeyHash: randomUUID().replaceAll("-", "").repeat(2),
+              status: "PROCESSING",
+              attempts: {
+                create: {
+                  attemptNumber: 1,
+                  provider: "PAYSTACK",
+                  internalReference: randomUUID(),
+                  status: "SUCCESSFUL",
+                  verificationStatus: "VERIFIED",
+                  amountKobo,
+                  verifiedAmountKobo: amountKobo,
+                  verifiedCurrency: "NGN",
+                  gatewayTransactionId: randomUUID(),
+                  providerReference: randomUUID(),
+                  method: "CARD",
+                  paidAt,
+                  verifiedAt: paidAt,
+                },
+              },
+            },
+          },
+        },
+        include: { depositPayment: { include: { attempts: true } } },
+      });
+      const payment = paid.depositPayment!;
+      const paymentAttemptId = payment.attempts[0]!.id;
+      await prisma.payment.update({
+        where: { id: payment.id },
+        data: {
+          status: "SUCCEEDED",
+          succeededAt: paidAt,
+          settledAttemptId: paymentAttemptId,
+        },
+      });
+      const offered = async () =>
+        (
+          await f.operations.publicBookingSlots(f.service.id, {
+            branchId: f.branch.id,
+            limit: 25,
+          })
+        ).items;
+      expect(await offered()).toHaveLength(0);
+      const reason = "Synthetic workshop cancellation before work starts";
+      const cancel = () =>
+        f.operations.transitionBooking(
+          f.admin.actor,
+          id,
+          { status: "CANCELLED", expectedVersion: paid.version, reason },
+          context(),
+        );
+      await cancel();
+      await expect(cancel()).rejects.toMatchObject({ statusCode: 409 });
+      expect(await prisma.booking.findUniqueOrThrow({ where: { id } })).toMatchObject({
+        status: "CANCELLED",
+        cancellationReason: reason,
+        cancelledAt: expect.any(Date),
+        depositPaidAt: paidAt,
+        depositForfeitedAt: null,
+      });
+      expect(await offered()).toMatchObject([{ id: f.slot.id }]);
+      expect(
+        await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } }),
+      ).toMatchObject({
+        status: "SUCCEEDED",
+        amountKobo,
+        settledAttemptId: paymentAttemptId,
+      });
+      expect(await prisma.refund.findMany({ where: { paymentAttemptId } })).toMatchObject(
+        [
+          {
+            status: "REQUESTED",
+            amountKobo,
+            requestedByUserId: f.admin.actor.userId,
+            reason: expect.stringContaining("Workshop"),
+          },
+        ],
+      );
+      expect(
+        await prisma.auditLog.findMany({
+          where: {
+            entityType: "BOOKING",
+            entityId: id,
+            action: "STATUS_CHANGE",
+            newValues: { path: ["status"], equals: "CANCELLED" },
+          },
+        }),
+      ).toMatchObject([
+        {
+          userId: f.admin.actor.userId,
+          oldValues: { status: "CONFIRMED" },
+          newValues: { status: "CANCELLED", cancellationReason: reason },
+        },
+      ]);
+    });
     for (const disrupted of [false, true])
       it(`alternative proposal preserves ownership, quota and concurrent acceptance (disrupted=${disrupted})`, async () => {
         const f = await fixture();

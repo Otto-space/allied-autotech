@@ -121,16 +121,18 @@ export async function requestFreeCancellationRefund(
   }
 }
 
-/** Bookings cancelled at least 48 hours ahead request full remaining deposit review.
+/** Eligible customer and workshop cancellations request independent deposit review.
  * Never approves, dispatches, forfeits or moves funds. The existing independent
  * refund approval path remains authoritative. */
 export async function requestEarlyBookingDepositRefundReview(
   tx: Prisma.TransactionClient,
   bookingId: string,
   requesterId: string,
+  workshop?: { settledAttemptId: string },
 ) {
   const attempts = await tx.paymentAttempt.findMany({
     where: {
+      ...(workshop ? { id: workshop.settledAttemptId } : {}),
       payment: { bookingId, purpose: "BOOKING_DEPOSIT" },
       status: "SUCCESSFUL",
       verificationStatus: "VERIFIED",
@@ -141,6 +143,13 @@ export async function requestEarlyBookingDepositRefundReview(
   const policy = await currentPolicy(tx, "cancellation");
   for (const attempt of attempts) {
     await tx.$queryRaw`SELECT "id" FROM "PaymentAttempt" WHERE "id" = ${attempt.id}::uuid FOR UPDATE`;
+    if (
+      workshop &&
+      (await tx.paymentDispute.count({
+        where: { paymentAttemptId: attempt.id, status: { not: "WON" } },
+      }))
+    )
+      continue;
     const key = hashToken(
       "refund-idempotency",
       `booking-early-cancellation:${attempt.id}`,
@@ -166,8 +175,9 @@ export async function requestEarlyBookingDepositRefundReview(
         idempotencyKeyHash: key,
         amountKobo: remainder,
         currency: attempt.currency,
-        reason:
-          "Customer booking cancelled with at least 48 hours' notice; full remaining deposit requested for independent refund review",
+        reason: workshop
+          ? "Workshop cancelled before work started; full remaining deposit requested for independent refund review"
+          : "Customer booking cancelled with at least 48 hours' notice; full remaining deposit requested for independent refund review",
         policyVersionId: policy.id,
         policySnapshot: {
           ...policySnapshot(policy),
