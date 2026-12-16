@@ -165797,6 +165797,10 @@
                                 "CONSENT_WITHDRAWN",
                                 "NO_RECIPIENT",
                                 "SUPPORT_REPLY_ADDRESS_MISSING",
+                                "STALE_BOOKING_REMINDER",
+                                "STAGING_RECIPIENT_NOT_ALLOWLISTED",
+                                "NOTIFICATION_DELIVERY_REJECTED",
+                                "MARKETING_DISABLED",
                                 null
                               ],
                               "description": "Plain-text business context; HTML is not accepted or rendered as trusted markup."
@@ -167120,7 +167124,7 @@
                             ],
                             "description": "Workers Item validated by this operation's strict request contract."
                           },
-                          "maxItems": 9,
+                          "maxItems": 11,
                           "description": "Workers validated by this operation's strict request contract."
                         },
                         "operationalAlerts": {

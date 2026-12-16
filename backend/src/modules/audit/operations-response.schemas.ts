@@ -48,10 +48,7 @@ export const currentOperationalJobResponseSchema = z.discriminatedUnion("source"
     .extend({
       status: z.enum(["PENDING", "PROCESSING", "PUBLISHED", "FAILED", "DEAD_LETTER"]),
       publishedAt: date.nullable(),
-      deliverySuppressionReason: z
-        .enum(deliverySuppressionReasons)
-        .nullable()
-        .optional(),
+      deliverySuppressionReason: z.enum(deliverySuppressionReasons).nullable().optional(),
     })
     .strict(),
   operationalJobResponseSchema.options[1]
@@ -124,7 +121,8 @@ export const operationsStatusResponseSchema = z
       })
       .strict()
       .nullable(),
-    workers: z.array(worker).max(9),
+    // Ten core checks and the optional payment reconciliation worker.
+    workers: z.array(worker).max(11),
     operationalAlerts: z
       .array(
         z
