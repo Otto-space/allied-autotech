@@ -3,7 +3,11 @@ import {
   assertSupplementalInvoiceCurrent,
   lockServiceInvoiceBooking,
 } from "./service-invoice-context.js";
-import { assertFinanceGate, policySnapshot } from "../policies/policies.service.js";
+import {
+  assertFinanceGate,
+  assertStatutoryInvoiceGate,
+  policySnapshot,
+} from "../policies/policies.service.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
 import { prisma } from "../../config/database.js";
@@ -345,7 +349,10 @@ export class BillingService {
   ) {
     assertInvoiceOperator(actor);
     return this.database.$transaction(async (transaction) => {
-      if (target === "ISSUED") await assertFinanceGate(transaction);
+      if (target === "ISSUED") {
+        await assertFinanceGate(transaction);
+        await assertStatutoryInvoiceGate(transaction);
+      }
       await lockServiceInvoiceBooking(transaction, id);
       const invoice = await this.repository.lockInvoice(id, transaction);
       if (invoice === null) throw invoiceNotFound();
