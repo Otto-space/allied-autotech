@@ -382,6 +382,13 @@ enum InvoiceStatus {
   VOID
 }
 
+enum SupplyTaxCategory {
+  STANDARD_7_5
+  ZERO_RATED_0
+  EXEMPT
+  UNCLASSIFIED
+}
+
 enum NotificationType {
   BOOKING
   QUOTATION
@@ -1037,6 +1044,8 @@ model Service {
   shortDescription    String?
   pricingType         ServicePricingType          @default(FIXED)
   priceKobo           BigInt?
+  taxCategory         SupplyTaxCategory           @default(UNCLASSIFIED)
+  taxReviewedAt       DateTime?
   currency            String                      @default("NGN") @db.Char(3)
   timingVersion       Int                         @default(0)
   preparationMinutes  Int?
@@ -1246,8 +1255,14 @@ model QuoteItem {
   description    String
   quantity       Int
   unitPriceKobo  BigInt
-  subtotalKobo   BigInt
-  createdAt      DateTime     @default(now())
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
+  createdAt              DateTime          @default(now())
 
   serviceQuote ServiceQuote @relation(fields: [serviceQuoteId], references: [id], onDelete: Cascade)
   product      Product?     @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1288,8 +1303,14 @@ model WorkOrderItem {
   description   String
   quantity      Int
   unitPriceKobo BigInt
-  subtotalKobo  BigInt
-  createdAt     DateTime     @default(now())
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
+  createdAt              DateTime          @default(now())
   updatedAt     DateTime     @updatedAt
 
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
@@ -1350,6 +1371,8 @@ model Product {
   description            String?
   priceKobo              BigInt
   compareAtPriceKobo     BigInt?
+  taxCategory            SupplyTaxCategory      @default(UNCLASSIFIED)
+  taxReviewedAt          DateTime?
   currency               String                 @default("NGN") @db.Char(3)
   isActive               Boolean                @default(true)
   featured               Boolean                @default(false)
@@ -1709,7 +1732,13 @@ model OrderItem {
   sku           String
   unitPriceKobo BigInt
   quantity      Int
-  subtotalKobo  BigInt
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -2746,6 +2775,10 @@ model Invoice {
   documentSnapshot     Json?
   id                   String         @id @default(uuid()) @db.Uuid
   invoiceNumber        String         @unique @db.VarChar(50)
+  statutoryInvoiceNumber String?      @unique @db.VarChar(50)
+  statutorySequenceAllocatedAt DateTime?
+  supplyAt             DateTime?
+  supplyEventBasis     String?        @db.VarChar(80)
   customerId           String?        @db.Uuid
   guestId              String?        @db.Uuid
   orderId              String?        @unique @db.Uuid
@@ -3357,6 +3390,8 @@ model PartsQuote {
   subtotalKobo         BigInt
   taxKobo              BigInt
   totalKobo            BigInt
+  taxCategory          SupplyTaxCategory        @default(UNCLASSIFIED)
+  taxRateBasisPoints   Int                      @default(0)
   currency             String                   @default("NGN") @db.Char(3)
   notes                String
   expiresAt            DateTime
