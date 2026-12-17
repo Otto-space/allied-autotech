@@ -293,6 +293,19 @@ export function assertOrderMoneyMatches(
     }[];
   },
 ) {
+  const taxSnapshotMismatch =
+    allocation.version === 2 &&
+    allocation.lines.some((line) => {
+      const item = order.items.find((value) => value.id === line.orderItemId);
+      return (
+        !item ||
+        item.taxCategory !== line.taxCategory ||
+        item.taxRateBasisPoints !== line.taxRateBasisPoints ||
+        item.taxKobo !== BigInt(line.taxKobo) ||
+        item.taxableBaseKobo !== BigInt(line.taxableBaseKobo) ||
+        item.grossKobo !== BigInt(line.grossKobo)
+      );
+    });
   if (
     BigInt(allocation.subtotalKobo) !== order.subtotalKobo ||
     BigInt(allocation.discountKobo) !== order.discountAmountKobo ||
@@ -305,15 +318,10 @@ export function assertOrderMoneyMatches(
         !item ||
         item.quantity !== line.quantity ||
         item.subtotalKobo !== BigInt(line.subtotalKobo) ||
-        item.unitPriceKobo * BigInt(item.quantity) !== item.subtotalKobo ||
-        (allocation.version === 2 &&
-          (item.taxCategory !== line.taxCategory ||
-            item.taxRateBasisPoints !== line.taxRateBasisPoints ||
-            item.taxKobo !== BigInt(line.taxKobo) ||
-            item.taxableBaseKobo !== BigInt(line.taxableBaseKobo) ||
-            item.grossKobo !== BigInt(line.grossKobo)))
+        item.unitPriceKobo * BigInt(item.quantity) !== item.subtotalKobo
       );
-    })
+    }) ||
+    taxSnapshotMismatch
   )
     throw new Error("Saved monetary allocation does not match the order");
 }

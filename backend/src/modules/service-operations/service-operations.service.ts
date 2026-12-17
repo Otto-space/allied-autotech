@@ -4004,9 +4004,10 @@ export class ServiceOperationsService {
   }
 
   private async bookingTaxCategory(
-    serviceId: string,
+    serviceId: string | null,
     transaction: Prisma.TransactionClient,
   ): Promise<SupplyTaxCategory> {
+    if (!serviceId) throw serviceOperationNotFound();
     const service = await transaction.service.findUnique({
       where: { id: serviceId },
       select: { taxCategory: true },
