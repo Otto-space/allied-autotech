@@ -490,6 +490,44 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         );
       }
     });
+    it("allocates monotonically increasing operational invoice numbers", async () => {
+      const sources = [await order(62), await order(63), await order(64)];
+      const numbers: string[] = [];
+      for (const source of sources) {
+        const response = await post({ sourceType: "ORDER", sourceId: source.id });
+        expect(response.status).toBe(201);
+        const invoiceNumber = response.body.data.invoiceNumber as string;
+        expect(invoiceNumber).toMatch(/^INV-S-\d{16}$/);
+        numbers.push(invoiceNumber);
+      }
+      const suffixes = numbers.map((value) =>
+        BigInt(value.slice("INV-S-".length)),
+      );
+      expect(suffixes[1]).toBeGreaterThan(suffixes[0]!);
+      expect(suffixes[2]).toBeGreaterThan(suffixes[1]!);
+    });
+    it("allocates unique operational invoice numbers across concurrent sources", async () => {
+      const sources = await Promise.all([order(65), order(66), order(67)]);
+      const responses = await Promise.all(
+        sources.map((source) =>
+          post({ sourceType: "ORDER", sourceId: source.id }),
+        ),
+      );
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        201, 201, 201,
+      ]);
+      const numbers = responses.map(
+        (response) => response.body.data.invoiceNumber as string,
+      );
+      expect(numbers.every((value) => /^INV-S-\d{16}$/.test(value))).toBe(true);
+      expect(new Set(numbers).size).toBe(3);
+      const persisted = await prisma.invoice.findMany({
+        where: { orderId: { in: sources.map((source) => source.id) } },
+        select: { invoiceNumber: true },
+      });
+      expect(persisted).toHaveLength(3);
+      expect(new Set(persisted.map((row) => row.invoiceNumber)).size).toBe(3);
+    });
     it("serializes simultaneous creation and retains exactly one source invoice and CREATE audit", async () => {
       const fresh = await order(61),
         body = { sourceType: "ORDER", sourceId: fresh.id };

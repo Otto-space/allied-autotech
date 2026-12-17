@@ -99,7 +99,7 @@ export function InvoiceFilters({
               {...form.register("invoiceNumber")}
               maxLength={50}
               autoComplete="off"
-              placeholder="e.g. INV-20261018-…"
+              placeholder="e.g. INV-S-0000000000000001"
               aria-invalid={!!errors.invoiceNumber}
               aria-describedby={
                 errors.invoiceNumber ? "invoice-filter-invoiceNumber-error" : undefined

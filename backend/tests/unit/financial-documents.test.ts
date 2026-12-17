@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import PDFDocument from "pdfkit";
 import type { Prisma, PrismaClient } from "../../src/generated/prisma/client.js";
 import type { AuthenticatedActor } from "../../src/common/contracts/actor.js";
 import {
@@ -378,6 +379,38 @@ describe("financial document authority", () => {
     expect(documentFilename("invoice", '../INV\r\n"bad')).toBe(
       "invoice----INV---bad.pdf",
     );
+  });
+  it("renders gross before deposit credit and the remaining invoice total separately", async () => {
+    const text = vi.spyOn(PDFDocument.prototype, "text");
+    try {
+      const pdf = await renderFinancialPdf({
+        ...document,
+        lines: [
+          {
+            description: "Synthetic service",
+            quantity: 1,
+            unitPriceKobo: "1000000",
+            subtotalKobo: "1000000",
+          },
+        ],
+        subtotalKobo: "1000000",
+        taxKobo: "75000",
+        depositCreditKobo: "215000",
+        totalKobo: "860000",
+      });
+      const renderedText = text.mock.calls
+        .map(([value]) => (typeof value === "string" ? value : ""))
+        .join("\n");
+      expect(renderedText).toContain("Gross total before deposit credit");
+      expect(renderedText).toContain("NGN 10,750.00");
+      expect(renderedText).toContain("Deposit credit applied");
+      expect(renderedText).toContain("NGN 2,150.00");
+      expect(renderedText).toContain("Invoice total");
+      expect(renderedText).toContain("NGN 8,600.00");
+      expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    } finally {
+      text.mockRestore();
+    }
   });
   it("renders a real bounded PDF with bundled font, including multi-page lines", async () => {
     const pdf = await renderFinancialPdf({

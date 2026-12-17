@@ -232,6 +232,13 @@ export function renderFinancialPdf(
           pair("Delivery", documentMoney(document.deliveryKobo));
         pair("Subtotal", documentMoney(document.subtotalKobo));
         pair("Tax", documentMoney(document.taxKobo));
+        const depositCredit = BigInt(document.depositCreditKobo);
+        if (depositCredit > 0n) {
+          pair(
+            "Gross total before deposit credit",
+            documentMoney((BigInt(document.totalKobo) + depositCredit).toString()),
+          );
+        }
         pair("Deposit credit applied", documentMoney(document.depositCreditKobo));
         pair("Invoice total", documentMoney(document.totalKobo), true);
         if (document.servicePaymentPlan) {
