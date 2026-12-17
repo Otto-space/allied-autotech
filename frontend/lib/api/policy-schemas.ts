@@ -46,12 +46,16 @@ export const financeSettingsSchema = z.object({
   paymentTerms: z.string().trim().min(10).max(1000),
   invoiceTaxId: invoiceIdentifierSchema.optional(),
   invoiceCacNumber: invoiceIdentifierSchema.optional(),
-  applicability: z.literal("ALL_PRODUCTS_AND_SERVICES"),
+  applicability: z.enum(["ALL_PRODUCTS_AND_SERVICES", "LINE_LEVEL"]),
+  statutoryInvoiceReady: z.boolean().optional(),
 });
-// Historical policy versions remain readable; new approvals require verified identity.
+// Historical versions remain readable. v1.2.2 keeps statutory readiness blocked.
 export const financeApprovalSettingsSchema = financeSettingsSchema.extend({
-  invoiceTaxId: invoiceIdentifierSchema,
-  invoiceCacNumber: invoiceIdentifierSchema,
+  deliveryTaxable: z.literal(false),
+  invoiceTaxId: invoiceIdentifierSchema.optional(),
+  invoiceCacNumber: invoiceIdentifierSchema.optional(),
+  applicability: z.literal("LINE_LEVEL"),
+  statutoryInvoiceReady: z.literal(false),
 });
 
 export const parseFinanceHistory = (value: unknown) => {

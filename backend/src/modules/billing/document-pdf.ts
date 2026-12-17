@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { env } from "../../config/env.js";
 import { fileURLToPath } from "node:url";
 import type {
   InvoiceDocument,
@@ -170,6 +171,10 @@ export function renderFinancialPdf(
         22,
         ink,
       );
+      if (env.DEPLOYMENT_ENV === "staging") {
+        paragraph("STAGING — SYNTHETIC DATA — DO NOT POST TO COMPANY LEDGER", 10, red);
+        if (invoice) paragraph("STAGING — NOT A TAX INVOICE", 12, red);
+      }
       if (invoice) {
         paragraph(
           `${reference} | ${document.status === "DRAFT" ? "Draft - not issued" : document.status === "PAID" ? "Paid" : document.status === "VOID" ? "Void" : "Issued"}`,
