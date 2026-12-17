@@ -1062,6 +1062,7 @@ model Service {
   enquiries    Enquiry[]
 
   @@index([isActive])
+  @@index([taxCategory])
   @@index([pricingType, isActive])
   @@index([isActive, name, id])
   @@index([isActive, createdAt(sort: Desc), id(sort: Desc)])
@@ -1391,6 +1392,7 @@ model Product {
   reviews         Review[]
   compatibilities ProductCompatibility[]
 
+  @@index([taxCategory])
   @@index([condition, classification])
   @@index([family, isActive])
   @@index([brandKey, categoryId], map: "Product_brand_key_category_idx")
@@ -2814,6 +2816,7 @@ model Invoice {
   @@index([guestId, createdAt])
   @@index([customerId, createdAt])
   @@index([status])
+  @@index([supplyAt])
 }
 
 model Notification {
