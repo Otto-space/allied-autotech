@@ -1,6 +1,7 @@
 import { validateWorkshopResourceReferences } from "./workshop-resource-policy.js";
 import { lockWorkforce } from "../organization/workforce-access.service.js";
-import { financeSettingsSchema, type PublishPolicyInput } from "./policies.schemas.js";
+import { financeSettingsSchema } from "./finance-settings.schemas.js";
+import type { PublishPolicyInput } from "./policies.schemas.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
 import { bookingDepositTestEnabled, env } from "../../config/env.js";

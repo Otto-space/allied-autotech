@@ -42,9 +42,21 @@ const approvalEvidenceDefault =
   "The project coordinator reports that the Managing Director (Chinwi Osaro) and Accounts (Chider Mbachu) approved Financial and Commercial Operations Policy v1.2.2 and instructed the team to proceed. This is a staging policy record only; it is not a signed statutory or legal certificate.";
 
 const invoiceFields = [
-  { name: "invoiceName", label: "Trading name (staging preview)", min: 2, max: 200 },
-  { name: "invoiceAddress", label: "Operating address (staging preview)", min: 10, max: 500 },
-  { name: "paymentTerms", label: "Payment terms", min: 10, max: 1000 },
+  {
+    name: "invoiceName",
+    label: "Trading name (staging preview)",
+    min: 2,
+    max: 200,
+    optional: false,
+  },
+  {
+    name: "invoiceAddress",
+    label: "Operating address (staging preview)",
+    min: 10,
+    max: 500,
+    optional: false,
+  },
+  { name: "paymentTerms", label: "Payment terms", min: 10, max: 1000, optional: false },
   {
     name: "invoiceTaxId",
     label: "Verified Tax ID (optional until supplied)",
@@ -414,7 +426,10 @@ function FinanceEditor({
           label,
           value: settings.data[name] ?? "Not supplied for staging",
         })),
-        { label: "VAT", value: "7.5% only on standard-rated supplies; line-level classification" },
+        {
+          label: "VAT",
+          value: "7.5% only on standard-rated supplies; line-level classification",
+        },
         { label: "Zero-rated / exempt", value: "Distinct categories; both have 0% VAT" },
         { label: "Discounts", value: "Allocated before VAT" },
         { label: "Rounding", value: "Half-up to nearest kobo per tax bucket/order" },
@@ -599,9 +614,7 @@ function FinanceEditor({
         <>
           <CurrentPolicy state={record.data} />
           {!canApprove ? (
-            <Feedback
-              message="An active financial-policy approval permission is required to publish a version, including for Super Admin."
-            />
+            <Feedback message="An active financial-policy approval permission is required to publish a version, including for Super Admin." />
           ) : (
             <form
               data-draft-key="finance-policy:1"
@@ -649,7 +662,9 @@ function FinanceEditor({
                           aria-describedby={
                             invalidField === name ? "finance-validation" : undefined
                           }
-                          defaultValue={previous.success ? (previous.data[name] ?? "") : ""}
+                          defaultValue={
+                            previous.success ? (previous.data[name] ?? "") : ""
+                          }
                         />
                       </div>
                     );
@@ -786,9 +801,7 @@ export function FinancePolicy() {
       ) : (
         !profile.loading && (
           <>
-            <Feedback
-              message="Financial policy access requires an active approval permission. Super Admin can also read the history."
-            />
+            <Feedback message="Financial policy access requires an active approval permission. Super Admin can also read the history." />
             <button
               className="button secondary"
               onClick={() => {

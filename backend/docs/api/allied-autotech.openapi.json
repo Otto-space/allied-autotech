@@ -97211,6 +97211,42 @@
                                 "type": "string",
                                 "pattern": "^\\d{1,19}$",
                                 "description": "Subtotal Kobo validated by this operation's strict request contract."
+                              },
+                              "taxCategory": {
+                                "type": "string",
+                                "enum": [
+                                  "STANDARD_7_5",
+                                  "ZERO_RATED_0",
+                                  "EXEMPT",
+                                  "UNCLASSIFIED"
+                                ],
+                                "description": "Tax Category validated by this operation's strict request contract."
+                              },
+                              "taxRateBasisPoints": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 750,
+                                "description": "Tax Rate Basis Points validated by this operation's strict request contract."
+                              },
+                              "discountAllocationKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Discount Allocation Kobo validated by this operation's strict request contract."
+                              },
+                              "taxableBaseKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Taxable Base Kobo validated by this operation's strict request contract."
+                              },
+                              "taxKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Tax Kobo validated by this operation's strict request contract."
+                              },
+                              "grossKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Gross Kobo validated by this operation's strict request contract."
                               }
                             },
                             "required": [
@@ -97224,6 +97260,30 @@
                           "minItems": 1,
                           "maxItems": 200,
                           "description": "Lines validated by this operation's strict request contract."
+                        },
+                        "supplyAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp interpreted and validated by the server."
+                        },
+                        "supplyEventBasis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 80,
+                          "description": "Supply Event Basis validated by this operation's strict request contract."
+                        },
+                        "statutoryInvoiceNumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 50,
+                          "description": "Statutory Invoice Number validated by this operation's strict request contract."
                         },
                         "discountKobo": {
                           "type": "string",
@@ -98269,6 +98329,42 @@
                                 "type": "string",
                                 "pattern": "^\\d{1,19}$",
                                 "description": "Subtotal Kobo validated by this operation's strict request contract."
+                              },
+                              "taxCategory": {
+                                "type": "string",
+                                "enum": [
+                                  "STANDARD_7_5",
+                                  "ZERO_RATED_0",
+                                  "EXEMPT",
+                                  "UNCLASSIFIED"
+                                ],
+                                "description": "Tax Category validated by this operation's strict request contract."
+                              },
+                              "taxRateBasisPoints": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 750,
+                                "description": "Tax Rate Basis Points validated by this operation's strict request contract."
+                              },
+                              "discountAllocationKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Discount Allocation Kobo validated by this operation's strict request contract."
+                              },
+                              "taxableBaseKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Taxable Base Kobo validated by this operation's strict request contract."
+                              },
+                              "taxKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Tax Kobo validated by this operation's strict request contract."
+                              },
+                              "grossKobo": {
+                                "type": "string",
+                                "pattern": "^\\d{1,19}$",
+                                "description": "Gross Kobo validated by this operation's strict request contract."
                               }
                             },
                             "required": [
@@ -98282,6 +98378,30 @@
                           "minItems": 1,
                           "maxItems": 200,
                           "description": "Lines validated by this operation's strict request contract."
+                        },
+                        "supplyAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "ISO 8601 timestamp interpreted and validated by the server."
+                        },
+                        "supplyEventBasis": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 80,
+                          "description": "Supply Event Basis validated by this operation's strict request contract."
+                        },
+                        "statutoryInvoiceNumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "maxLength": 50,
+                          "description": "Statutory Invoice Number validated by this operation's strict request contract."
                         },
                         "discountKobo": {
                           "type": "string",
@@ -181793,6 +181913,9 @@
                           },
                           "deliveryTaxable": {
                             "type": "boolean",
+                            "enum": [
+                              false
+                            ],
                             "description": "Delivery Taxable validated by this operation's strict request contract."
                           },
                           "invoiceName": {
@@ -181828,9 +181951,16 @@
                           "applicability": {
                             "type": "string",
                             "enum": [
-                              "ALL_PRODUCTS_AND_SERVICES"
+                              "LINE_LEVEL"
                             ],
                             "description": "Applicability validated by this operation's strict request contract."
+                          },
+                          "statutoryInvoiceReady": {
+                            "type": "boolean",
+                            "enum": [
+                              false
+                            ],
+                            "description": "Statutory Invoice Ready validated by this operation's strict request contract."
                           }
                         },
                         "required": [
@@ -181842,9 +181972,8 @@
                           "invoiceName",
                           "invoiceAddress",
                           "paymentTerms",
-                          "invoiceTaxId",
-                          "invoiceCacNumber",
-                          "applicability"
+                          "applicability",
+                          "statutoryInvoiceReady"
                         ],
                         "additionalProperties": false,
                         "description": "Settings validated by this operation's strict request contract."
