@@ -11,6 +11,8 @@ import {
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
 import { prisma } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import { invoiceSnapshotSchema } from "./document.schemas.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { appendAuditEvent } from "../audit/audit.service.js";
 import {
@@ -53,6 +55,19 @@ async function allocateInvoiceNumber(transaction: Prisma.TransactionClient) {
     throw invoiceConflict("Invoice number series requires review");
   return invoiceSeriesPrefix + next.padStart(invoiceSeriesWidth, "0");
 }
+async function allocateStatutoryInvoiceNumber(
+  transaction: Prisma.TransactionClient,
+) {
+  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(statutory-invoice-sequence:NG-TAX, 0))`;
+  const sequence = await transaction.statutoryInvoiceSequence.upsert({
+    where: { key: "NG-TAX" },
+    create: { key: "NG-TAX", lastNumber: 1n, updatedAt: new Date() },
+    update: { lastNumber: { increment: 1n } },
+    select: { lastNumber: true },
+  });
+  return `INV-TAX-${sequence.lastNumber.toString().padStart(10, "0")}`;
+}
+
 export class BillingService {
   private readonly repository: BillingRepository;
   constructor(private readonly database: PrismaClient = prisma) {
@@ -367,12 +382,42 @@ export class BillingService {
       )
         throw invalidInvoiceTransition();
       const now = new Date();
+      const statutoryNumber =
+        target === "ISSUED" && env.DEPLOYMENT_ENV === "production"
+          ? await allocateStatutoryInvoiceNumber(transaction)
+          : null;
+      const supplyEventBasis =
+        target === "ISSUED"
+          ? env.DEPLOYMENT_ENV === "staging"
+            ? "STAGING_OPERATIONAL_ISSUE_PENDING_TAX_POINT"
+            : statutoryNumber
+              ? "VERIFIED_INVOICE_ISSUE_TAX_POINT"
+              : "LOCAL_OPERATIONAL_ISSUE_PENDING_TAX_POINT"
+          : null;
+      const snapshot = invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
+      const documentSnapshot =
+        target === "ISSUED" && snapshot.success
+          ? {
+              ...snapshot.data,
+              supplyAt: now.toISOString(),
+              supplyEventBasis,
+              statutoryInvoiceNumber: statutoryNumber,
+            }
+          : undefined;
       const result = await this.repository.transition(
         id,
         input.expectedVersion,
         from,
         target === "ISSUED"
-          ? { status: target, issuedAt: now }
+          ? {
+              status: target,
+              issuedAt: now,
+              supplyAt: now,
+              supplyEventBasis,
+              statutoryInvoiceNumber: statutoryNumber,
+              statutorySequenceAllocatedAt: statutoryNumber ? now : null,
+              ...(documentSnapshot ? { documentSnapshot } : {}),
+            }
           : { status: target, voidedAt: now },
         transaction,
       );
@@ -385,7 +430,13 @@ export class BillingService {
         entityType: "INVOICE",
         entityId: id,
         oldValues: { status: invoice.status, version: invoice.version },
-        newValues: { status: updated.status, version: updated.version },
+        newValues: {
+          status: updated.status,
+          version: updated.version,
+          supplyAt: updated.supplyAt?.toISOString() ?? null,
+          supplyEventBasis: updated.supplyEventBasis,
+          statutoryInvoiceNumber: updated.statutoryInvoiceNumber,
+        },
         context,
       });
       return invoiceJsonSafe(updated);

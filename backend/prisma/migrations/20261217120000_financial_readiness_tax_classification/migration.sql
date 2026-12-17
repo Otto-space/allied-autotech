@@ -53,3 +53,10 @@ CREATE UNIQUE INDEX "Invoice_statutoryInvoiceNumber_key"
 CREATE INDEX "Product_taxCategory_idx" ON "Product"("taxCategory");
 CREATE INDEX "Service_taxCategory_idx" ON "Service"("taxCategory");
 CREATE INDEX "Invoice_supplyAt_idx" ON "Invoice"("supplyAt");
+
+CREATE TABLE "StatutoryInvoiceSequence" (
+  "key" VARCHAR(40) NOT NULL,
+  "lastNumber" BIGINT NOT NULL DEFAULT 0,
+  "updatedAt" TIMESTAMP(3) NOT NULL,
+  CONSTRAINT "StatutoryInvoiceSequence_pkey" PRIMARY KEY ("key")
+);

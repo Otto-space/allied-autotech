@@ -1751,6 +1751,12 @@ model OrderItem {
 // A Payment is a server-created request for an exact amount and payable target.
 // Gateway/manual retries are PaymentAttempt rows. Only a verified attempt may be
 // selected as settledAttempt; duplicate successful charges remain recordable.
+model StatutoryInvoiceSequence {
+  key        String   @id @db.VarChar(40)
+  lastNumber BigInt   @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
 model Payment {
   policySnapshot       Json?
   id                   String              @id @default(uuid()) @db.Uuid

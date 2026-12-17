@@ -9,6 +9,12 @@ export const documentLineSchema = z.object({
   quantity: z.number().int().min(1).max(1_000_000),
   unitPriceKobo: money,
   subtotalKobo: money,
+  taxCategory: z.enum(["STANDARD_7_5", "ZERO_RATED_0", "EXEMPT", "UNCLASSIFIED"]).optional(),
+  taxRateBasisPoints: z.union([z.literal(0), z.literal(750)]).optional(),
+  discountAllocationKobo: money.optional(),
+  taxableBaseKobo: money.optional(),
+  taxKobo: money.optional(),
+  grossKobo: money.optional(),
 });
 export const invoiceSnapshotSchema = z.object({
   schemaVersion: z.literal(1),
@@ -33,6 +39,9 @@ export const invoiceSnapshotSchema = z.object({
     amendmentReason: text(1000).optional(),
   }),
   lines: z.array(documentLineSchema).min(1).max(200),
+  supplyAt: z.iso.datetime().nullable().optional(),
+  supplyEventBasis: z.string().max(80).nullable().optional(),
+  statutoryInvoiceNumber: z.string().max(50).nullable().optional(),
   discountKobo: money,
   deliveryKobo: money,
   detailBasis: z.enum(["SNAPSHOT", "SOURCE_RECORDS", "LEGACY_SUMMARY"]),
