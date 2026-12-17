@@ -36,11 +36,22 @@ import {
 } from "@/lib/forms/drafts";
 
 type FinanceInput = Extract<RequestBody<"/admin/policies", "post">, { kind: "FINANCE" }>;
+const approvalSourceDefault =
+  "Management approval communicated to the project coordinator on 17 December 2026.";
+const approvalEvidenceDefault =
+  "The project coordinator reports that the Managing Director (Chinwi Osaro) and Accounts (Chider Mbachu) approved Financial and Commercial Operations Policy v1.2.2 and instructed the team to proceed. This is a staging policy record only; it is not a signed statutory or legal certificate.";
+
 const invoiceFields = [
   { name: "invoiceName", label: "Trading name (staging preview)", min: 2, max: 200 },
   { name: "invoiceAddress", label: "Operating address (staging preview)", min: 10, max: 500 },
   { name: "paymentTerms", label: "Payment terms", min: 10, max: 1000 },
-  { name: "invoiceTaxId", label: "Verified Tax ID (optional until supplied)", min: 2, max: 80, optional: true },
+  {
+    name: "invoiceTaxId",
+    label: "Verified Tax ID (optional until supplied)",
+    min: 2,
+    max: 80,
+    optional: true,
+  },
   {
     name: "invoiceCacNumber",
     label: "Verified CAC number (optional until supplied)",
@@ -79,7 +90,10 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
         </div>
         <div>
           <dt>Statutory invoice readiness</dt>
-          <dd>Blocked — supplier legal identity, Tax ID, CAC, tax classification, supply-date rules and NRS fiscalisation are not yet verified</dd>
+          <dd>
+            Blocked — supplier legal identity, Tax ID, CAC, tax classification,
+            supply-date rules and NRS fiscalisation are not yet verified
+          </dd>
         </div>
         <div>
           <dt>Discounts</dt>
@@ -352,7 +366,8 @@ function FinanceEditor({
       invalid(
         field
           ? field.name === "invoiceTaxId" || field.name === "invoiceCacNumber"
-            ? `${field.label} must be a verified identifier of 2–80 characters, without placeholders or line breaks.`
+            ? `${field.label} must be a verified identifier of 2–80 characters, ` +
+              "without placeholders or line breaks."
             : `${field.label} must contain ${field.min}–${field.max} characters.`
           : "Review the financial settings.",
         field?.name ?? "invoiceName",
@@ -367,7 +382,8 @@ function FinanceEditor({
     }
     if (approvalEvidence.length < 20 || approvalEvidence.length > 1000) {
       invalid(
-        "Record the management approval basis reported to the project coordinator in 20–1,000 characters.",
+        "Record the management approval basis reported to the project coordinator " +
+          "in 20–1,000 characters.",
         "approvalEvidence",
       );
       return;
@@ -388,8 +404,11 @@ function FinanceEditor({
     const expectedVersion = latest?.version ?? 0;
     setProposal({
       title: "Approve this financial policy?",
-      description:
-        "This records the management approval reported to the project coordinator for the staging operating policy. It does not certify statutory invoice readiness or authorise production financial operations. Existing transaction snapshots remain unchanged.",
+      description: [
+        "This records the management approval reported to the project coordinator for the staging operating policy.",
+        "It does not certify statutory invoice readiness or authorise production financial operations.",
+        "Existing transaction snapshots remain unchanged.",
+      ].join(" "),
       facts: [
         ...invoiceFields.map(({ name, label }) => ({
           label,
@@ -400,7 +419,10 @@ function FinanceEditor({
         { label: "Discounts", value: "Allocated before VAT" },
         { label: "Rounding", value: "Half-up to nearest kobo per tax bucket/order" },
         { label: "Delivery", value: "Disabled" },
-        { label: "Statutory readiness", value: "BLOCKED — separate legal/tax/NRS verification required" },
+        {
+          label: "Statutory readiness",
+          value: "BLOCKED — separate legal/tax/NRS verification required",
+        },
         {
           label: "Effective",
           value: immediate ? "On confirmation" : formatBusinessDate(`${start}:00+01:00`),
@@ -577,7 +599,9 @@ function FinanceEditor({
         <>
           <CurrentPolicy state={record.data} />
           {!canApprove ? (
-            <Feedback message="An active financial-policy approval permission is required to publish a version, including for Super Admin." />
+            <Feedback
+              message="An active financial-policy approval permission is required to publish a version, including for Super Admin."
+            />
           ) : (
             <form
               data-draft-key="finance-policy:1"
@@ -655,7 +679,7 @@ function FinanceEditor({
                     <input
                       id="finance-source"
                       name="source"
-                      defaultValue="Management approval communicated to the project coordinator on 17 December 2026."
+                      defaultValue={approvalSourceDefault}
                       aria-invalid={invalidField === "source"}
                       aria-describedby={
                         invalidField === "source" ? "finance-validation" : undefined
@@ -673,7 +697,7 @@ function FinanceEditor({
                     <textarea
                       id="finance-approvalEvidence"
                       name="approvalEvidence"
-                      defaultValue="The project coordinator reports that the Managing Director (Chinwi Osaro) and Accounts (Chider Mbachu) approved Financial and Commercial Operations Policy v1.2.2 and instructed the team to proceed. This is a staging policy record only; it is not a signed statutory or legal certificate."
+                      defaultValue={approvalEvidenceDefault}
                       aria-invalid={invalidField === "approvalEvidence"}
                       aria-describedby={
                         invalidField === "approvalEvidence"
@@ -762,7 +786,9 @@ export function FinancePolicy() {
       ) : (
         !profile.loading && (
           <>
-            <Feedback message="Financial policy access requires an active approval permission. Super Admin can also read the history." />
+            <Feedback
+              message="Financial policy access requires an active approval permission. Super Admin can also read the history."
+            />
             <button
               className="button secondary"
               onClick={() => {
