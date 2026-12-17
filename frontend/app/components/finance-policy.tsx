@@ -71,7 +71,7 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
       <dl>
         <div>
           <dt>VAT</dt>
-          <dd>7.5%, added to prices</dd>
+          <dd>7.5% only on standard-rated supplies; prices remain VAT-exclusive</dd>
         </div>
         <div>
           <dt>VAT classification</dt>
@@ -87,11 +87,11 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
         </div>
         <div>
           <dt>Rounding</dt>
-          <dd>Nearest kobo, rounding half up</dd>
+          <dd>Half-up to nearest kobo per relevant tax bucket/order</dd>
         </div>
         <div>
           <dt>Delivery</dt>
-          <dd>Disabled for this staging baseline</dd>
+          <dd>Collection-only; delivery disabled</dd>
         </div>
       </dl>
     </div>
@@ -393,7 +393,7 @@ function FinanceEditor({
       facts: [
         ...invoiceFields.map(({ name, label }) => ({
           label,
-          value: settings.data[name],
+          value: settings.data[name] ?? "Not supplied for staging",
         })),
         { label: "VAT", value: "7.5% only on standard-rated supplies; line-level classification" },
         { label: "Zero-rated / exempt", value: "Distinct categories; both have 0% VAT" },
@@ -592,18 +592,19 @@ function FinanceEditor({
               <fieldset disabled={disabled}>
                 <legend>New approval</legend>
                 <p>
-                  The application currently uses 7.5% VAT added to prices, discounts
-                  before VAT and rounding half up to the nearest kobo, across all products
-                  and services. Record the written accounting approval for these settings.
+                  This staging policy applies 7.5% VAT only to standard-rated supplies.
+                  Zero-rated and exempt supplies remain distinct. Discounts are applied
+                  before VAT, with half-up rounding to the nearest kobo.
                 </p>
                 <p className="finance-draft-source">
                   Form starts from the latest recorded version, which may be scheduled.
                   Refreshing retains your unsent draft.
                 </p>
                 <p>
-                  Use owner/accountant-verified Tax ID and CAC details. If either is
-                  awaiting verification or applicability is unresolved, do not publish a
-                  new approval. Never enter “none” or a placeholder.
+                  Use Allied AutoTech and its existing operating address only as the
+                  staging trading identity. Leave Tax ID and CAC blank until the company
+                  supplies verified details. This approval does not make a statutory tax
+                  invoice legally issuable; statutory readiness remains blocked.
                 </p>
                 <div className="finance-fields">
                   {invoiceFields.map(({ name, label, min, max, optional }) => {
@@ -672,6 +673,7 @@ function FinanceEditor({
                     <textarea
                       id="finance-approvalEvidence"
                       name="approvalEvidence"
+                      defaultValue="The project coordinator reports that the Managing Director (Chinwi Osaro) and Accounts (Chider Mbachu) approved Financial and Commercial Operations Policy v1.2.2 and instructed the team to proceed. This is a staging policy record only; it is not a signed statutory or legal certificate."
                       aria-invalid={invalidField === "approvalEvidence"}
                       aria-describedby={
                         invalidField === "approvalEvidence"

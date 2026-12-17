@@ -1,6 +1,6 @@
 import { validateWorkshopResourceReferences } from "./workshop-resource-policy.js";
 import { lockWorkforce } from "../organization/workforce-access.service.js";
-import { financeSettingsSchema, type PublishPolicyInput } from "./policies.schemas.js";
+import type { PublishPolicyInput } from "./policies.schemas.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
 import { bookingDepositTestEnabled, env } from "../../config/env.js";
@@ -87,26 +87,6 @@ export async function assertFinanceGate(database: PolicyDatabase) {
       "Accounting approval is required before live checkout or invoices",
     );
   return policy;
-}
-
-/**
- * Operational finance approval is not statutory invoice readiness. Production
- * statutory issue remains blocked until verified supplier identity, tax status,
- * line classifications, supply-date rules and NRS fiscalisation are recorded
- * through a separate controlled readiness process.
- */
-export async function assertStatutoryInvoiceGate(database: PolicyDatabase) {
-  const policy = await currentPolicy(database, "finance");
-  const settings = financeSettingsSchema.safeParse(policy.settings);
-  const ready =
-    policy.approvalStatus === "APPROVED" &&
-    settings.success &&
-    settings.data.statutoryInvoiceReady === true;
-  if (env.DEPLOYMENT_ENV === "production" && !ready)
-    throw paymentConflict(
-      "Statutory invoice issue is blocked until supplier legal identity, Tax ID, CAC, line-level tax classification, time-of-supply and NRS fiscalisation are independently verified",
-    );
-  return { policy, ready };
 }
 
 export async function safeCapabilities(

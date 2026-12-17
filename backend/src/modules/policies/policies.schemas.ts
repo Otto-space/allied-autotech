@@ -47,20 +47,13 @@ export const financeSettingsSchema = z
     paymentTerms: z.string().trim().min(10).max(1000),
     invoiceTaxId: invoiceIdentifierSchema.optional(),
     invoiceCacNumber: invoiceIdentifierSchema.optional(),
-    applicability: z.enum(["ALL_PRODUCTS_AND_SERVICES", "LINE_LEVEL"]),
-    // A policy approval is not statutory readiness. This remains false until a
-    // separate verified legal/tax/NRS readiness process is completed.
-    statutoryInvoiceReady: z.boolean().optional(),
+    applicability: z.literal("ALL_PRODUCTS_AND_SERVICES"),
   })
   .strict();
-// Historical versions remain readable. v1.2.2 may be published without legal
-// identifiers, but it explicitly remains non-statutory and uses line-level tax.
+// Historical policy versions remain readable; new approvals require verified identity.
 export const financeApprovalSettingsSchema = financeSettingsSchema.extend({
-  deliveryTaxable: z.literal(false),
-  invoiceTaxId: invoiceIdentifierSchema.optional(),
-  invoiceCacNumber: invoiceIdentifierSchema.optional(),
-  applicability: z.literal("LINE_LEVEL"),
-  statutoryInvoiceReady: z.literal(false),
+  invoiceTaxId: invoiceIdentifierSchema,
+  invoiceCacNumber: invoiceIdentifierSchema,
 });
 
 const deliveryAreaText = (max: number) =>
