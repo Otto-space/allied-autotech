@@ -12,4 +12,10 @@ export interface PricedLine {
   quantity: number;
   unitPriceKobo: bigint;
   subtotalKobo: bigint;
+  taxCategory?: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+  taxRateBasisPoints?: number;
+  discountAllocationKobo?: bigint;
+  taxableBaseKobo?: bigint;
+  taxKobo?: bigint;
+  grossKobo?: bigint;
 }

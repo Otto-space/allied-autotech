@@ -73,7 +73,7 @@ import type {
   BookingAlternativeInput,
   BookingAlternativeResponseInput,
 } from "./service-operations.schemas.js";
-import { basisPoints } from "../policies/policy-money.js";
+import { calculateSupplyTax, type SupplyTaxCategory } from "../policies/vat-calculator.js";
 import { assessBookingDepositCancellation } from "./booking-cancellation-policy.js";
 import { requestEarlyBookingDepositRefundReview } from "../payments/refund-workflow.js";
 import { bookingReminderMinutes, reminderSchedule } from "./booking-reminder-schedule.js";
@@ -3380,18 +3380,18 @@ export class ServiceOperationsService {
       const staff = await this.repository.staffProfile(actor.userId, transaction);
       if (staff === null) throw serviceOperationForbidden();
       const expiresAt = this.futureExpiry(input.expiresAt);
-      const lines = await this.priceLines(input.items, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const lines = this.taxPricedLines(
+        await this.priceLines(input.items, transaction, serviceTaxCategory),
+      );
       const latest = await this.repository.latestQuoteVersion(bookingId, transaction);
       const quote = await this.repository.createQuote(
         bookingId,
         staff.id,
         reference("Q"),
         (latest._max.version ?? 0) + 1,
-        lines,
-        basisPoints(
-          lines.reduce((total, line) => total + line.subtotalKobo, 0n),
-          750,
-        ),
+        lines.items,
+        lines.taxKobo,
         input.notes,
         expiresAt,
         transaction,
@@ -3424,7 +3424,7 @@ export class ServiceOperationsService {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
       await this.assertManagedQuotationDuty(transaction, actor, "QUOTATION_PREPARE");
-      await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
+      const booking = await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
       const quote = await this.repository.quote(quoteId, bookingId, transaction);
       if (quote === null) throw serviceOperationNotFound();
       if (quote.status !== "DRAFT") throw invalidServiceTransition();
@@ -3435,7 +3435,10 @@ export class ServiceOperationsService {
         );
       const staff = await this.repository.staffProfile(actor.userId, transaction);
       if (staff === null) throw serviceOperationForbidden();
-      const lines = await this.priceLines(input.items, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const lines = this.taxPricedLines(
+        await this.priceLines(input.items, transaction, serviceTaxCategory),
+      );
       const latest = await this.repository.latestQuoteVersion(bookingId, transaction);
       const updated = await this.repository.reviseQuote(
         quoteId,
@@ -3444,11 +3447,8 @@ export class ServiceOperationsService {
         staff.id,
         reference("Q"),
         (latest._max.version ?? quote.version) + 1,
-        lines,
-        basisPoints(
-          lines.reduce((total, line) => total + line.subtotalKobo, 0n),
-          750,
-        ),
+        lines.items,
+        lines.taxKobo,
         input.notes,
         this.futureExpiry(input.expiresAt),
         transaction,
@@ -3617,9 +3617,10 @@ export class ServiceOperationsService {
         throw invalidServiceTransition();
       if (booking.version !== input.expectedBookingVersion) throw staleServiceOperation();
       const agreement = await agreedServiceWork(transaction, bookingId);
+      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
       const lines = agreement
         ? priceAgreedWorkInputs(agreement.lines, input.items)
-        : await this.priceLines(input.items, transaction);
+        : await this.priceLines(input.items, transaction, serviceTaxCategory);
       if (agreement && lines.length) assertAgreedWorkScope(agreement.lines, lines);
       const workOrder = await this.repository.createWorkOrder(
         bookingId,
@@ -3656,7 +3657,7 @@ export class ServiceOperationsService {
   ) {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
-      await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
+      const booking = await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
       const existing = await this.repository.workOrder(
         workOrderId,
         bookingId,
@@ -3668,12 +3669,13 @@ export class ServiceOperationsService {
       const agreement = input.addItems
         ? await agreedServiceWork(transaction, bookingId)
         : null;
+      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
       const lines =
         input.addItems === undefined
           ? undefined
           : agreement
             ? priceAgreedWorkInputs(agreement.lines, input.addItems)
-            : await this.priceLines(input.addItems, transaction);
+            : await this.priceLines(input.addItems, transaction, serviceTaxCategory);
       if (agreement && lines) {
         const proposed = [...existing.items, ...lines];
         assertAgreedWorkScope(agreement.lines, proposed);
@@ -4001,9 +4003,53 @@ export class ServiceOperationsService {
     if (managed) await assertCapability(transaction, actor, capability);
   }
 
+  private async bookingTaxCategory(
+    serviceId: string | null,
+    transaction: Prisma.TransactionClient,
+  ): Promise<SupplyTaxCategory> {
+    if (!serviceId) throw serviceOperationNotFound();
+    const service = await transaction.service.findUnique({
+      where: { id: serviceId },
+      select: { taxCategory: true },
+    });
+    if (!service) throw serviceOperationNotFound();
+    return service.taxCategory;
+  }
+
+  private taxPricedLines(lines: readonly PricedLine[]) {
+    try {
+      const calculation = calculateSupplyTax(
+        lines.map((line, index) => ({
+          id: `service-line-${index}`,
+          quantity: line.quantity,
+          unitPriceKobo: line.unitPriceKobo,
+          subtotalKobo: line.subtotalKobo,
+          taxCategory: line.taxCategory ?? "UNCLASSIFIED",
+        })),
+      );
+      return {
+        taxKobo: calculation.taxKobo,
+        items: calculation.lines.map((taxLine, index) => ({
+          ...lines[index]!,
+          taxCategory: taxLine.taxCategory,
+          taxRateBasisPoints: taxLine.taxRateBasisPoints,
+          discountAllocationKobo: taxLine.discountAllocationKobo,
+          taxableBaseKobo: taxLine.taxableBaseKobo,
+          taxKobo: taxLine.taxKobo,
+          grossKobo: taxLine.grossKobo,
+        })),
+      };
+    } catch {
+      throw serviceOperationConflict(
+        "Every service and parts line must have an Accounts-reviewed VAT classification before a quotation can be issued",
+      );
+    }
+  }
+
   private async priceLines(
     inputs: readonly ServiceLineItemInput[],
     transaction: Prisma.TransactionClient,
+    serviceTaxCategory: SupplyTaxCategory,
   ): Promise<PricedLine[]> {
     const productIds = [
       ...new Set(
@@ -4026,6 +4072,7 @@ export class ServiceOperationsService {
         quantity: line.quantity,
         unitPriceKobo,
         subtotalKobo: unitPriceKobo * BigInt(line.quantity),
+        taxCategory: line.type === "PART" ? product!.taxCategory : serviceTaxCategory,
       };
     });
   }

@@ -19,7 +19,7 @@ import {
   supportStale,
 } from "../support/support.errors.js";
 import { assertFinanceGate, policySnapshot } from "../policies/policies.service.js";
-import { draftTotals } from "../policies/policy-money.js";
+import { calculateSupplyTax } from "../policies/vat-calculator.js";
 import { quotationTerms } from "../policies/quotation-terms.js";
 import { normalizeEmail } from "../../common/security/email.js";
 import { lockAccessActor } from "../organization/team-access-security.js";
@@ -179,8 +179,24 @@ export class PartsQuotesService {
           "Select the actual active catalogue product identified during assessment",
         );
       const finance = await assertFinanceGate(tx);
+      if (product.taxCategory === "UNCLASSIFIED")
+        throw supportConflict(
+          "Accounts must classify this product before a taxable quotation can be issued",
+        );
       const subtotalKobo = BigInt(input.unitPriceKobo) * BigInt(input.quantity);
-      const { taxKobo } = draftTotals(subtotalKobo, 0n);
+      const taxCalculation = calculateSupplyTax(
+        [
+          {
+            id: product.id,
+            quantity: input.quantity,
+            unitPriceKobo: BigInt(input.unitPriceKobo),
+            subtotalKobo,
+            taxCategory: product.taxCategory,
+          },
+        ],
+        0n,
+      );
+      const taxKobo = taxCalculation.taxKobo;
       await tx.partsQuote.updateMany({
         where: { enquiryId, status: "ISSUED" },
         data: { status: "VOID", decidedAt: new Date() },
@@ -199,7 +215,9 @@ export class PartsQuotesService {
           unitPriceKobo: BigInt(input.unitPriceKobo),
           subtotalKobo,
           taxKobo,
-          totalKobo: subtotalKobo + taxKobo,
+          totalKobo: taxCalculation.totalKobo,
+          taxCategory: product.taxCategory,
+          taxRateBasisPoints: taxCalculation.lines[0]!.taxRateBasisPoints,
           notes: input.notes,
           createdAt: terms.issuedAt,
           expiresAt: terms.expiresAt,

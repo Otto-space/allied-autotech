@@ -81383,7 +81383,31 @@ export interface operations {
                                 unitPriceKobo: string;
                                 /** @description Subtotal Kobo validated by this operation's strict request contract. */
                                 subtotalKobo: string;
+                                /**
+                                 * @description Tax Category validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                taxCategory?: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+                                /** @description Tax Rate Basis Points validated by this operation's strict request contract. */
+                                taxRateBasisPoints?: number;
+                                /** @description Discount Allocation Kobo validated by this operation's strict request contract. */
+                                discountAllocationKobo?: string;
+                                /** @description Taxable Base Kobo validated by this operation's strict request contract. */
+                                taxableBaseKobo?: string;
+                                /** @description Tax Kobo validated by this operation's strict request contract. */
+                                taxKobo?: string;
+                                /** @description Gross Kobo validated by this operation's strict request contract. */
+                                grossKobo?: string;
                             }[];
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            supplyAt?: string | null;
+                            /** @description Supply Event Basis validated by this operation's strict request contract. */
+                            supplyEventBasis?: string | null;
+                            /** @description Statutory Invoice Number validated by this operation's strict request contract. */
+                            statutoryInvoiceNumber?: string | null;
                             /** @description Discount Kobo validated by this operation's strict request contract. */
                             discountKobo: string;
                             /** @description Delivery Kobo validated by this operation's strict request contract. */
@@ -82015,7 +82039,31 @@ export interface operations {
                                 unitPriceKobo: string;
                                 /** @description Subtotal Kobo validated by this operation's strict request contract. */
                                 subtotalKobo: string;
+                                /**
+                                 * @description Tax Category validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                taxCategory?: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+                                /** @description Tax Rate Basis Points validated by this operation's strict request contract. */
+                                taxRateBasisPoints?: number;
+                                /** @description Discount Allocation Kobo validated by this operation's strict request contract. */
+                                discountAllocationKobo?: string;
+                                /** @description Taxable Base Kobo validated by this operation's strict request contract. */
+                                taxableBaseKobo?: string;
+                                /** @description Tax Kobo validated by this operation's strict request contract. */
+                                taxKobo?: string;
+                                /** @description Gross Kobo validated by this operation's strict request contract. */
+                                grossKobo?: string;
                             }[];
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            supplyAt?: string | null;
+                            /** @description Supply Event Basis validated by this operation's strict request contract. */
+                            supplyEventBasis?: string | null;
+                            /** @description Statutory Invoice Number validated by this operation's strict request contract. */
+                            statutoryInvoiceNumber?: string | null;
                             /** @description Discount Kobo validated by this operation's strict request contract. */
                             discountKobo: string;
                             /** @description Delivery Kobo validated by this operation's strict request contract. */
@@ -140946,8 +140994,11 @@ export interface operations {
                          * @enum {string}
                          */
                         discountTreatment: "BEFORE_VAT";
-                        /** @description Delivery Taxable validated by this operation's strict request contract. */
-                        deliveryTaxable: boolean;
+                        /**
+                         * @description Delivery Taxable validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        deliveryTaxable: false;
                         /** @description Invoice Name validated by this operation's strict request contract. */
                         invoiceName: string;
                         /** @description Invoice Address validated by this operation's strict request contract. */
@@ -140955,14 +141006,19 @@ export interface operations {
                         /** @description Payment Terms validated by this operation's strict request contract. */
                         paymentTerms: string;
                         /** @description Identifier of the invoice tax resource; ownership is resolved server-side. */
-                        invoiceTaxId: string;
+                        invoiceTaxId?: string;
                         /** @description Invoice Cac Number validated by this operation's strict request contract. */
-                        invoiceCacNumber: string;
+                        invoiceCacNumber?: string;
                         /**
                          * @description Applicability validated by this operation's strict request contract.
                          * @enum {string}
                          */
-                        applicability: "ALL_PRODUCTS_AND_SERVICES";
+                        applicability: "LINE_LEVEL";
+                        /**
+                         * @description Statutory Invoice Ready validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        statutoryInvoiceReady: false;
                     };
                 } | {
                     /** @description Last server version observed by the client; stale writes are rejected. */

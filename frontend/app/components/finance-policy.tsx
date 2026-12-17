@@ -36,16 +36,40 @@ import {
 } from "@/lib/forms/drafts";
 
 type FinanceInput = Extract<RequestBody<"/admin/policies", "post">, { kind: "FINANCE" }>;
+const approvalSourceDefault =
+  "Management approval communicated to the project coordinator on 17 December 2026.";
+const approvalEvidenceDefault =
+  "The project coordinator reports that the Managing Director (Chinwi Osaro) and Accounts (Chider Mbachu) approved Financial and Commercial Operations Policy v1.2.2 and instructed the team to proceed. This is a staging policy record only; it is not a signed statutory or legal certificate.";
+
 const invoiceFields = [
-  { name: "invoiceName", label: "Invoice business name", min: 2, max: 200 },
-  { name: "invoiceAddress", label: "Invoice business address", min: 10, max: 500 },
-  { name: "paymentTerms", label: "Payment terms", min: 10, max: 1000 },
-  { name: "invoiceTaxId", label: "Verified Tax ID", min: 2, max: 80 },
   {
-    name: "invoiceCacNumber",
-    label: "Verified CAC registration number",
+    name: "invoiceName",
+    label: "Trading name (staging preview)",
+    min: 2,
+    max: 200,
+    optional: false,
+  },
+  {
+    name: "invoiceAddress",
+    label: "Operating address (staging preview)",
+    min: 10,
+    max: 500,
+    optional: false,
+  },
+  { name: "paymentTerms", label: "Payment terms", min: 10, max: 1000, optional: false },
+  {
+    name: "invoiceTaxId",
+    label: "Verified Tax ID (optional until supplied)",
     min: 2,
     max: 80,
+    optional: true,
+  },
+  {
+    name: "invoiceCacNumber",
+    label: "Verified CAC number (optional until supplied)",
+    min: 2,
+    max: 80,
+    optional: true,
   },
 ] as const;
 function PolicyFacts({ row }: { row: PolicyVersion }) {
@@ -70,11 +94,18 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
       <dl>
         <div>
           <dt>VAT</dt>
-          <dd>7.5%, added to prices</dd>
+          <dd>7.5% only on standard-rated supplies; prices remain VAT-exclusive</dd>
         </div>
         <div>
-          <dt>Applies to</dt>
-          <dd>All products and services</dd>
+          <dt>VAT classification</dt>
+          <dd>Line-level: standard-rated 7.5%, zero-rated 0%, exempt, or unclassified</dd>
+        </div>
+        <div>
+          <dt>Statutory invoice readiness</dt>
+          <dd>
+            Blocked — supplier legal identity, Tax ID, CAC, tax classification,
+            supply-date rules and NRS fiscalisation are not yet verified
+          </dd>
         </div>
         <div>
           <dt>Discounts</dt>
@@ -82,13 +113,11 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
         </div>
         <div>
           <dt>Rounding</dt>
-          <dd>Nearest kobo, rounding half up</dd>
+          <dd>Half-up to nearest kobo per relevant tax bucket/order</dd>
         </div>
         <div>
-          <dt>Delivery fees</dt>
-          <dd>
-            {settings.data.deliveryTaxable ? "Subject to VAT" : "Not subject to VAT"}
-          </dd>
+          <dt>Delivery</dt>
+          <dd>Collection-only; delivery disabled</dd>
         </div>
       </dl>
     </div>
@@ -328,23 +357,19 @@ function FinanceEditor({
     setAcknowledged(false);
     setMessage(undefined);
     setSuccess(undefined);
-    const delivery = String(form.get("deliveryTaxable") ?? "");
-    if (!["yes", "no"].includes(delivery)) {
-      invalid("Choose the approved VAT treatment for delivery fees.", "deliveryTaxable");
-      return;
-    }
     const settings = financeApprovalSettingsSchema.safeParse({
       vatBasisPoints: 750,
       pricesIncludeVat: false,
       rounding: "HALF_UP_MINOR_UNIT",
       discountTreatment: "BEFORE_VAT",
-      applicability: "ALL_PRODUCTS_AND_SERVICES",
-      deliveryTaxable: delivery === "yes",
+      applicability: "LINE_LEVEL",
+      deliveryTaxable: false,
+      statutoryInvoiceReady: false,
       invoiceName: String(form.get("invoiceName") ?? ""),
       invoiceAddress: String(form.get("invoiceAddress") ?? ""),
       paymentTerms: String(form.get("paymentTerms") ?? ""),
-      invoiceTaxId: String(form.get("invoiceTaxId") ?? ""),
-      invoiceCacNumber: String(form.get("invoiceCacNumber") ?? ""),
+      invoiceTaxId: String(form.get("invoiceTaxId") ?? "").trim() || undefined,
+      invoiceCacNumber: String(form.get("invoiceCacNumber") ?? "").trim() || undefined,
     });
     if (!settings.success) {
       const field = invoiceFields.find(
@@ -353,7 +378,8 @@ function FinanceEditor({
       invalid(
         field
           ? field.name === "invoiceTaxId" || field.name === "invoiceCacNumber"
-            ? `${field.label} must be a verified identifier of 2–80 characters, without placeholders or line breaks.`
+            ? `${field.label} must be a verified identifier of 2–80 characters, ` +
+              "without placeholders or line breaks."
             : `${field.label} must contain ${field.min}–${field.max} characters.`
           : "Review the financial settings.",
         field?.name ?? "invoiceName",
@@ -368,7 +394,8 @@ function FinanceEditor({
     }
     if (approvalEvidence.length < 20 || approvalEvidence.length > 1000) {
       invalid(
-        "Record the written accounting approval or its reference in 20–1,000 characters.",
+        "Record the management approval basis reported to the project coordinator " +
+          "in 20–1,000 characters.",
         "approvalEvidence",
       );
       return;
@@ -389,26 +416,34 @@ function FinanceEditor({
     const expectedVersion = latest?.version ?? 0;
     setProposal({
       title: "Approve this financial policy?",
-      description:
-        "This records the accounting approval used for live checkout and invoicing when it takes effect. Existing transaction snapshots remain unchanged. Confirm that the settings and written approval are correct.",
+      description: [
+        "This records the management approval reported to the project coordinator for the staging operating policy.",
+        "It does not certify statutory invoice readiness or authorise production financial operations.",
+        "Existing transaction snapshots remain unchanged.",
+      ].join(" "),
       facts: [
         ...invoiceFields.map(({ name, label }) => ({
           label,
-          value: settings.data[name],
+          value: settings.data[name] ?? "Not supplied for staging",
         })),
-        { label: "VAT", value: "7.5%, added to prices; all products and services" },
-        { label: "Discounts", value: "Applied before VAT" },
-        { label: "Rounding", value: "Nearest kobo, rounding half up" },
         {
-          label: "Delivery fees",
-          value: settings.data.deliveryTaxable ? "Subject to VAT" : "Not subject to VAT",
+          label: "VAT",
+          value: "7.5% only on standard-rated supplies; line-level classification",
+        },
+        { label: "Zero-rated / exempt", value: "Distinct categories; both have 0% VAT" },
+        { label: "Discounts", value: "Allocated before VAT" },
+        { label: "Rounding", value: "Half-up to nearest kobo per tax bucket/order" },
+        { label: "Delivery", value: "Disabled" },
+        {
+          label: "Statutory readiness",
+          value: "BLOCKED — separate legal/tax/NRS verification required",
         },
         {
           label: "Effective",
           value: immediate ? "On confirmation" : formatBusinessDate(`${start}:00+01:00`),
         },
         { label: "Approval source", value: source },
-        { label: "Written accounting approval", value: approvalEvidence },
+        { label: "Reported management approval basis", value: approvalEvidence },
         { label: "New version", value: String(expectedVersion + 1) },
       ],
       submit: async () => {
@@ -594,21 +629,22 @@ function FinanceEditor({
               <fieldset disabled={disabled}>
                 <legend>New approval</legend>
                 <p>
-                  The application currently uses 7.5% VAT added to prices, discounts
-                  before VAT and rounding half up to the nearest kobo, across all products
-                  and services. Record the written accounting approval for these settings.
+                  This staging policy applies 7.5% VAT only to standard-rated supplies.
+                  Zero-rated and exempt supplies remain distinct. Discounts are applied
+                  before VAT, with half-up rounding to the nearest kobo.
                 </p>
                 <p className="finance-draft-source">
                   Form starts from the latest recorded version, which may be scheduled.
                   Refreshing retains your unsent draft.
                 </p>
                 <p>
-                  Use owner/accountant-verified Tax ID and CAC details. If either is
-                  awaiting verification or applicability is unresolved, do not publish a
-                  new approval. Never enter “none” or a placeholder.
+                  Use Allied AutoTech and its existing operating address only as the
+                  staging trading identity. Leave Tax ID and CAC blank until the company
+                  supplies verified details. This approval does not make a statutory tax
+                  invoice legally issuable; statutory readiness remains blocked.
                 </p>
                 <div className="finance-fields">
-                  {invoiceFields.map(({ name, label, min, max }) => {
+                  {invoiceFields.map(({ name, label, min, max, optional }) => {
                     const Field =
                       name === "invoiceAddress" || name === "paymentTerms"
                         ? "textarea"
@@ -621,42 +657,18 @@ function FinanceEditor({
                           name={name}
                           minLength={min}
                           maxLength={max}
-                          required
+                          required={!optional}
                           aria-invalid={invalidField === name}
                           aria-describedby={
                             invalidField === name ? "finance-validation" : undefined
                           }
-                          defaultValue={previous.success ? previous.data[name] : ""}
+                          defaultValue={
+                            previous.success ? (previous.data[name] ?? "") : ""
+                          }
                         />
                       </div>
                     );
                   })}
-                  <div className="field">
-                    <label htmlFor="finance-deliveryTaxable">VAT on delivery fees</label>
-                    <select
-                      id="finance-deliveryTaxable"
-                      name="deliveryTaxable"
-                      aria-invalid={invalidField === "deliveryTaxable"}
-                      aria-describedby={
-                        invalidField === "deliveryTaxable"
-                          ? "finance-validation"
-                          : undefined
-                      }
-
-                      required
-                      defaultValue={
-                        previous.success
-                          ? previous.data.deliveryTaxable
-                            ? "yes"
-                            : "no"
-                          : ""
-                      }
-                    >
-                      <option value="">Choose the approved treatment</option>
-                      <option value="yes">Subject to VAT</option>
-                      <option value="no">Not subject to VAT</option>
-                    </select>
-                  </div>
                   <div className="field">
                     <label htmlFor="finance-effectiveAt">
                       Effective date and time (Lagos time, optional)
@@ -682,6 +694,7 @@ function FinanceEditor({
                     <input
                       id="finance-source"
                       name="source"
+                      defaultValue={approvalSourceDefault}
                       aria-invalid={invalidField === "source"}
                       aria-describedby={
                         invalidField === "source" ? "finance-validation" : undefined
@@ -694,11 +707,12 @@ function FinanceEditor({
                   </div>
                   <div className="field">
                     <label htmlFor="finance-approvalEvidence">
-                      Written accounting approval or reference
+                      Management approval basis (no separate letter required)
                     </label>
                     <textarea
                       id="finance-approvalEvidence"
                       name="approvalEvidence"
+                      defaultValue={approvalEvidenceDefault}
                       aria-invalid={invalidField === "approvalEvidence"}
                       aria-describedby={
                         invalidField === "approvalEvidence"

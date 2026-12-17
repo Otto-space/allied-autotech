@@ -71,6 +71,29 @@ export function assertDocumentTotals(
       throw invoiceConflict("Invoice line amounts are inconsistent");
     subtotal += BigInt(line.subtotalKobo);
   }
+  const classifiedLines = snapshot.lines.every(
+    (line) =>
+      line.taxCategory !== undefined &&
+      line.taxCategory !== "UNCLASSIFIED" &&
+      line.discountAllocationKobo !== undefined &&
+      line.taxKobo !== undefined &&
+      line.grossKobo !== undefined,
+  );
+  if (classifiedLines) {
+    const lineDiscount = snapshot.lines.reduce(
+      (sum, line) => sum + BigInt(line.discountAllocationKobo!),
+      0n,
+    );
+    const lineTax = snapshot.lines.reduce((sum, line) => sum + BigInt(line.taxKobo!), 0n);
+    const lineGross = snapshot.lines.reduce((sum, line) => sum + BigInt(line.grossKobo!), 0n);
+    if (
+      lineDiscount !== BigInt(snapshot.discountKobo) ||
+      lineTax !== BigInt(invoice.taxKobo) ||
+      lineGross + BigInt(snapshot.deliveryKobo) !==
+        BigInt(invoice.subtotalKobo) + BigInt(invoice.taxKobo)
+    )
+      throw invoiceConflict("Line-level VAT allocation does not reconcile to the invoice");
+  }
   if (
     subtotal - BigInt(snapshot.discountKobo) + BigInt(snapshot.deliveryKobo) !==
       BigInt(invoice.subtotalKobo) ||
@@ -194,6 +217,12 @@ export async function buildInvoiceSnapshot(
             quantity: true,
             unitPriceKobo: true,
             subtotalKobo: true,
+            taxCategory: true,
+            taxRateBasisPoints: true,
+            discountAllocationKobo: true,
+            taxableBaseKobo: true,
+            taxKobo: true,
+            grossKobo: true,
           },
         },
       },
@@ -214,6 +243,16 @@ export async function buildInvoiceSnapshot(
       quantity: item.quantity,
       unitPriceKobo: item.unitPriceKobo.toString(),
       subtotalKobo: item.subtotalKobo.toString(),
+      ...(item.taxCategory !== "UNCLASSIFIED"
+        ? {
+            taxCategory: item.taxCategory,
+            taxRateBasisPoints: item.taxRateBasisPoints,
+            discountAllocationKobo: item.discountAllocationKobo.toString(),
+            taxableBaseKobo: item.taxableBaseKobo.toString(),
+            taxKobo: item.taxKobo.toString(),
+            grossKobo: item.grossKobo.toString(),
+          }
+        : {}),
     }));
   } else if (invoice.bookingId || invoice.additionalQuoteId) {
     if (!invoice.customerId) throw invoiceConflict("Invoice account is unavailable");
@@ -242,6 +281,12 @@ export async function buildInvoiceSnapshot(
             quantity: true,
             unitPriceKobo: true,
             subtotalKobo: true,
+            taxCategory: true,
+            taxRateBasisPoints: true,
+            discountAllocationKobo: true,
+            taxableBaseKobo: true,
+            taxKobo: true,
+            grossKobo: true,
           },
         },
       },
@@ -262,6 +307,16 @@ export async function buildInvoiceSnapshot(
         quantity: item.quantity,
         unitPriceKobo: item.unitPriceKobo.toString(),
         subtotalKobo: item.subtotalKobo.toString(),
+        ...(item.taxCategory !== "UNCLASSIFIED"
+          ? {
+              taxCategory: item.taxCategory,
+              taxRateBasisPoints: item.taxRateBasisPoints,
+              discountAllocationKobo: item.discountAllocationKobo.toString(),
+              taxableBaseKobo: item.taxableBaseKobo.toString(),
+              taxKobo: item.taxKobo.toString(),
+              grossKobo: item.grossKobo.toString(),
+            }
+          : {}),
       }));
       if (!legacy)
         snapshot.servicePaymentPlan = buildServicePaymentPlan(quote, {

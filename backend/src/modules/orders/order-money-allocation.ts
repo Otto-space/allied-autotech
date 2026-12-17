@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  calculateSupplyTax,
+  type SupplyTaxCategory,
+} from "../policies/vat-calculator.js";
 
 const kobo = z.string().regex(/^(0|[1-9]\d{0,17})$/);
 const lineSchema = z.strictObject({
@@ -9,7 +13,7 @@ const lineSchema = z.strictObject({
   taxKobo: kobo,
   totalKobo: kobo,
 });
-const allocationSchema = z.strictObject({
+const legacyAllocationSchema = z.strictObject({
   version: z.literal(1),
   rule: z.literal("ORDER_HALF_UP_LARGEST_REMAINDER"),
   currency: z.literal("NGN"),
@@ -19,6 +23,26 @@ const allocationSchema = z.strictObject({
   totalKobo: kobo,
   lines: z.array(lineSchema).min(1).max(200),
 });
+const classifiedLineSchema = lineSchema.extend({
+  taxCategory: z.enum(["STANDARD_7_5", "ZERO_RATED_0", "EXEMPT"]),
+  taxRateBasisPoints: z.union([z.literal(0), z.literal(750)]),
+  taxableBaseKobo: kobo,
+  grossKobo: kobo,
+});
+const classifiedAllocationSchema = z.strictObject({
+  version: z.literal(2),
+  rule: z.literal("ORDER_LINE_LEVEL_VAT_BUCKET_HALF_UP_LARGEST_REMAINDER"),
+  currency: z.literal("NGN"),
+  subtotalKobo: kobo,
+  discountKobo: kobo,
+  taxKobo: kobo,
+  totalKobo: kobo,
+  lines: z.array(classifiedLineSchema).min(1).max(200),
+});
+const allocationSchema = z.discriminatedUnion("version", [
+  legacyAllocationSchema,
+  classifiedAllocationSchema,
+]);
 export type OrderMoneyAllocation = z.infer<typeof allocationSchema>;
 export type AllocatedOrderLine = OrderMoneyAllocation["lines"][number];
 
@@ -48,6 +72,40 @@ export function allocateKobo(total: bigint, weights: readonly bigint[]): bigint[
     remaining--;
   }
   return shares;
+}
+
+export function createClassifiedOrderMoneyAllocation(
+  items: readonly {
+    id: string;
+    quantity: number;
+    unitPriceKobo: bigint;
+    subtotalKobo: bigint;
+    taxCategory: SupplyTaxCategory;
+  }[],
+  discountKobo: bigint,
+): OrderMoneyAllocation {
+  const calculation = calculateSupplyTax(items, discountKobo);
+  return classifiedAllocationSchema.parse({
+    version: 2,
+    rule: "ORDER_LINE_LEVEL_VAT_BUCKET_HALF_UP_LARGEST_REMAINDER",
+    currency: "NGN",
+    subtotalKobo: calculation.subtotalKobo.toString(),
+    discountKobo: calculation.discountKobo.toString(),
+    taxKobo: calculation.taxKobo.toString(),
+    totalKobo: calculation.totalKobo.toString(),
+    lines: calculation.lines.map((line) => ({
+      orderItemId: line.id,
+      quantity: line.quantity,
+      subtotalKobo: line.subtotalKobo.toString(),
+      discountKobo: line.discountAllocationKobo.toString(),
+      taxKobo: line.taxKobo.toString(),
+      totalKobo: line.grossKobo.toString(),
+      taxCategory: line.taxCategory,
+      taxRateBasisPoints: line.taxRateBasisPoints,
+      taxableBaseKobo: line.taxableBaseKobo.toString(),
+      grossKobo: line.grossKobo.toString(),
+    })),
+  });
 }
 
 export function createOrderMoneyAllocation(
@@ -137,22 +195,51 @@ export function readOrderMoneyAllocation(
   for (const key of Object.keys(sums) as (keyof typeof sums)[])
     if (sums[key] !== BigInt(snapshot[key]))
       throw new Error("Inconsistent saved allocation totals");
-  const discounts = allocateKobo(
-    BigInt(snapshot.discountKobo),
-    snapshot.lines.map((line) => BigInt(line.subtotalKobo)),
-  );
-  const taxes = allocateKobo(
-    BigInt(snapshot.taxKobo),
-    snapshot.lines.map((line, index) => BigInt(line.subtotalKobo) - discounts[index]!),
-  );
-  if (
-    snapshot.lines.some(
-      (line, index) =>
-        BigInt(line.discountKobo) !== discounts[index] ||
-        BigInt(line.taxKobo) !== taxes[index],
+  if (snapshot.version === 1) {
+    const discounts = allocateKobo(
+      BigInt(snapshot.discountKobo),
+      snapshot.lines.map((line) => BigInt(line.subtotalKobo)),
+    );
+    const taxes = allocateKobo(
+      BigInt(snapshot.taxKobo),
+      snapshot.lines.map((line, index) => BigInt(line.subtotalKobo) - discounts[index]!),
+    );
+    if (
+      snapshot.lines.some(
+        (line, index) =>
+          BigInt(line.discountKobo) !== discounts[index] ||
+          BigInt(line.taxKobo) !== taxes[index],
+      )
     )
-  )
-    throw new Error("Saved allocation does not match its recorded rounding rule");
+      throw new Error("Saved allocation does not match its recorded rounding rule");
+  } else {
+    const calculation = calculateSupplyTax(
+      snapshot.lines.map((line) => ({
+        id: line.orderItemId,
+        quantity: line.quantity,
+        unitPriceKobo: BigInt(line.subtotalKobo) / BigInt(line.quantity),
+        subtotalKobo: BigInt(line.subtotalKobo),
+        taxCategory: line.taxCategory,
+      })),
+      BigInt(snapshot.discountKobo),
+    );
+    if (
+      calculation.taxKobo !== BigInt(snapshot.taxKobo) ||
+      calculation.totalKobo !== BigInt(snapshot.totalKobo) ||
+      snapshot.lines.some((line, index) => {
+        const calculated = calculation.lines[index]!;
+        return (
+          BigInt(line.discountKobo) !== calculated.discountAllocationKobo ||
+          BigInt(line.taxKobo) !== calculated.taxKobo ||
+          BigInt(line.taxableBaseKobo) !== calculated.taxableBaseKobo ||
+          BigInt(line.grossKobo) !== calculated.grossKobo ||
+          line.taxRateBasisPoints !== calculated.taxRateBasisPoints ||
+          line.taxCategory !== calculated.taxCategory
+        );
+      })
+    )
+      throw new Error("Saved line-level VAT allocation does not match its rounding rule");
+  }
   return snapshot;
 }
 
@@ -198,9 +285,27 @@ export function assertOrderMoneyMatches(
       quantity: number;
       subtotalKobo: bigint;
       unitPriceKobo: bigint;
+      taxCategory?: SupplyTaxCategory;
+      taxRateBasisPoints?: number;
+      taxKobo?: bigint;
+      taxableBaseKobo?: bigint;
+      grossKobo?: bigint;
     }[];
   },
 ) {
+  const taxSnapshotMismatch =
+    allocation.version === 2 &&
+    allocation.lines.some((line) => {
+      const item = order.items.find((value) => value.id === line.orderItemId);
+      return (
+        !item ||
+        item.taxCategory !== line.taxCategory ||
+        item.taxRateBasisPoints !== line.taxRateBasisPoints ||
+        item.taxKobo !== BigInt(line.taxKobo) ||
+        item.taxableBaseKobo !== BigInt(line.taxableBaseKobo) ||
+        item.grossKobo !== BigInt(line.grossKobo)
+      );
+    });
   if (
     BigInt(allocation.subtotalKobo) !== order.subtotalKobo ||
     BigInt(allocation.discountKobo) !== order.discountAmountKobo ||
@@ -215,7 +320,8 @@ export function assertOrderMoneyMatches(
         item.subtotalKobo !== BigInt(line.subtotalKobo) ||
         item.unitPriceKobo * BigInt(item.quantity) !== item.subtotalKobo
       );
-    })
+    }) ||
+    taxSnapshotMismatch
   )
     throw new Error("Saved monetary allocation does not match the order");
 }

@@ -177,6 +177,8 @@ export function priceAgreedWorkInputs(
       quantity: input.quantity,
       unitPriceKobo: accepted.unitPriceKobo,
       subtotalKobo: accepted.unitPriceKobo * BigInt(input.quantity),
+      taxCategory: accepted.taxCategory ?? "UNCLASSIFIED",
+      taxRateBasisPoints: accepted.taxRateBasisPoints ?? 0,
     };
   });
 }
