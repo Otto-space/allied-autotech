@@ -1,0 +1,18 @@
+# Proposed release ownership. Add an independent, write-enabled owner before
+# enabling required code-owner reviews for changes authored by Michael-Enoch.
+/backend/ @Michael-Enoch
+/backend/prisma/ @Michael-Enoch
+/backend/prisma.config.ts @Michael-Enoch
+/backend/docker/ @Michael-Enoch
+/backend/Dockerfile @Michael-Enoch
+/backend/ops/ @Michael-Enoch
+/backend/scripts/deployment/ @Michael-Enoch
+/backend/scripts/migrate-safely.ts @Michael-Enoch
+/backend/docs/api/ @Michael-Enoch
+/backend/src/openapi/ @Michael-Enoch
+/backend/**/*.openapi.ts @Michael-Enoch
+/frontend/ @Michael-Enoch
+/frontend/vercel.json @Michael-Enoch
+/.github/ @Michael-Enoch
+/.github/CODEOWNERS @Michael-Enoch
+/scripts/git-hooks/ @Michael-Enoch
