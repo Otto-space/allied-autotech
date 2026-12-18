@@ -1,0 +1,17 @@
+# Release code owners
+/backend/ @Michael-Enoch @Joannie-210
+/backend/prisma/ @Michael-Enoch @Joannie-210
+/backend/prisma.config.ts @Michael-Enoch @Joannie-210
+/backend/docker/ @Michael-Enoch @Joannie-210
+/backend/Dockerfile @Michael-Enoch @Joannie-210
+/backend/ops/ @Michael-Enoch @Joannie-210
+/backend/scripts/deployment/ @Michael-Enoch @Joannie-210
+/backend/scripts/migrate-safely.ts @Michael-Enoch @Joannie-210
+/backend/docs/api/ @Michael-Enoch @Joannie-210
+/backend/src/openapi/ @Michael-Enoch @Joannie-210
+/backend/**/*.openapi.ts @Michael-Enoch @Joannie-210
+/frontend/ @Michael-Enoch @Joannie-210
+/frontend/vercel.json @Michael-Enoch @Joannie-210
+/.github/ @Michael-Enoch @Joannie-210
+/.github/CODEOWNERS @Michael-Enoch @Joannie-210
+/scripts/git-hooks/ @Michael-Enoch @Joannie-210
