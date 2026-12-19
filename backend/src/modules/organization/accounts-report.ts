@@ -383,18 +383,16 @@ export async function readAccountsReport(
               issuedAt: range,
               ...(section === "statement"
                 ? statementScope
-                : {
-                    ...(q
-                      ? {
-                          OR: [
-                            { invoiceNumber: text(q) },
-                            { statutoryInvoiceNumber: text(q) },
-                            { customer: { firstName: text(q) } },
-                            { customer: { lastName: text(q) } },
-                          ],
-                        }
-                      : {}),
-                  }),
+                : q
+                  ? {
+                      OR: [
+                        { invoiceNumber: text(q) },
+                        { statutoryInvoiceNumber: text(q) },
+                        { customer: { firstName: text(q) } },
+                        { customer: { lastName: text(q) } },
+                      ],
+                    }
+                  : {}),
             },
           ],
         },

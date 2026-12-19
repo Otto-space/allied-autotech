@@ -470,14 +470,62 @@ jobs:
           COMMIT;
           SQL
       - name: Verify actual restricted runtime and rollback-only schema drift
-        run: npx --no-install vitest run tests/integration/database-runtime-role.test.ts tests/integration/database-schema-safety.test.ts --maxWorkers=1
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/database-runtime-role.test.ts tests/integration/database-schema-safety.test.ts --maxWorkers=1
       - name: Verify reconciliation with separate transactional schema setup
-        run: npx --no-install vitest run tests/integration/payment-reconciliation.test.ts --maxWorkers=1
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/payment-reconciliation.test.ts --maxWorkers=1
       - name: Verify reporting and fixture configuration guards
         run: npx --no-install vitest run tests/unit/accounts-report.test.ts tests/unit/accounts-report-access.test.ts tests/api/accounts-report-boundaries.test.ts tests/unit/test-schema-connection.test.ts tests/unit/database-safety-connection.test.ts --maxWorkers=1
       - name: Verify persistent provenance, evidence and atomic audit on isolated PostgreSQL
         env:
           RUN_PROVENANCE_DATABASE_TESTS: "true"
-        run: npx --no-install vitest run tests/integration/financial-provenance.test.ts --maxWorkers=1
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/financial-provenance.test.ts --maxWorkers=1
       - name: Verify provenance input, evidence, API and publication session boundaries
         run: npx --no-install vitest run tests/unit/provenance-decision.test.ts tests/unit/provenance-evidence.test.ts tests/api/provenance-boundaries.test.ts tests/unit/finance-policy-session-lock.test.ts --maxWorkers=1
