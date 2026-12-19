@@ -69,6 +69,9 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           categoryId: category.id,
           priceKobo: 10000n,
           productType: "ACCESSORY",
+          // Synthetic Accounts classification for isolated tests only.
+          taxCategory: "STANDARD_7_5",
+          taxReviewedAt: new Date(),
         },
       });
       const rule = await prisma.productCompatibility.create({

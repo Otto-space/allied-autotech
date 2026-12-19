@@ -393,7 +393,7 @@ describe.skipIf(!enabled)("persistent financial provenance acceptance", () => {
       ctx(),
     );
     objects.set(new URL(registered.upload.url).pathname.slice(1), Buffer.from(bytes));
-    const evidence = await service.confirm(submitter, registered.evidence.id, ctx());
+    const evidence = await service.confirm(actor, registered.evidence.id, ctx());
     const input = {
       recordType: "INVOICE" as const,
       recordId: invoice.id,

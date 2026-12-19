@@ -96,6 +96,9 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           sku: suffix,
           categoryId: category.id,
           priceKobo: 101n,
+          // Synthetic Accounts classification for isolated tests only.
+          taxCategory: "STANDARD_7_5",
+          taxReviewedAt: new Date(),
         },
       });
       const item = {
