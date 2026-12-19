@@ -472,6 +472,8 @@ jobs:
       - name: Verify actual restricted runtime and rollback-only schema drift
         run: |
           docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             --mount "type=bind,source=$PWD,target=/workspace" \
             --workdir /workspace \
             -e NODE_ENV -e DEPLOYMENT_ENV \
@@ -490,6 +492,8 @@ jobs:
       - name: Verify reconciliation with separate transactional schema setup
         run: |
           docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             --mount "type=bind,source=$PWD,target=/workspace" \
             --workdir /workspace \
             -e NODE_ENV -e DEPLOYMENT_ENV \
@@ -512,6 +516,8 @@ jobs:
           RUN_PROVENANCE_DATABASE_TESTS: "true"
         run: |
           docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
             --mount "type=bind,source=$PWD,target=/workspace" \
             --workdir /workspace \
             -e NODE_ENV -e DEPLOYMENT_ENV \

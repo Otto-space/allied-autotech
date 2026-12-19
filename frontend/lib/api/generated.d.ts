@@ -9821,7 +9821,7 @@ export interface paths {
         };
         /**
          * Responsibility-based workspace: accountsReport
-         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
         get: operations["getStaffWorkforceFinanceAccounts"];
         put?: never;
@@ -9841,7 +9841,7 @@ export interface paths {
         };
         /**
          * Responsibility-based workspace: accountsCsv
-         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
         get: operations["getStaffWorkforceFinanceAccountsCsv"];
         put?: never;
@@ -9861,7 +9861,7 @@ export interface paths {
         };
         /**
          * Responsibility-based workspace: accountsPdf
-         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
         get: operations["getStaffWorkforceFinanceAccountsPdf"];
         put?: never;
@@ -9996,7 +9996,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/records": {
+    "/staff/workforce/finance/provenance/records": {
         parameters: {
             query?: never;
             header?: never;
@@ -10005,9 +10005,9 @@ export interface paths {
         };
         /**
          * List scoped records with provenance exclusion reasons
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
-        get: operations["getApiV1StaffWorkforceFinanceProvenanceRecords"];
+        get: operations["getStaffWorkforceFinanceProvenanceRecords"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10016,7 +10016,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}": {
+    "/staff/workforce/finance/provenance/records/{kind}/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -10025,9 +10025,9 @@ export interface paths {
         };
         /**
          * Read classification, private evidence metadata and paginated decision history
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
-        get: operations["getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById"];
+        get: operations["getStaffWorkforceFinanceProvenanceRecordsByKindById"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10036,7 +10036,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/evidence": {
+    "/staff/workforce/finance/provenance/evidence": {
         parameters: {
             query?: never;
             header?: never;
@@ -10047,16 +10047,16 @@ export interface paths {
         put?: never;
         /**
          * Register a private evidence upload for one financial record
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
-        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidence"];
+        post: operations["postStaffWorkforceFinanceProvenanceEvidence"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm": {
+    "/staff/workforce/finance/provenance/evidence/{id}/confirm": {
         parameters: {
             query?: never;
             header?: never;
@@ -10067,16 +10067,16 @@ export interface paths {
         put?: never;
         /**
          * Verify actual uploaded bytes and seal evidence
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
-        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm"];
+        post: operations["postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke": {
+    "/staff/workforce/finance/provenance/evidence/{id}/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -10087,16 +10087,16 @@ export interface paths {
         put?: never;
         /**
          * Revoke evidence while retaining history
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
-        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke"];
+        post: operations["postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/content": {
+    "/staff/workforce/finance/provenance/evidence/{id}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -10105,9 +10105,9 @@ export interface paths {
         };
         /**
          * Download private evidence through current authorization and digest verification
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
          */
-        get: operations["getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent"];
+        get: operations["getStaffWorkforceFinanceProvenanceEvidenceByIdContent"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10116,7 +10116,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/staff/workforce/finance/provenance/decisions": {
+    "/staff/workforce/finance/provenance/decisions": {
         parameters: {
             query?: never;
             header?: never;
@@ -10127,9 +10127,9 @@ export interface paths {
         put?: never;
         /**
          * Atomically verify, reject or reverse one record with audit
-         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
-        post: operations["postApiV1StaffWorkforceFinanceProvenanceDecisions"];
+        post: operations["postStaffWorkforceFinanceProvenanceDecisions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -142487,7 +142487,7 @@ export interface operations {
                      * @description Capability validated by this operation's strict request contract.
                      * @enum {string}
                      */
-                    capability: "REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE";
+                    capability: "REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE";
                 };
             };
         };
@@ -153950,7 +153950,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -154516,7 +154516,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -156208,7 +156208,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -156625,7 +156625,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -157058,7 +157058,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -157507,7 +157507,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -157934,7 +157934,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -158369,7 +158369,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -159014,7 +159014,7 @@ export interface operations {
                             /** @description Permissions validated by this operation's strict request contract. */
                             permissions: string[];
                             /** @description Independent Capabilities validated by this operation's strict request contract. */
-                            independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                            independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                             /** @description Can Manage Assignments validated by this operation's strict request contract. */
                             canManageAssignments: boolean;
                             /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -159379,7 +159379,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -159925,7 +159925,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -160395,7 +160395,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -160917,7 +160917,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -163291,7 +163291,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -165064,7 +165064,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -165569,7 +165569,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -166224,7 +166224,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -166784,7 +166784,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -167356,7 +167356,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -167863,7 +167863,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -168289,7 +168289,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -168806,7 +168806,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -169332,7 +169332,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -169909,7 +169909,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -170380,7 +170380,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -170883,7 +170883,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -171390,7 +171390,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -172755,7 +172755,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -173307,7 +173307,7 @@ export interface operations {
                                  */
                                 responsibilityGrantsOnly: true;
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities?: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities?: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "FINANCIAL_PROVENANCE_REVERSE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                             };
                             /** @description Templates Version validated by this operation's strict request contract. */
                             templatesVersion: number;
@@ -175112,7 +175112,7 @@ export interface operations {
             };
         };
     };
-    getApiV1StaffWorkforceFinanceProvenanceRecords: {
+    getStaffWorkforceFinanceProvenanceRecords: {
         parameters: {
             query: {
                 /**
@@ -175302,7 +175302,7 @@ export interface operations {
             };
         };
     };
-    getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById: {
+    getStaffWorkforceFinanceProvenanceRecordsByKindById: {
         parameters: {
             query?: {
                 /**
@@ -175663,7 +175663,7 @@ export interface operations {
             };
         };
     };
-    postApiV1StaffWorkforceFinanceProvenanceEvidence: {
+    postStaffWorkforceFinanceProvenanceEvidence: {
         parameters: {
             query?: never;
             header: {
@@ -175932,7 +175932,7 @@ export interface operations {
             };
         };
     };
-    postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm: {
+    postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm: {
         parameters: {
             query?: never;
             header: {
@@ -176146,7 +176146,7 @@ export interface operations {
             };
         };
     };
-    postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke: {
+    postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke: {
         parameters: {
             query?: never;
             header: {
@@ -176309,7 +176309,7 @@ export interface operations {
             };
         };
     };
-    getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent: {
+    getStaffWorkforceFinanceProvenanceEvidenceByIdContent: {
         parameters: {
             query?: never;
             header?: never;
@@ -176462,7 +176462,7 @@ export interface operations {
             };
         };
     };
-    postApiV1StaffWorkforceFinanceProvenanceDecisions: {
+    postStaffWorkforceFinanceProvenanceDecisions: {
         parameters: {
             query?: never;
             header: {

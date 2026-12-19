@@ -227494,7 +227494,7 @@
           }
         ],
         "summary": "Responsibility-based workspace: accountsReport",
-        "description": "Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -227900,7 +227900,7 @@
           }
         ],
         "summary": "Responsibility-based workspace: accountsCsv",
-        "description": "Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -228212,7 +228212,7 @@
           }
         ],
         "summary": "Responsibility-based workspace: accountsPdf",
-        "description": "Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -232509,7 +232509,7 @@
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/records": {
+    "/staff/workforce/finance/provenance/records": {
       "get": {
         "tags": [
           "Workforce"
@@ -232520,7 +232520,7 @@
           }
         ],
         "summary": "List scoped records with provenance exclusion reasons",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -232761,16 +232761,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "getApiV1StaffWorkforceFinanceProvenanceRecords",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "getStaffWorkforceFinanceProvenanceRecords",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": false,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}": {
+    "/staff/workforce/finance/provenance/records/{kind}/{id}": {
       "get": {
         "tags": [
           "Workforce"
@@ -232781,7 +232783,7 @@
           }
         ],
         "summary": "Read classification, private evidence metadata and paginated decision history",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -233294,16 +233296,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "getStaffWorkforceFinanceProvenanceRecordsByKindById",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": false,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/evidence": {
+    "/staff/workforce/finance/provenance/evidence": {
       "post": {
         "tags": [
           "Workforce"
@@ -233314,7 +233318,7 @@
           }
         ],
         "summary": "Register a private evidence upload for one financial record",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -233656,16 +233660,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidence",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "postStaffWorkforceFinanceProvenanceEvidence",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm": {
+    "/staff/workforce/finance/provenance/evidence/{id}/confirm": {
       "post": {
         "tags": [
           "Workforce"
@@ -233676,7 +233682,7 @@
           }
         ],
         "summary": "Verify actual uploaded bytes and seal evidence",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -233929,16 +233935,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke": {
+    "/staff/workforce/finance/provenance/evidence/{id}/revoke": {
       "post": {
         "tags": [
           "Workforce"
@@ -233949,7 +233957,7 @@
           }
         ],
         "summary": "Revoke evidence while retaining history",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -234127,16 +234135,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/content": {
+    "/staff/workforce/finance/provenance/evidence/{id}/content": {
       "get": {
         "tags": [
           "Workforce"
@@ -234147,7 +234157,7 @@
           }
         ],
         "summary": "Download private evidence through current authorization and digest verification",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -234296,16 +234306,18 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "getStaffWorkforceFinanceProvenanceEvidenceByIdContent",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": false,
         "x-idempotency-required": false
       }
     },
-    "/api/v1/staff/workforce/finance/provenance/decisions": {
+    "/staff/workforce/finance/provenance/decisions": {
       "post": {
         "tags": [
           "Workforce"
@@ -234316,7 +234328,7 @@
           }
         ],
         "summary": "Atomically verify, reject or reverse one record with audit",
-        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
+        "description": "Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "parameters": [
           {
             "schema": {
@@ -234686,10 +234698,12 @@
             "description": "Private storage unavailable"
           }
         },
-        "operationId": "postApiV1StaffWorkforceFinanceProvenanceDecisions",
-        "x-access-boundary": "authenticated-user",
+        "operationId": "postStaffWorkforceFinanceProvenanceDecisions",
+        "x-access-boundary": "mfa-verified-staff",
         "x-required-roles": [
-          "AUTHENTICATED"
+          "STAFF",
+          "ADMIN",
+          "SUPER_ADMIN"
         ],
         "x-csrf-required": true,
         "x-idempotency-required": false

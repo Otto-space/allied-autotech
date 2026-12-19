@@ -1,6 +1,6 @@
 {
   "source": "../backend/docs/api/allied-autotech.openapi.json",
-  "sourceSha256": "ccee5210651611958b806411e171d1eb30126a3dde6eba396e860c3263995bb4",
+  "sourceSha256": "1d9e3277ce06257739a0f933a5a2698b7de3e7232b6518e379dc8ca4c90eee83",
   "note": "Private contract inventory. Source candidates are search hints, not proof of consumption. Response schemas with additionalProperties may be incomplete; reconcile serializers. Operational routes outside OpenAPI are tracked in the Markdown inventory.",
   "operations": [
     {
@@ -112461,6 +112461,7 @@
               "REFUND_CHECK",
               "FINANCE_POLICY_APPROVE",
               "FINANCIAL_PROVENANCE_REVIEW",
+              "FINANCIAL_PROVENANCE_REVERSE",
               "BOOKING_CONFIRM",
               "QUOTATION_PREPARE",
               "QUOTATION_APPROVE",
@@ -121619,6 +121620,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -122310,6 +122312,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -124132,6 +124135,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -124586,6 +124590,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -125029,6 +125034,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -125541,6 +125547,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -125984,6 +125991,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -126447,6 +126455,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -127055,6 +127064,7 @@
                         "REFUND_CHECK",
                         "FINANCE_POLICY_APPROVE",
                         "FINANCIAL_PROVENANCE_REVIEW",
+                        "FINANCIAL_PROVENANCE_REVERSE",
                         "BOOKING_CONFIRM",
                         "QUOTATION_PREPARE",
                         "QUOTATION_APPROVE",
@@ -127430,6 +127440,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -128107,6 +128118,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -128654,6 +128666,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -129242,6 +129255,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -131564,6 +131578,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -133459,6 +133474,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -134009,6 +134025,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -134842,6 +134859,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -135500,6 +135518,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -136168,6 +136187,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -136778,6 +136798,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -137211,6 +137232,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -137836,6 +137858,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -138382,6 +138405,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -139151,6 +139175,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -139645,6 +139670,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -140194,6 +140220,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -140861,6 +140888,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -142216,6 +142244,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -142888,6 +142917,7 @@
                             "REFUND_CHECK",
                             "FINANCE_POLICY_APPROVE",
                             "FINANCIAL_PROVENANCE_REVIEW",
+                            "FINANCIAL_PROVENANCE_REVERSE",
                             "BOOKING_CONFIRM",
                             "QUOTATION_PREPARE",
                             "QUOTATION_APPROVE",
@@ -144683,13 +144713,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "getApiV1StaffWorkforceFinanceProvenanceRecords",
+      "operationId": "getStaffWorkforceFinanceProvenanceRecords",
       "method": "GET",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/records",
+      "path": "/api/v1/staff/workforce/finance/provenance/records",
       "purpose": "List scoped records with provenance exclusion reasons",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -144875,13 +144905,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById",
+      "operationId": "getStaffWorkforceFinanceProvenanceRecordsByKindById",
       "method": "GET",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}",
+      "path": "/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}",
       "purpose": "Read classification, private evidence metadata and paginated decision history",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -145272,13 +145302,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidence",
+      "operationId": "postStaffWorkforceFinanceProvenanceEvidence",
       "method": "POST",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/evidence",
+      "path": "/api/v1/staff/workforce/finance/provenance/evidence",
       "purpose": "Register a private evidence upload for one financial record",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -145525,13 +145555,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm",
+      "operationId": "postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm",
       "method": "POST",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm",
+      "path": "/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm",
       "purpose": "Verify actual uploaded bytes and seal evidence",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -145726,13 +145756,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke",
+      "operationId": "postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke",
       "method": "POST",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke",
+      "path": "/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke",
       "purpose": "Revoke evidence while retaining history",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -145867,13 +145897,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent",
+      "operationId": "getStaffWorkforceFinanceProvenanceEvidenceByIdContent",
       "method": "GET",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/evidence/{id}/content",
+      "path": "/api/v1/staff/workforce/finance/provenance/evidence/{id}/content",
       "purpose": "Download private evidence through current authorization and digest verification",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []
@@ -145990,13 +146020,13 @@
       "screen": "Pending mapping"
     },
     {
-      "operationId": "postApiV1StaffWorkforceFinanceProvenanceDecisions",
+      "operationId": "postStaffWorkforceFinanceProvenanceDecisions",
       "method": "POST",
-      "path": "/api/v1/api/v1/staff/workforce/finance/provenance/decisions",
+      "path": "/api/v1/staff/workforce/finance/provenance/decisions",
       "purpose": "Atomically verify, reject or reverse one record with audit",
       "audience": "administrator-facing",
-      "accessBoundary": "authenticated-user",
-      "roles": ["AUTHENTICATED"],
+      "accessBoundary": "mfa-verified-staff",
+      "roles": ["STAFF", "ADMIN", "SUPER_ADMIN"],
       "security": [
         {
           "sessionCookie": []

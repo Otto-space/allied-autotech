@@ -125,7 +125,7 @@ export function registerProvenanceOpenApi(registry: OpenAPIRegistry) {
   for (const d of definitions)
     registry.registerPath({
       method: d.method,
-      path: "/api/v1" + provenanceBase + d.path,
+      path: provenanceBase + d.path,
       tags: ["Workforce"],
       security: [{ sessionCookie: [] }],
       summary: d.summary,

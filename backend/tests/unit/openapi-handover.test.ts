@@ -111,6 +111,16 @@ describe("private API handover contract", () => {
             expect(operation["security"]).toEqual([{ purchaseGuestCookie: [] }]);
             expect(operation["description"]).toContain("Read an owned");
             expect(operation["description"]).toContain("verified-purchase-guest");
+          } else if (path === "/staff/workforce/finance/accounts/pdf") {
+            expect(operation["x-required-roles"]).toEqual([
+              "STAFF",
+              "ADMIN",
+              "SUPER_ADMIN",
+            ]);
+            expect(operation["security"]).toEqual([{ sessionCookie: [] }]);
+            expect(operation["description"]).toContain("verified MFA");
+            expect(operation["description"]).toContain("FINANCE_READ");
+            expect(operation["description"]).toContain("current permitted branches");
           } else {
             expect(operation["x-required-roles"]).toEqual(["ADMIN", "SUPER_ADMIN"]);
             expect(operation["description"]).toContain("verified MFA");

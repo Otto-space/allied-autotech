@@ -23080,7 +23080,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### GET `/staff/workforce/finance/accounts`
 
 - Operation ID: `getStaffWorkforceFinanceAccounts`
-- Purpose: Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Not required
@@ -23136,7 +23136,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### GET `/staff/workforce/finance/accounts/csv`
 
 - Operation ID: `getStaffWorkforceFinanceAccountsCsv`
-- Purpose: Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Not required
@@ -23175,7 +23175,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### GET `/staff/workforce/finance/accounts/pdf`
 
 - Operation ID: `getStaffWorkforceFinanceAccountsPdf`
-- Purpose: Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Not required
@@ -23297,6 +23297,412 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/provenance/records`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceRecords`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `recordType` | query | PAYMENT / INVOICE | Yes | Record Type used to constrain this request. |
+| `scope` | query | UNCLASSIFIED / SYNTHETIC_QA / VERIFIED_COMPANY | No | Scope used to constrain this request. |
+| `page` | query | integer | No | Page used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "List scoped records with provenance exclusion reasons",
+  "data": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "reference": "synthetic-reference",
+        "reportingScope": "UNCLASSIFIED",
+        "status": "synthetic-status",
+        "exclusionReason": "synthetic-exclusionreason"
+      }
+    ],
+    "page": 1,
+    "hasMore": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### GET `/staff/workforce/finance/provenance/records/{kind}/{id}`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceRecordsByKindById`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `kind` | path | PAYMENT / INVOICE | Yes | Identifier selecting the kind resource. |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `page` | query | integer | No | Page used to constrain this request. |
+| `decision` | query | VERIFY / REJECT / REVERSE | No | Decision used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Read classification, private evidence metadata and paginated decision history",
+  "data": {
+    "record": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "reference": "synthetic-reference",
+      "reportingScope": "UNCLASSIFIED",
+      "status": "synthetic-status"
+    },
+    "exclusionReason": "synthetic-exclusionreason",
+    "latestDecisionId": "00000000-0000-4000-8000-000000000001",
+    "recordVersion": 1,
+    "history": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "recordType": "PAYMENT",
+        "recordId": "00000000-0000-4000-8000-000000000001",
+        "recordVersion": 1,
+        "previousScope": "UNCLASSIFIED",
+        "newScope": "UNCLASSIFIED",
+        "decision": "VERIFY",
+        "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+        "reviewerEmail": "customer@example.test",
+        "createdAt": "2030-01-15T10:00:00.000Z",
+        "evidenceId": "00000000-0000-4000-8000-000000000001",
+        "evidenceSha256": "synthetic-evidencesha256",
+        "rationale": "synthetic-rationale",
+        "commandId": "00000000-0000-4000-8000-000000000001",
+        "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+        "auditId": "00000000-0000-4000-8000-000000000001",
+        "requestId": "synthetic-requestid"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "recordType": "PAYMENT",
+        "recordId": "00000000-0000-4000-8000-000000000001",
+        "ownerUserId": "00000000-0000-4000-8000-000000000001",
+        "checksumSha256": "synthetic-checksumsha256",
+        "sizeBytes": 1,
+        "mimeType": "synthetic-mimetype",
+        "createdAt": "2030-01-15T10:00:00.000Z",
+        "expiresAt": "2030-01-15T10:00:00.000Z",
+        "verifiedAt": "2030-01-15T10:00:00.000Z",
+        "revokedAt": "2030-01-15T10:00:00.000Z"
+      }
+    ],
+    "page": 1,
+    "hasMore": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidence`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
+| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
+| `checksumSha256` | string | Yes | Checksum Sha256 validated by this operation's strict request contract. |
+| `sizeBytes` | integer | Yes | Size Bytes validated by this operation's strict request contract. |
+| `mimeType` | application/pdf / image/png / image/jpeg | Yes | Mime Type validated by this operation's strict request contract. |
+
+Synthetic request example:
+
+```json
+{
+  "recordType": "PAYMENT",
+  "recordId": "00000000-0000-4000-8000-000000000001",
+  "checksumSha256": "synthetic-checksumsha256",
+  "sizeBytes": 1,
+  "mimeType": "application/pdf"
+}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Register a private evidence upload for one financial record",
+  "data": {
+    "evidence": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "recordType": "PAYMENT",
+      "recordId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000001",
+      "checksumSha256": "synthetic-checksumsha256",
+      "sizeBytes": 1,
+      "mimeType": "synthetic-mimetype",
+      "createdAt": "2030-01-15T10:00:00.000Z",
+      "expiresAt": "2030-01-15T10:00:00.000Z",
+      "verifiedAt": "2030-01-15T10:00:00.000Z",
+      "revokedAt": "2030-01-15T10:00:00.000Z"
+    },
+    "upload": {
+      "method": "PUT",
+      "url": "https://example.test/continue",
+      "expiresAt": "2030-01-15T10:00:00.000Z",
+      "headers": {}
+    }
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence/{id}/confirm`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+
+Synthetic request example:
+
+```json
+{}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Verify actual uploaded bytes and seal evidence",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "recordType": "PAYMENT",
+    "recordId": "00000000-0000-4000-8000-000000000001",
+    "ownerUserId": "00000000-0000-4000-8000-000000000001",
+    "checksumSha256": "synthetic-checksumsha256",
+    "sizeBytes": 1,
+    "mimeType": "synthetic-mimetype",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "expiresAt": "2030-01-15T10:00:00.000Z",
+    "verifiedAt": "2030-01-15T10:00:00.000Z",
+    "revokedAt": "2030-01-15T10:00:00.000Z"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence/{id}/revoke`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+
+Synthetic request example:
+
+```json
+{}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Revoke evidence while retaining history",
+  "data": {
+    "revoked": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### GET `/staff/workforce/finance/provenance/evidence/{id}/content`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceEvidenceByIdContent`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Download private evidence through current authorization and digest verification",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "synthetic-status"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/decisions`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceDecisions`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
+| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
+| `commandId` | string (uuid) | Yes | Identifier of the command resource; ownership is resolved server-side. |
+| `expectedDecisionId` | string / null | Yes | Identifier of the expected decision resource; ownership is resolved server-side. |
+| `expectedScope` | UNCLASSIFIED / VERIFIED_COMPANY | Yes | Expected Scope validated by this operation's strict request contract. |
+| `decision` | VERIFY / REJECT / REVERSE | Yes | Decision validated by this operation's strict request contract. |
+| `evidenceReference` | string (uuid) | Yes | Evidence Reference validated by this operation's strict request contract. |
+| `evidenceSha256` | string | Yes | Evidence Sha256 validated by this operation's strict request contract. |
+| `rationale` | string | Yes | Rationale validated by this operation's strict request contract. |
+
+Synthetic request example:
+
+```json
+{
+  "recordType": "PAYMENT",
+  "recordId": "00000000-0000-4000-8000-000000000001",
+  "commandId": "00000000-0000-4000-8000-000000000001",
+  "expectedDecisionId": "00000000-0000-4000-8000-000000000001",
+  "expectedScope": "UNCLASSIFIED",
+  "decision": "VERIFY",
+  "evidenceReference": "00000000-0000-4000-8000-000000000001",
+  "evidenceSha256": "synthetic-evidencesha256",
+  "rationale": "synthetic-rationale"
+}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Atomically verify, reject or reverse one record with audit",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "recordType": "PAYMENT",
+    "recordId": "00000000-0000-4000-8000-000000000001",
+    "recordVersion": 1,
+    "previousScope": "UNCLASSIFIED",
+    "newScope": "UNCLASSIFIED",
+    "decision": "VERIFY",
+    "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+    "reviewerEmail": "customer@example.test",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "evidenceId": "00000000-0000-4000-8000-000000000001",
+    "evidenceSha256": "synthetic-evidencesha256",
+    "rationale": "synthetic-rationale",
+    "commandId": "00000000-0000-4000-8000-000000000001",
+    "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+    "auditId": "00000000-0000-4000-8000-000000000001",
+    "requestId": "synthetic-requestid"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
 
 
 ## Administration
@@ -32129,409 +32535,3 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### GET `/api/v1/staff/workforce/finance/provenance/records`
-
-- Operation ID: `getApiV1StaffWorkforceFinanceProvenanceRecords`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `recordType` | query | PAYMENT / INVOICE | Yes | Record Type used to constrain this request. |
-| `scope` | query | UNCLASSIFIED / SYNTHETIC_QA / VERIFIED_COMPANY | No | Scope used to constrain this request. |
-| `page` | query | integer | No | Page used to constrain this request. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "List scoped records with provenance exclusion reasons",
-  "data": {
-    "items": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "reference": "synthetic-reference",
-        "reportingScope": "UNCLASSIFIED",
-        "status": "synthetic-status",
-        "exclusionReason": "synthetic-exclusionreason"
-      }
-    ],
-    "page": 1,
-    "hasMore": true
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### GET `/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}`
-
-- Operation ID: `getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `kind` | path | PAYMENT / INVOICE | Yes | Identifier selecting the kind resource. |
-| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
-| `page` | query | integer | No | Page used to constrain this request. |
-| `decision` | query | VERIFY / REJECT / REVERSE | No | Decision used to constrain this request. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read classification, private evidence metadata and paginated decision history",
-  "data": {
-    "record": {
-      "id": "00000000-0000-4000-8000-000000000001",
-      "reference": "synthetic-reference",
-      "reportingScope": "UNCLASSIFIED",
-      "status": "synthetic-status"
-    },
-    "exclusionReason": "synthetic-exclusionreason",
-    "latestDecisionId": "00000000-0000-4000-8000-000000000001",
-    "recordVersion": 1,
-    "history": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "recordType": "PAYMENT",
-        "recordId": "00000000-0000-4000-8000-000000000001",
-        "recordVersion": 1,
-        "previousScope": "UNCLASSIFIED",
-        "newScope": "UNCLASSIFIED",
-        "decision": "VERIFY",
-        "reviewerUserId": "00000000-0000-4000-8000-000000000001",
-        "reviewerEmail": "customer@example.test",
-        "createdAt": "2030-01-15T10:00:00.000Z",
-        "evidenceId": "00000000-0000-4000-8000-000000000001",
-        "evidenceSha256": "synthetic-evidencesha256",
-        "rationale": "synthetic-rationale",
-        "commandId": "00000000-0000-4000-8000-000000000001",
-        "previousDecisionId": "00000000-0000-4000-8000-000000000001",
-        "auditId": "00000000-0000-4000-8000-000000000001",
-        "requestId": "synthetic-requestid"
-      }
-    ],
-    "evidence": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "recordType": "PAYMENT",
-        "recordId": "00000000-0000-4000-8000-000000000001",
-        "ownerUserId": "00000000-0000-4000-8000-000000000001",
-        "checksumSha256": "synthetic-checksumsha256",
-        "sizeBytes": 1,
-        "mimeType": "synthetic-mimetype",
-        "createdAt": "2030-01-15T10:00:00.000Z",
-        "expiresAt": "2030-01-15T10:00:00.000Z",
-        "verifiedAt": "2030-01-15T10:00:00.000Z",
-        "revokedAt": "2030-01-15T10:00:00.000Z"
-      }
-    ],
-    "page": 1,
-    "hasMore": true
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### POST `/api/v1/staff/workforce/finance/provenance/evidence`
-
-- Operation ID: `postApiV1StaffWorkforceFinanceProvenanceEvidence`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
-| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
-| `checksumSha256` | string | Yes | Checksum Sha256 validated by this operation's strict request contract. |
-| `sizeBytes` | integer | Yes | Size Bytes validated by this operation's strict request contract. |
-| `mimeType` | application/pdf / image/png / image/jpeg | Yes | Mime Type validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "recordType": "PAYMENT",
-  "recordId": "00000000-0000-4000-8000-000000000001",
-  "checksumSha256": "synthetic-checksumsha256",
-  "sizeBytes": 1,
-  "mimeType": "application/pdf"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Register a private evidence upload for one financial record",
-  "data": {
-    "evidence": {
-      "id": "00000000-0000-4000-8000-000000000001",
-      "recordType": "PAYMENT",
-      "recordId": "00000000-0000-4000-8000-000000000001",
-      "ownerUserId": "00000000-0000-4000-8000-000000000001",
-      "checksumSha256": "synthetic-checksumsha256",
-      "sizeBytes": 1,
-      "mimeType": "synthetic-mimetype",
-      "createdAt": "2030-01-15T10:00:00.000Z",
-      "expiresAt": "2030-01-15T10:00:00.000Z",
-      "verifiedAt": "2030-01-15T10:00:00.000Z",
-      "revokedAt": "2030-01-15T10:00:00.000Z"
-    },
-    "upload": {
-      "method": "PUT",
-      "url": "https://example.test/continue",
-      "expiresAt": "2030-01-15T10:00:00.000Z",
-      "headers": {}
-    }
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### POST `/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm`
-
-- Operation ID: `postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
-| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-
-Synthetic request example:
-
-```json
-{}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Verify actual uploaded bytes and seal evidence",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "recordType": "PAYMENT",
-    "recordId": "00000000-0000-4000-8000-000000000001",
-    "ownerUserId": "00000000-0000-4000-8000-000000000001",
-    "checksumSha256": "synthetic-checksumsha256",
-    "sizeBytes": 1,
-    "mimeType": "synthetic-mimetype",
-    "createdAt": "2030-01-15T10:00:00.000Z",
-    "expiresAt": "2030-01-15T10:00:00.000Z",
-    "verifiedAt": "2030-01-15T10:00:00.000Z",
-    "revokedAt": "2030-01-15T10:00:00.000Z"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### POST `/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke`
-
-- Operation ID: `postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
-| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-
-Synthetic request example:
-
-```json
-{}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Revoke evidence while retaining history",
-  "data": {
-    "revoked": true
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### GET `/api/v1/staff/workforce/finance/provenance/evidence/{id}/content`
-
-- Operation ID: `getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Download private evidence through current authorization and digest verification",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
-
-### POST `/api/v1/staff/workforce/finance/provenance/decisions`
-
-- Operation ID: `postApiV1StaffWorkforceFinanceProvenanceDecisions`
-- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: AUTHENTICATED
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
-| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
-| `commandId` | string (uuid) | Yes | Identifier of the command resource; ownership is resolved server-side. |
-| `expectedDecisionId` | string / null | Yes | Identifier of the expected decision resource; ownership is resolved server-side. |
-| `expectedScope` | UNCLASSIFIED / VERIFIED_COMPANY | Yes | Expected Scope validated by this operation's strict request contract. |
-| `decision` | VERIFY / REJECT / REVERSE | Yes | Decision validated by this operation's strict request contract. |
-| `evidenceReference` | string (uuid) | Yes | Evidence Reference validated by this operation's strict request contract. |
-| `evidenceSha256` | string | Yes | Evidence Sha256 validated by this operation's strict request contract. |
-| `rationale` | string | Yes | Rationale validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "recordType": "PAYMENT",
-  "recordId": "00000000-0000-4000-8000-000000000001",
-  "commandId": "00000000-0000-4000-8000-000000000001",
-  "expectedDecisionId": "00000000-0000-4000-8000-000000000001",
-  "expectedScope": "UNCLASSIFIED",
-  "decision": "VERIFY",
-  "evidenceReference": "00000000-0000-4000-8000-000000000001",
-  "evidenceSha256": "synthetic-evidencesha256",
-  "rationale": "synthetic-rationale"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Atomically verify, reject or reverse one record with audit",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "recordType": "PAYMENT",
-    "recordId": "00000000-0000-4000-8000-000000000001",
-    "recordVersion": 1,
-    "previousScope": "UNCLASSIFIED",
-    "newScope": "UNCLASSIFIED",
-    "decision": "VERIFY",
-    "reviewerUserId": "00000000-0000-4000-8000-000000000001",
-    "reviewerEmail": "customer@example.test",
-    "createdAt": "2030-01-15T10:00:00.000Z",
-    "evidenceId": "00000000-0000-4000-8000-000000000001",
-    "evidenceSha256": "synthetic-evidencesha256",
-    "rationale": "synthetic-rationale",
-    "commandId": "00000000-0000-4000-8000-000000000001",
-    "previousDecisionId": "00000000-0000-4000-8000-000000000001",
-    "auditId": "00000000-0000-4000-8000-000000000001",
-    "requestId": "synthetic-requestid"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
