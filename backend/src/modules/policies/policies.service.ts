@@ -255,6 +255,7 @@ export async function publishPolicy(
     if (input.kind === "BRANCH_RESOURCES" || input.kind === "BRANCH_CAPACITY")
       await lockWorkforce(tx);
     if (
+      input.kind === "FINANCE" ||
       input.kind === "RETENTION" ||
       input.kind === "BANK_REFUND_CLOCK" ||
       input.kind === "DELIVERY" ||

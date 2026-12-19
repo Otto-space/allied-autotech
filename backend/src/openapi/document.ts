@@ -30,6 +30,7 @@ import { hardenOpenApiDocument } from "./harden-document.js";
 import { registerOverviewOpenApi } from "../modules/overview/overview.openapi.js";
 import { registerOwnerPolicyOpenApi } from "../modules/policies/policies.openapi.js";
 import { registerWorkforceOpenApi } from "../modules/organization/workforce.openapi.js";
+import { registerProvenanceOpenApi } from "../modules/organization/provenance.openapi.js";
 import { registerPurchaseOpenApi } from "../modules/orders/purchase.openapi.js";
 
 export interface OpenApiDocumentOptions {
@@ -67,6 +68,7 @@ export function createOpenApiDocument(options: OpenApiDocumentOptions) {
   registerOverviewOpenApi(registry);
   registerOwnerPolicyOpenApi(registry);
   registerWorkforceOpenApi(registry);
+  registerProvenanceOpenApi(registry);
   registerWhatsAppIntakeOpenApi(registry);
   const generator = new OpenApiGeneratorV31(registry.definitions);
 

@@ -8116,6 +8116,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/finance/tax-classifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the Accounts VAT classification workspace
+         * @description Required duty: FINANCE_POLICY_APPROVE. Capability is checked against the current active verified account on every action. Read the Accounts VAT classification workspace. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getStaffFinanceTaxClassifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/finance/tax-classifications/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record an Accounts-reviewed VAT classification
+         * @description Required duty: FINANCE_POLICY_APPROVE. Capability is checked against the current active verified account on every action. Record an Accounts-reviewed VAT classification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         */
+        post: operations["postStaffFinanceTaxClassificationsByKindById"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/policies/complaints/current": {
         parameters: {
             query?: never;
@@ -9752,6 +9792,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/staff/workforce/finance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsibility-based workspace: financeSummary
+         * @description Explicit enrollment required for operational queues. Current assignments, branch, field projections and state are enforced in a transaction. Access changes require MFA, current password, target/version review and an owner-configured delegation envelope. No financial execution, exports or collection release authority is conferred by a title. Responsibility-based workspace: financeSummary. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getStaffWorkforceFinanceSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/workforce/finance/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsibility-based workspace: accountsReport
+         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getStaffWorkforceFinanceAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/workforce/finance/accounts/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsibility-based workspace: accountsCsv
+         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getStaffWorkforceFinanceAccountsCsv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/staff/workforce/finance/accounts/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Responsibility-based workspace: accountsPdf
+         * @description Enrolled workforce with FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getStaffWorkforceFinanceAccountsPdf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/staff/workforce/finance/{id}": {
         parameters: {
             query?: never;
@@ -9870,6 +9990,146 @@ export interface paths {
          */
         put: operations["putAdminWorkforceAccountsByUserIdDelegation"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List scoped records with provenance exclusion reasons
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getApiV1StaffWorkforceFinanceProvenanceRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/records/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read classification, private evidence metadata and paginated decision history
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register a private evidence upload for one financial record
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         */
+        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify actual uploaded bytes and seal evidence
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         */
+        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke evidence while retaining history
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         */
+        post: operations["postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/evidence/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download private evidence through current authorization and digest verification
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: authenticated-user. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+         */
+        get: operations["getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/workforce/finance/provenance/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Atomically verify, reject or reverse one record with audit
+         * @description Default-off publication gate. Session/MFA, FINANCE_READ branch scope and independent FINANCIAL_PROVENANCE_REVIEW are required. POST requires CSRF. Evidence is private; server seals bytes under an unexposed upload key. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: authenticated-user. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         */
+        post: operations["postApiV1StaffWorkforceFinanceProvenanceDecisions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -136625,6 +136885,638 @@ export interface operations {
             };
         };
     };
+    getStaffFinanceTaxClassifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Read the Accounts VAT classification workspace. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Read the Accounts VAT classification workspace",
+                     *       "data": {
+                     *         "generatedAt": "2030-01-15T10:00:00.000Z",
+                     *         "policy": {
+                     *           "categories": [
+                     *             "STANDARD_7_5"
+                     *           ],
+                     *           "standardRateBasisPoints": 750,
+                     *           "pricesIncludeVat": false
+                     *         },
+                     *         "products": {
+                     *           "activeCount": 0,
+                     *           "classifiedCount": 0,
+                     *           "unclassifiedCount": 0,
+                     *           "truncated": true,
+                     *           "items": [
+                     *             {
+                     *               "id": "00000000-0000-4000-8000-000000000001",
+                     *               "name": "synthetic-name",
+                     *               "taxCategory": "UNCLASSIFIED",
+                     *               "updatedAt": "2030-01-15T10:00:00.000Z",
+                     *               "sku": "synthetic-sku"
+                     *             }
+                     *           ]
+                     *         },
+                     *         "services": {
+                     *           "activeCount": 0,
+                     *           "classifiedCount": 0,
+                     *           "unclassifiedCount": 0,
+                     *           "truncated": true,
+                     *           "items": [
+                     *             {
+                     *               "id": "00000000-0000-4000-8000-000000000001",
+                     *               "name": "synthetic-name",
+                     *               "taxCategory": "UNCLASSIFIED",
+                     *               "updatedAt": "2030-01-15T10:00:00.000Z",
+                     *               "slug": "synthetic-slug"
+                     *             }
+                     *           ]
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Success validated by this operation's strict request contract. */
+                        success: boolean;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            generatedAt: string;
+                            /** @description Policy validated by this operation's strict request contract. */
+                            policy: {
+                                /** @description Categories validated by this operation's strict request contract. */
+                                categories: ("STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED")[];
+                                /**
+                                 * @description Standard Rate Basis Points validated by this operation's strict request contract.
+                                 * @enum {number}
+                                 */
+                                standardRateBasisPoints: 750;
+                                /**
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 * @enum {boolean}
+                                 */
+                                pricesIncludeVat: false;
+                            };
+                            /** @description Products validated by this operation's strict request contract. */
+                            products: {
+                                /** @description Active Count validated by this operation's strict request contract. */
+                                activeCount: number;
+                                /** @description Classified Count validated by this operation's strict request contract. */
+                                classifiedCount: number;
+                                /** @description Unclassified Count validated by this operation's strict request contract. */
+                                unclassifiedCount: number;
+                                /** @description Truncated validated by this operation's strict request contract. */
+                                truncated: boolean;
+                                /** @description Items validated by this operation's strict request contract. */
+                                items: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identifier of the id resource; ownership is resolved server-side.
+                                     */
+                                    id: string;
+                                    /** @description Name validated by this operation's strict request contract. */
+                                    name: string;
+                                    /**
+                                     * @description Tax Category validated by this operation's strict request contract.
+                                     * @enum {string}
+                                     */
+                                    taxCategory: "UNCLASSIFIED";
+                                    /**
+                                     * Format: date-time
+                                     * @description ISO 8601 timestamp interpreted and validated by the server.
+                                     */
+                                    updatedAt: string;
+                                    /** @description Sku validated by this operation's strict request contract. */
+                                    sku: string;
+                                }[];
+                            };
+                            /** @description Services validated by this operation's strict request contract. */
+                            services: {
+                                /** @description Active Count validated by this operation's strict request contract. */
+                                activeCount: number;
+                                /** @description Classified Count validated by this operation's strict request contract. */
+                                classifiedCount: number;
+                                /** @description Unclassified Count validated by this operation's strict request contract. */
+                                unclassifiedCount: number;
+                                /** @description Truncated validated by this operation's strict request contract. */
+                                truncated: boolean;
+                                /** @description Items validated by this operation's strict request contract. */
+                                items: {
+                                    /**
+                                     * Format: uuid
+                                     * @description Identifier of the id resource; ownership is resolved server-side.
+                                     */
+                                    id: string;
+                                    /** @description Name validated by this operation's strict request contract. */
+                                    name: string;
+                                    /**
+                                     * @description Tax Category validated by this operation's strict request contract.
+                                     * @enum {string}
+                                     */
+                                    taxCategory: "UNCLASSIFIED";
+                                    /**
+                                     * Format: date-time
+                                     * @description ISO 8601 timestamp interpreted and validated by the server.
+                                     */
+                                    updatedAt: string;
+                                    /** @description Slug validated by this operation's strict request contract. */
+                                    slug: string;
+                                }[];
+                            };
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The actor is not authorized for this resource or action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The actor is not authorized for this resource or action.",
+                     *       "error": {
+                     *         "code": "FORBIDDEN"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One or more request fields are invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "One or more request fields are invalid.",
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    postStaffFinanceTaxClassificationsByKindById: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.
+                 * @example synthetic-token-value-not-a-real-secret
+                 */
+                "x-csrf-token": string;
+            };
+            path: {
+                /**
+                 * @description Identifier selecting the kind resource.
+                 * @example products
+                 */
+                kind: "products" | "services";
+                /**
+                 * @description Identifier selecting the id resource.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "category": "STANDARD_7_5",
+                 *       "expectedUpdatedAt": "2030-01-15T10:00:00.000Z"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description Category validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    category: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+                    /**
+                     * Format: date-time
+                     * @description ISO 8601 timestamp interpreted and validated by the server.
+                     */
+                    expectedUpdatedAt: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success: Record an Accounts-reviewed VAT classification. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Record an Accounts-reviewed VAT classification",
+                     *       "data": {
+                     *         "kind": "products",
+                     *         "id": "00000000-0000-4000-8000-000000000001",
+                     *         "name": "synthetic-name",
+                     *         "reference": "synthetic-reference",
+                     *         "previousCategory": "STANDARD_7_5",
+                     *         "category": "STANDARD_7_5",
+                     *         "reviewedAt": "2030-01-15T10:00:00.000Z"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Success validated by this operation's strict request contract. */
+                        success: boolean;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * @description Kind validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            kind: "products" | "services";
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the id resource; ownership is resolved server-side.
+                             */
+                            id: string;
+                            /** @description Name validated by this operation's strict request contract. */
+                            name: string;
+                            /** @description Reference validated by this operation's strict request contract. */
+                            reference: string;
+                            /**
+                             * @description Previous Category validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            previousCategory: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+                            /**
+                             * @description Category validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            category: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED";
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            reviewedAt: string | null;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The actor is not authorized for this resource or action. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The actor is not authorized for this resource or action.",
+                     *       "error": {
+                     *         "code": "FORBIDDEN"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The requested resource is not available. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The requested resource is not available.",
+                     *       "error": {
+                     *         "code": "NOT_FOUND"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The request conflicts with current state or idempotency. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request conflicts with current state or idempotency.",
+                     *       "error": {
+                     *         "code": "CONFLICT"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description One or more request fields are invalid. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "One or more request fields are invalid.",
+                     *       "error": {
+                     *         "code": "VALIDATION_FAILED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     getAdminPoliciesComplaintsCurrent: {
         parameters: {
             query?: never;
@@ -141595,7 +142487,7 @@ export interface operations {
                      * @description Capability validated by this operation's strict request contract.
                      * @enum {string}
                      */
-                    capability: "REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE";
+                    capability: "REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE";
                 };
             };
         };
@@ -153058,7 +153950,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -153624,7 +154516,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -155316,7 +156208,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -155733,7 +156625,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -156166,7 +157058,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -156615,7 +157507,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -157042,7 +157934,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -157477,7 +158369,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -158122,7 +159014,7 @@ export interface operations {
                             /** @description Permissions validated by this operation's strict request contract. */
                             permissions: string[];
                             /** @description Independent Capabilities validated by this operation's strict request contract. */
-                            independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                            independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                             /** @description Can Manage Assignments validated by this operation's strict request contract. */
                             canManageAssignments: boolean;
                             /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -158487,7 +159379,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -159033,7 +159925,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -159503,7 +160395,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -160025,7 +160917,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -162399,7 +163291,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -164172,7 +165064,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -164677,7 +165569,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -165332,7 +166224,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -165892,7 +166784,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -166464,7 +167356,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -166971,7 +167863,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -167397,7 +168289,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -167914,7 +168806,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -168440,7 +169332,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -169017,7 +169909,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -169488,7 +170380,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -169991,7 +170883,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -170222,6 +171114,31 @@ export interface operations {
                  * @example ORDER_PAYMENT
                  */
                 purpose?: "ORDER_PAYMENT" | "SERVICE_INVOICE" | "BOOKING_DEPOSIT" | "VEHICLE_RESERVATION" | "VEHICLE_PARTIAL_PAYMENT" | "VEHICLE_BALANCE_PAYMENT" | "VEHICLE_FULL_PAYMENT";
+                /**
+                 * @description First payment creation day in Africa/Lagos
+                 * @example synthetic-from
+                 */
+                from?: string;
+                /**
+                 * @description Last payment creation day in Africa/Lagos
+                 * @example synthetic-to
+                 */
+                to?: string;
+                /**
+                 * @description Provider of the settled attempt, or any attempt before settlement
+                 * @example PAYSTACK
+                 */
+                provider?: "PAYSTACK" | "MONNIFY" | "MANUAL";
+                /**
+                 * @description Customer Id used to constrain this request.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                customerId?: string;
+                /**
+                 * @description Exclude synthetic and unclassified financial records
+                 * @example VERIFIED_COMPANY
+                 */
+                reportingScope?: "VERIFIED_COMPANY";
             };
             header?: never;
             path?: never;
@@ -170473,7 +171390,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -170520,6 +171437,917 @@ export interface operations {
                             serverTime: string;
                         };
                     };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Current access does not permit this request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Record unavailable in permitted scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or invalid state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getStaffWorkforceFinanceSummary: {
+        parameters: {
+            query: {
+                /**
+                 * @description From used to constrain this request.
+                 * @example synthetic-from
+                 */
+                from: string;
+                /**
+                 * @description To used to constrain this request.
+                 * @example synthetic-to
+                 */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Responsibility-based workspace: financeSummary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Responsibility-based workspace: financeSummary",
+                     *       "data": {
+                     *         "generatedAt": "2030-01-15T10:00:00.000Z",
+                     *         "reportingScope": "VERIFIED_COMPANY",
+                     *         "bankSettlement": "UNAVAILABLE",
+                     *         "verifiedCaptures": [
+                     *           {
+                     *             "currency": "NGN",
+                     *             "count": 0,
+                     *             "amountKobo": "300000"
+                     *           }
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            generatedAt: string;
+                            /**
+                             * @description Reporting Scope validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            reportingScope: "VERIFIED_COMPANY";
+                            /**
+                             * @description Bank Settlement validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            bankSettlement: "UNAVAILABLE";
+                            /** @description Verified Captures validated by this operation's strict request contract. */
+                            verifiedCaptures: {
+                                /** @description Currency validated by this operation's strict request contract. */
+                                currency: string;
+                                /** @description Count validated by this operation's strict request contract. */
+                                count: number;
+                                /** @description Integer amount in Nigerian kobo; the server remains authoritative. */
+                                amountKobo: string;
+                            }[];
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Current access does not permit this request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Record unavailable in permitted scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or invalid state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getStaffWorkforceFinanceAccounts: {
+        parameters: {
+            query: {
+                /**
+                 * @description Section used to constrain this request.
+                 * @example overview
+                 */
+                section: "overview" | "transactions" | "invoices" | "payments" | "outstanding" | "refunds" | "tax" | "statement";
+                /**
+                 * @description From used to constrain this request.
+                 * @example synthetic-from
+                 */
+                from: string;
+                /**
+                 * @description To used to constrain this request.
+                 * @example synthetic-to
+                 */
+                to: string;
+                /**
+                 * @description Q used to constrain this request.
+                 * @example synthetic-q
+                 */
+                q?: string;
+                /**
+                 * @description Status used to constrain this request.
+                 * @example synthetic-status
+                 */
+                status?: string;
+                /**
+                 * @description Provider used to constrain this request.
+                 * @example PAYSTACK
+                 */
+                provider?: "PAYSTACK" | "MONNIFY" | "MANUAL";
+                /**
+                 * @description Page used to constrain this request.
+                 * @example 1
+                 */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Responsibility-based workspace: accountsReport. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Responsibility-based workspace: accountsReport",
+                     *       "data": {
+                     *         "title": "synthetic-title",
+                     *         "generatedAt": "2030-01-15T10:00:00.000Z",
+                     *         "columns": [
+                     *           {
+                     *             "key": "synthetic-key",
+                     *             "label": "synthetic-label",
+                     *             "money": true
+                     *           }
+                     *         ],
+                     *         "rows": [
+                     *           {}
+                     *         ],
+                     *         "totals": [
+                     *           {}
+                     *         ],
+                     *         "count": 1,
+                     *         "exclusions": [
+                     *           "synthetic-exclusions-item"
+                     *         ]
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /** @description Title validated by this operation's strict request contract. */
+                            title: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            generatedAt: string;
+                            /** @description Columns validated by this operation's strict request contract. */
+                            columns: {
+                                /** @description Key validated by this operation's strict request contract. */
+                                key: string;
+                                /** @description Label validated by this operation's strict request contract. */
+                                label: string;
+                                /** @description Money validated by this operation's strict request contract. */
+                                money?: boolean;
+                            }[];
+                            /** @description Rows validated by this operation's strict request contract. */
+                            rows: {
+                                [key: string]: string | null;
+                            }[];
+                            /** @description Totals validated by this operation's strict request contract. */
+                            totals: {
+                                [key: string]: string | null;
+                            }[];
+                            /** @description Count validated by this operation's strict request contract. */
+                            count: number;
+                            /** @description Exclusions validated by this operation's strict request contract. */
+                            exclusions: string[];
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Current access does not permit this request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Record unavailable in permitted scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or invalid state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getStaffWorkforceFinanceAccountsCsv: {
+        parameters: {
+            query: {
+                /**
+                 * @description Section used to constrain this request.
+                 * @example overview
+                 */
+                section: "overview" | "transactions" | "invoices" | "payments" | "outstanding" | "refunds" | "tax" | "statement";
+                /**
+                 * @description From used to constrain this request.
+                 * @example synthetic-from
+                 */
+                from: string;
+                /**
+                 * @description To used to constrain this request.
+                 * @example synthetic-to
+                 */
+                to: string;
+                /**
+                 * @description Q used to constrain this request.
+                 * @example synthetic-q
+                 */
+                q?: string;
+                /**
+                 * @description Status used to constrain this request.
+                 * @example synthetic-status
+                 */
+                status?: string;
+                /**
+                 * @description Provider used to constrain this request.
+                 * @example PAYSTACK
+                 */
+                provider?: "PAYSTACK" | "MONNIFY" | "MANUAL";
+                /**
+                 * @description Page used to constrain this request.
+                 * @example 1
+                 */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Responsibility-based workspace: accountsCsv. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Responsibility-based workspace: accountsCsv",
+                     *       "data": {
+                     *         "id": "00000000-0000-4000-8000-000000000001",
+                     *         "status": "synthetic-status"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Success validated by this operation's strict request contract. */
+                        success: boolean;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                        };
+                        /** @description Authorized response projection for: Responsibility-based workspace: accountsCsv. */
+                        data?: {
+                            /**
+                             * Format: uuid
+                             * @description Public or authorized resource identifier.
+                             */
+                            id?: string;
+                            /** @description Current server-owned lifecycle state when applicable. */
+                            status?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A valid session and required assurance are missing. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A valid session and required assurance are missing.",
+                     *       "error": {
+                     *         "code": "UNAUTHORIZED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Current access does not permit this request */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Record unavailable in permitted scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale version or invalid state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The route-specific request limit was exceeded. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The route-specific request limit was exceeded.",
+                     *       "error": {
+                     *         "code": "RATE_LIMITED"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A required database is temporarily unavailable. Check current state before retrying a mutation. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "A required database is temporarily unavailable. Check current state before retrying a mutation.",
+                     *       "error": {
+                     *         "code": "DATABASE_UNAVAILABLE"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    getStaffWorkforceFinanceAccountsPdf: {
+        parameters: {
+            query: {
+                /**
+                 * @description Section used to constrain this request.
+                 * @example overview
+                 */
+                section: "overview" | "transactions" | "invoices" | "payments" | "outstanding" | "refunds" | "tax" | "statement";
+                /**
+                 * @description From used to constrain this request.
+                 * @example synthetic-from
+                 */
+                from: string;
+                /**
+                 * @description To used to constrain this request.
+                 * @example synthetic-to
+                 */
+                to: string;
+                /**
+                 * @description Q used to constrain this request.
+                 * @example synthetic-q
+                 */
+                q?: string;
+                /**
+                 * @description Status used to constrain this request.
+                 * @example synthetic-status
+                 */
+                status?: string;
+                /**
+                 * @description Provider used to constrain this request.
+                 * @example PAYSTACK
+                 */
+                provider?: "PAYSTACK" | "MONNIFY" | "MANUAL";
+                /**
+                 * @description Page used to constrain this request.
+                 * @example 1
+                 */
+                page?: number;
+                /**
+                 * @description Invoice used to constrain this request.
+                 * @example synthetic-invoice
+                 */
+                invoice?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Responsibility-based workspace: accountsPdf. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
                 };
             };
             /** @description The request is malformed. */
@@ -170927,7 +172755,7 @@ export interface operations {
                                 /** @description Permissions validated by this operation's strict request contract. */
                                 permissions: string[];
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                                 /** @description Can Manage Assignments validated by this operation's strict request contract. */
                                 canManageAssignments: boolean;
                                 /** @description Can Invite Admins validated by this operation's strict request contract. */
@@ -171479,7 +173307,7 @@ export interface operations {
                                  */
                                 responsibilityGrantsOnly: true;
                                 /** @description Independent Capabilities validated by this operation's strict request contract. */
-                                independentCapabilities?: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
+                                independentCapabilities?: ("REFUND_APPROVE" | "REFUND_TRANSFER" | "REFUND_CHECK" | "FINANCE_POLICY_APPROVE" | "FINANCIAL_PROVENANCE_REVIEW" | "BOOKING_CONFIRM" | "QUOTATION_PREPARE" | "QUOTATION_APPROVE" | "PRIVACY_REVIEW" | "DISPUTE_MANAGE")[];
                             };
                             /** @description Templates Version validated by this operation's strict request contract. */
                             templatesVersion: number;
@@ -173281,6 +175109,1646 @@ export interface operations {
                      */
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
+            };
+        };
+    };
+    getApiV1StaffWorkforceFinanceProvenanceRecords: {
+        parameters: {
+            query: {
+                /**
+                 * @description Record Type used to constrain this request.
+                 * @example PAYMENT
+                 */
+                recordType: "PAYMENT" | "INVOICE";
+                /**
+                 * @description Scope used to constrain this request.
+                 * @example UNCLASSIFIED
+                 */
+                scope?: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                /**
+                 * @description Page used to constrain this request.
+                 * @example 1
+                 */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: List scoped records with provenance exclusion reasons. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "List scoped records with provenance exclusion reasons",
+                     *       "data": {
+                     *         "items": [
+                     *           {
+                     *             "id": "00000000-0000-4000-8000-000000000001",
+                     *             "reference": "synthetic-reference",
+                     *             "reportingScope": "UNCLASSIFIED",
+                     *             "status": "synthetic-status",
+                     *             "exclusionReason": "synthetic-exclusionreason"
+                     *           }
+                     *         ],
+                     *         "page": 1,
+                     *         "hasMore": true
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /** @description Items validated by this operation's strict request contract. */
+                            items: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /** @description Reference validated by this operation's strict request contract. */
+                                reference: string;
+                                /**
+                                 * @description Reporting Scope validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                reportingScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                                /** @description Requested or filtered lifecycle state from the documented enum. */
+                                status: string;
+                                /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                                exclusionReason: string;
+                            }[];
+                            /** @description Page validated by this operation's strict request contract. */
+                            page: number;
+                            /** @description Boolean control for has more; authorization is still enforced server-side. */
+                            hasMore: boolean;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getApiV1StaffWorkforceFinanceProvenanceRecordsByKindById: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Page used to constrain this request.
+                 * @example 1
+                 */
+                page?: number;
+                /**
+                 * @description Decision used to constrain this request.
+                 * @example VERIFY
+                 */
+                decision?: "VERIFY" | "REJECT" | "REVERSE";
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Identifier selecting the kind resource.
+                 * @example PAYMENT
+                 */
+                kind: "PAYMENT" | "INVOICE";
+                /**
+                 * @description Identifier selecting the id resource.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Read classification, private evidence metadata and paginated decision history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Read classification, private evidence metadata and paginated decision history",
+                     *       "data": {
+                     *         "record": {
+                     *           "id": "00000000-0000-4000-8000-000000000001",
+                     *           "reference": "synthetic-reference",
+                     *           "reportingScope": "UNCLASSIFIED",
+                     *           "status": "synthetic-status"
+                     *         },
+                     *         "exclusionReason": "synthetic-exclusionreason",
+                     *         "latestDecisionId": "00000000-0000-4000-8000-000000000001",
+                     *         "recordVersion": 1,
+                     *         "history": [
+                     *           {
+                     *             "id": "00000000-0000-4000-8000-000000000001",
+                     *             "recordType": "PAYMENT",
+                     *             "recordId": "00000000-0000-4000-8000-000000000001",
+                     *             "recordVersion": 1,
+                     *             "previousScope": "UNCLASSIFIED",
+                     *             "newScope": "UNCLASSIFIED",
+                     *             "decision": "VERIFY",
+                     *             "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+                     *             "reviewerEmail": "customer@example.test",
+                     *             "createdAt": "2030-01-15T10:00:00.000Z",
+                     *             "evidenceId": "00000000-0000-4000-8000-000000000001",
+                     *             "evidenceSha256": "synthetic-evidencesha256",
+                     *             "rationale": "synthetic-rationale",
+                     *             "commandId": "00000000-0000-4000-8000-000000000001",
+                     *             "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+                     *             "auditId": "00000000-0000-4000-8000-000000000001",
+                     *             "requestId": "synthetic-requestid"
+                     *           }
+                     *         ],
+                     *         "evidence": [
+                     *           {
+                     *             "id": "00000000-0000-4000-8000-000000000001",
+                     *             "recordType": "PAYMENT",
+                     *             "recordId": "00000000-0000-4000-8000-000000000001",
+                     *             "ownerUserId": "00000000-0000-4000-8000-000000000001",
+                     *             "checksumSha256": "synthetic-checksumsha256",
+                     *             "sizeBytes": 1,
+                     *             "mimeType": "synthetic-mimetype",
+                     *             "createdAt": "2030-01-15T10:00:00.000Z",
+                     *             "expiresAt": "2030-01-15T10:00:00.000Z",
+                     *             "verifiedAt": "2030-01-15T10:00:00.000Z",
+                     *             "revokedAt": "2030-01-15T10:00:00.000Z"
+                     *           }
+                     *         ],
+                     *         "page": 1,
+                     *         "hasMore": true
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /** @description Record validated by this operation's strict request contract. */
+                            record: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /** @description Reference validated by this operation's strict request contract. */
+                                reference: string;
+                                /**
+                                 * @description Reporting Scope validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                reportingScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                                /** @description Requested or filtered lifecycle state from the documented enum. */
+                                status: string;
+                            };
+                            /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                            exclusionReason: string;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the latest decision resource; ownership is resolved server-side.
+                             */
+                            latestDecisionId: string | null;
+                            /** @description Record Version validated by this operation's strict request contract. */
+                            recordVersion: number;
+                            /** @description History validated by this operation's strict request contract. */
+                            history: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /**
+                                 * @description Record Type validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                recordType: "PAYMENT" | "INVOICE";
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the record resource; ownership is resolved server-side.
+                                 */
+                                recordId: string;
+                                /** @description Record Version validated by this operation's strict request contract. */
+                                recordVersion: number;
+                                /**
+                                 * @description Previous Scope validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                previousScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                                /**
+                                 * @description New Scope validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                newScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                                /**
+                                 * @description Decision validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                decision: "VERIFY" | "REJECT" | "REVERSE";
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the reviewer user resource; ownership is resolved server-side.
+                                 */
+                                reviewerUserId: string;
+                                /** @description Reviewer Email validated by this operation's strict request contract. */
+                                reviewerEmail: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the evidence resource; ownership is resolved server-side.
+                                 */
+                                evidenceId: string;
+                                /** @description Evidence Sha256 validated by this operation's strict request contract. */
+                                evidenceSha256: string;
+                                /** @description Rationale validated by this operation's strict request contract. */
+                                rationale: string;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the command resource; ownership is resolved server-side.
+                                 */
+                                commandId: string;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the previous decision resource; ownership is resolved server-side.
+                                 */
+                                previousDecisionId: string | null;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the audit resource; ownership is resolved server-side.
+                                 */
+                                auditId: string;
+                                /** @description Identifier of the request resource; ownership is resolved server-side. */
+                                requestId: string;
+                            }[];
+                            /** @description Evidence validated by this operation's strict request contract. */
+                            evidence: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /**
+                                 * @description Record Type validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                recordType: "PAYMENT" | "INVOICE";
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the record resource; ownership is resolved server-side.
+                                 */
+                                recordId: string;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the owner user resource; ownership is resolved server-side.
+                                 */
+                                ownerUserId: string;
+                                /** @description Checksum Sha256 validated by this operation's strict request contract. */
+                                checksumSha256: string;
+                                /** @description Size Bytes validated by this operation's strict request contract. */
+                                sizeBytes: number;
+                                /** @description Mime Type validated by this operation's strict request contract. */
+                                mimeType: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                expiresAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                verifiedAt: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                revokedAt: string | null;
+                            }[];
+                            /** @description Page validated by this operation's strict request contract. */
+                            page: number;
+                            /** @description Boolean control for has more; authorization is still enforced server-side. */
+                            hasMore: boolean;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postApiV1StaffWorkforceFinanceProvenanceEvidence: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.
+                 * @example synthetic-token-value-not-a-real-secret
+                 */
+                "x-csrf-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "recordType": "PAYMENT",
+                 *       "recordId": "00000000-0000-4000-8000-000000000001",
+                 *       "checksumSha256": "synthetic-checksumsha256",
+                 *       "sizeBytes": 1,
+                 *       "mimeType": "application/pdf"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description Record Type validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    recordType: "PAYMENT" | "INVOICE";
+                    /**
+                     * Format: uuid
+                     * @description Identifier of the record resource; ownership is resolved server-side.
+                     */
+                    recordId: string;
+                    /** @description Checksum Sha256 validated by this operation's strict request contract. */
+                    checksumSha256: string;
+                    /** @description Size Bytes validated by this operation's strict request contract. */
+                    sizeBytes: number;
+                    /**
+                     * @description Mime Type validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    mimeType: "application/pdf" | "image/png" | "image/jpeg";
+                };
+            };
+        };
+        responses: {
+            /** @description Success: Register a private evidence upload for one financial record. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Register a private evidence upload for one financial record",
+                     *       "data": {
+                     *         "evidence": {
+                     *           "id": "00000000-0000-4000-8000-000000000001",
+                     *           "recordType": "PAYMENT",
+                     *           "recordId": "00000000-0000-4000-8000-000000000001",
+                     *           "ownerUserId": "00000000-0000-4000-8000-000000000001",
+                     *           "checksumSha256": "synthetic-checksumsha256",
+                     *           "sizeBytes": 1,
+                     *           "mimeType": "synthetic-mimetype",
+                     *           "createdAt": "2030-01-15T10:00:00.000Z",
+                     *           "expiresAt": "2030-01-15T10:00:00.000Z",
+                     *           "verifiedAt": "2030-01-15T10:00:00.000Z",
+                     *           "revokedAt": "2030-01-15T10:00:00.000Z"
+                     *         },
+                     *         "upload": {
+                     *           "method": "PUT",
+                     *           "url": "https://example.test/continue",
+                     *           "expiresAt": "2030-01-15T10:00:00.000Z",
+                     *           "headers": {}
+                     *         }
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /** @description Evidence validated by this operation's strict request contract. */
+                            evidence: {
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the id resource; ownership is resolved server-side.
+                                 */
+                                id: string;
+                                /**
+                                 * @description Record Type validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                recordType: "PAYMENT" | "INVOICE";
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the record resource; ownership is resolved server-side.
+                                 */
+                                recordId: string;
+                                /**
+                                 * Format: uuid
+                                 * @description Identifier of the owner user resource; ownership is resolved server-side.
+                                 */
+                                ownerUserId: string;
+                                /** @description Checksum Sha256 validated by this operation's strict request contract. */
+                                checksumSha256: string;
+                                /** @description Size Bytes validated by this operation's strict request contract. */
+                                sizeBytes: number;
+                                /** @description Mime Type validated by this operation's strict request contract. */
+                                mimeType: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                createdAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                expiresAt: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                verifiedAt: string | null;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                revokedAt: string | null;
+                            };
+                            /** @description Upload validated by this operation's strict request contract. */
+                            upload: {
+                                /**
+                                 * @description Method validated by this operation's strict request contract.
+                                 * @enum {string}
+                                 */
+                                method: "PUT";
+                                /**
+                                 * Format: uri
+                                 * @description HTTPS location validated against the operation's server-side allowlist.
+                                 */
+                                url: string;
+                                /**
+                                 * Format: date-time
+                                 * @description ISO 8601 timestamp interpreted and validated by the server.
+                                 */
+                                expiresAt: string;
+                                /** @description Headers validated by this operation's strict request contract. */
+                                headers: {
+                                    [key: string]: string;
+                                };
+                            };
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.
+                 * @example synthetic-token-value-not-a-real-secret
+                 */
+                "x-csrf-token": string;
+            };
+            path: {
+                /**
+                 * @description Identifier selecting the id resource.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /** @example {} */
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success: Verify actual uploaded bytes and seal evidence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Verify actual uploaded bytes and seal evidence",
+                     *       "data": {
+                     *         "id": "00000000-0000-4000-8000-000000000001",
+                     *         "recordType": "PAYMENT",
+                     *         "recordId": "00000000-0000-4000-8000-000000000001",
+                     *         "ownerUserId": "00000000-0000-4000-8000-000000000001",
+                     *         "checksumSha256": "synthetic-checksumsha256",
+                     *         "sizeBytes": 1,
+                     *         "mimeType": "synthetic-mimetype",
+                     *         "createdAt": "2030-01-15T10:00:00.000Z",
+                     *         "expiresAt": "2030-01-15T10:00:00.000Z",
+                     *         "verifiedAt": "2030-01-15T10:00:00.000Z",
+                     *         "revokedAt": "2030-01-15T10:00:00.000Z"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the id resource; ownership is resolved server-side.
+                             */
+                            id: string;
+                            /**
+                             * @description Record Type validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            recordType: "PAYMENT" | "INVOICE";
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the record resource; ownership is resolved server-side.
+                             */
+                            recordId: string;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the owner user resource; ownership is resolved server-side.
+                             */
+                            ownerUserId: string;
+                            /** @description Checksum Sha256 validated by this operation's strict request contract. */
+                            checksumSha256: string;
+                            /** @description Size Bytes validated by this operation's strict request contract. */
+                            sizeBytes: number;
+                            /** @description Mime Type validated by this operation's strict request contract. */
+                            mimeType: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            createdAt: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            expiresAt: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            verifiedAt: string | null;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            revokedAt: string | null;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postApiV1StaffWorkforceFinanceProvenanceEvidenceByIdRevoke: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.
+                 * @example synthetic-token-value-not-a-real-secret
+                 */
+                "x-csrf-token": string;
+            };
+            path: {
+                /**
+                 * @description Identifier selecting the id resource.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /** @example {} */
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Success: Revoke evidence while retaining history. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Revoke evidence while retaining history",
+                     *       "data": {
+                     *         "revoked": true
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * @description Revoked validated by this operation's strict request contract.
+                             * @enum {boolean}
+                             */
+                            revoked: true;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getApiV1StaffWorkforceFinanceProvenanceEvidenceByIdContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Identifier selecting the id resource.
+                 * @example 00000000-0000-4000-8000-000000000001
+                 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success: Download private evidence through current authorization and digest verification. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Download private evidence through current authorization and digest verification",
+                     *       "data": {
+                     *         "id": "00000000-0000-4000-8000-000000000001",
+                     *         "status": "synthetic-status"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /** @description Success validated by this operation's strict request contract. */
+                        success: boolean;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                        };
+                        /** @description Authorized response projection for: Download private evidence through current authorization and digest verification. */
+                        data?: {
+                            /**
+                             * Format: uuid
+                             * @description Public or authorized resource identifier.
+                             */
+                            id?: string;
+                            /** @description Current server-owned lifecycle state when applicable. */
+                            status?: string;
+                        } & {
+                            [key: string]: unknown;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    postApiV1StaffWorkforceFinanceProvenanceDecisions: {
+        parameters: {
+            query?: never;
+            header: {
+                /**
+                 * @description Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only.
+                 * @example synthetic-token-value-not-a-real-secret
+                 */
+                "x-csrf-token": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "recordType": "PAYMENT",
+                 *       "recordId": "00000000-0000-4000-8000-000000000001",
+                 *       "commandId": "00000000-0000-4000-8000-000000000001",
+                 *       "expectedDecisionId": "00000000-0000-4000-8000-000000000001",
+                 *       "expectedScope": "UNCLASSIFIED",
+                 *       "decision": "VERIFY",
+                 *       "evidenceReference": "00000000-0000-4000-8000-000000000001",
+                 *       "evidenceSha256": "synthetic-evidencesha256",
+                 *       "rationale": "synthetic-rationale"
+                 *     }
+                 */
+                "application/json": {
+                    /**
+                     * @description Record Type validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    recordType: "PAYMENT" | "INVOICE";
+                    /**
+                     * Format: uuid
+                     * @description Identifier of the record resource; ownership is resolved server-side.
+                     */
+                    recordId: string;
+                    /**
+                     * Format: uuid
+                     * @description Identifier of the command resource; ownership is resolved server-side.
+                     */
+                    commandId: string;
+                    /**
+                     * Format: uuid
+                     * @description Identifier of the expected decision resource; ownership is resolved server-side.
+                     */
+                    expectedDecisionId: string | null;
+                    /**
+                     * @description Expected Scope validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    expectedScope: "UNCLASSIFIED" | "VERIFIED_COMPANY";
+                    /**
+                     * @description Decision validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    decision: "VERIFY" | "REJECT" | "REVERSE";
+                    /**
+                     * Format: uuid
+                     * @description Evidence Reference validated by this operation's strict request contract.
+                     */
+                    evidenceReference: string;
+                    /** @description Evidence Sha256 validated by this operation's strict request contract. */
+                    evidenceSha256: string;
+                    /** @description Rationale validated by this operation's strict request contract. */
+                    rationale: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success: Atomically verify, reject or reverse one record with audit. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": true,
+                     *       "message": "Atomically verify, reject or reverse one record with audit",
+                     *       "data": {
+                     *         "id": "00000000-0000-4000-8000-000000000001",
+                     *         "recordType": "PAYMENT",
+                     *         "recordId": "00000000-0000-4000-8000-000000000001",
+                     *         "recordVersion": 1,
+                     *         "previousScope": "UNCLASSIFIED",
+                     *         "newScope": "UNCLASSIFIED",
+                     *         "decision": "VERIFY",
+                     *         "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+                     *         "reviewerEmail": "customer@example.test",
+                     *         "createdAt": "2030-01-15T10:00:00.000Z",
+                     *         "evidenceId": "00000000-0000-4000-8000-000000000001",
+                     *         "evidenceSha256": "synthetic-evidencesha256",
+                     *         "rationale": "synthetic-rationale",
+                     *         "commandId": "00000000-0000-4000-8000-000000000001",
+                     *         "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+                     *         "auditId": "00000000-0000-4000-8000-000000000001",
+                     *         "requestId": "synthetic-requestid"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": {
+                        /**
+                         * @description Success validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        success: true;
+                        /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
+                        message: string;
+                        /** @description Data validated by this operation's strict request contract. */
+                        data: {
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the id resource; ownership is resolved server-side.
+                             */
+                            id: string;
+                            /**
+                             * @description Record Type validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            recordType: "PAYMENT" | "INVOICE";
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the record resource; ownership is resolved server-side.
+                             */
+                            recordId: string;
+                            /** @description Record Version validated by this operation's strict request contract. */
+                            recordVersion: number;
+                            /**
+                             * @description Previous Scope validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            previousScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                            /**
+                             * @description New Scope validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            newScope: "UNCLASSIFIED" | "SYNTHETIC_QA" | "VERIFIED_COMPANY";
+                            /**
+                             * @description Decision validated by this operation's strict request contract.
+                             * @enum {string}
+                             */
+                            decision: "VERIFY" | "REJECT" | "REVERSE";
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the reviewer user resource; ownership is resolved server-side.
+                             */
+                            reviewerUserId: string;
+                            /** @description Reviewer Email validated by this operation's strict request contract. */
+                            reviewerEmail: string;
+                            /**
+                             * Format: date-time
+                             * @description ISO 8601 timestamp interpreted and validated by the server.
+                             */
+                            createdAt: string;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the evidence resource; ownership is resolved server-side.
+                             */
+                            evidenceId: string;
+                            /** @description Evidence Sha256 validated by this operation's strict request contract. */
+                            evidenceSha256: string;
+                            /** @description Rationale validated by this operation's strict request contract. */
+                            rationale: string;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the command resource; ownership is resolved server-side.
+                             */
+                            commandId: string;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the previous decision resource; ownership is resolved server-side.
+                             */
+                            previousDecisionId: string | null;
+                            /**
+                             * Format: uuid
+                             * @description Identifier of the audit resource; ownership is resolved server-side.
+                             */
+                            auditId: string;
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                        };
+                        /** @description Meta validated by this operation's strict request contract. */
+                        meta: {
+                            /** @description Identifier of the request resource; ownership is resolved server-side. */
+                            requestId: string;
+                            /** @description ISO 8601 timestamp interpreted and validated by the server. */
+                            serverTime: string;
+                        };
+                    };
+                };
+            };
+            /** @description The request is malformed. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "The request is malformed.",
+                     *       "error": {
+                     *         "code": "BAD_REQUEST"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA, duty, branch or evidence access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unpublished feature or unavailable resource */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Input validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sensitive review request limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An unexpected error occurred; no sensitive detail is disclosed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "success": false,
+                     *       "message": "An unexpected error occurred; no sensitive detail is disclosed.",
+                     *       "error": {
+                     *         "code": "INTERNAL_ERROR"
+                     *       },
+                     *       "meta": {
+                     *         "requestId": "req_0000000000000001"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Private storage unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

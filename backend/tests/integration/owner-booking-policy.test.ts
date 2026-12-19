@@ -153,6 +153,34 @@ async function capacity(
   });
 }
 
+function quoteExpiry() {
+  return new Date(Date.now() + 86_400_000).toISOString();
+}
+
+function quotePart(taxCategory: "UNCLASSIFIED" | "STANDARD_7_5") {
+  return prisma.product.create({
+    data: {
+      name: "Synthetic quotation part",
+      sku: randomUUID(),
+      slug: randomUUID(),
+      priceKobo: 6n,
+      taxCategory,
+      taxReviewedAt: taxCategory === "UNCLASSIFIED" ? null : new Date(),
+      category: { create: { name: "Synthetic quotation parts", slug: randomUUID() } },
+    },
+  });
+}
+
+async function expectNoQuoteFinancialState(bookingId: string, requestId: string) {
+  expect(await prisma.serviceQuote.count({ where: { bookingId } })).toBe(0);
+  expect(await prisma.quoteItem.count({ where: { serviceQuote: { bookingId } } })).toBe(
+    0,
+  );
+  expect(await prisma.invoice.count({ where: { bookingId } })).toBe(0);
+  expect(await prisma.payment.count({ where: { bookingId } })).toBe(0);
+  expect(await prisma.auditLog.count({ where: { requestId } })).toBe(0);
+}
+
 describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
   "Owner booking requests and one-hour reminders",
   () => {
@@ -722,8 +750,99 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         ),
       ).rejects.toThrow();
     });
+    it("blocks an unclassified service before a quotation can be issued", async () => {
+      const f = await fixture();
+      const attempt = context();
+      const input = quoteCreateBodySchema.parse({
+        items: [
+          {
+            type: "LABOUR",
+            description: "Synthetic unclassified labour",
+            quantity: 1,
+            unitPriceKobo: "20",
+          },
+        ],
+        notes: null,
+        expiresAt: quoteExpiry(),
+      });
+      expect(f.service.taxCategory).toBe("UNCLASSIFIED");
+      await expect(
+        f.operations.createQuote(f.admin.actor, f.booking.id, input, attempt),
+      ).rejects.toThrow(/Accounts-reviewed VAT classification/);
+      await expectNoQuoteFinancialState(f.booking.id, attempt.requestId);
+    });
+
+    it("blocks an unclassified part before a quotation can be issued", async () => {
+      const f = await fixture();
+      const part = await quotePart("UNCLASSIFIED");
+      const attempt = context();
+      const input = quoteCreateBodySchema.parse({
+        items: [{ type: "PART", productId: part.id, quantity: 1 }],
+        notes: null,
+        expiresAt: quoteExpiry(),
+      });
+      await expect(
+        f.operations.createQuote(f.admin.actor, f.booking.id, input, attempt),
+      ).rejects.toThrow(/Accounts-reviewed VAT classification/);
+      await expectNoQuoteFinancialState(f.booking.id, attempt.requestId);
+    });
+
+    for (const type of ["LABOUR", "PART"] as const) {
+      it(`blocks issuance of a legacy draft with an unclassified ${type} line`, async () => {
+        const f = await fixture();
+        const part = type === "PART" ? await quotePart("UNCLASSIFIED") : null;
+        const draft = await prisma.serviceQuote.create({
+          data: {
+            bookingId: f.booking.id,
+            createdByStaffId: f.admin.user.staffProfile!.id,
+            quoteNumber: `LEGACY-${randomUUID().slice(0, 24)}`,
+            subtotalKobo: 6n,
+            totalKobo: 6n,
+            expiresAt: new Date(quoteExpiry()),
+            items: {
+              create: {
+                type,
+                productId: part?.id ?? null,
+                description: "Synthetic draft predating classification",
+                quantity: 1,
+                unitPriceKobo: 6n,
+                subtotalKobo: 6n,
+              },
+            },
+          },
+          include: { items: true },
+        });
+        const attempt = context();
+        await expect(
+          f.operations.issueQuote(
+            f.admin.actor,
+            f.booking.id,
+            draft.id,
+            { expectedRevision: draft.revision },
+            attempt,
+          ),
+        ).rejects.toThrow(/Accounts-reviewed VAT classification/);
+        expect(
+          await prisma.serviceQuote.findUniqueOrThrow({
+            where: { id: draft.id },
+            include: { items: true },
+          }),
+        ).toEqual(draft);
+        expect(await prisma.invoice.count({ where: { bookingId: f.booking.id } })).toBe(
+          0,
+        );
+        expect(await prisma.payment.count({ where: { bookingId: f.booking.id } })).toBe(
+          0,
+        );
+        expect(
+          await prisma.auditLog.count({ where: { requestId: attempt.requestId } }),
+        ).toBe(0);
+      });
+    }
+
     it("calculates quote tax without a browser tax field and ignores legacy overrides on replacement", async () => {
       const f = await fixture();
+      const part = await quotePart("STANDARD_7_5");
       const input = {
         items: [
           {
@@ -734,12 +853,17 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           },
         ],
         notes: null,
-        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        expiresAt: quoteExpiry(),
       };
+      const quoteBody = quoteCreateBodySchema.parse(input);
+      await prisma.service.update({
+        where: { id: f.service.id },
+        data: { taxCategory: "STANDARD_7_5", taxReviewedAt: new Date() },
+      });
       const created = await f.operations.createQuote(
         f.admin.actor,
         f.booking.id,
-        quoteCreateBodySchema.parse(input),
+        quoteBody,
         context(),
       );
       expect(created).toMatchObject({
@@ -750,14 +874,24 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       });
       const original = await prisma.serviceQuote.findFirstOrThrow({
         where: { bookingId: f.booking.id },
+        include: { items: true },
       });
+      expect(original.items).toMatchObject([
+        {
+          taxCategory: "STANDARD_7_5",
+          taxRateBasisPoints: 750,
+          taxableBaseKobo: 20n,
+          taxKobo: 2n,
+          grossKobo: 22n,
+        },
+      ]);
       const replaced = await f.operations.replaceQuote(
         f.admin.actor,
         f.booking.id,
         original.id,
         quoteReplaceBodySchema.parse({
           ...input,
-          items: [{ ...input.items[0], unitPriceKobo: "6" }],
+          items: [{ type: "PART", productId: part.id, quantity: 1 }],
           taxKobo: "999999",
           expectedRevision: original.revision,
         }),
@@ -771,18 +905,59 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         version: original.version + 1,
       });
       expect(
-        (await prisma.serviceQuote.findUniqueOrThrow({ where: { id: original.id } }))
-          .status,
-      ).toBe("VOID");
+        await prisma.serviceQuote.findUniqueOrThrow({
+          where: { id: original.id },
+          include: { items: true },
+        }),
+      ).toMatchObject({
+        status: "VOID",
+        subtotalKobo: 20n,
+        taxKobo: 2n,
+        totalKobo: 22n,
+        items: original.items,
+      });
       const current = await prisma.serviceQuote.findFirstOrThrow({
         where: { bookingId: f.booking.id, status: "DRAFT" },
+        include: { items: true },
       });
+      expect(current.items).toMatchObject([
+        {
+          productId: part.id,
+          taxCategory: "STANDARD_7_5",
+          taxRateBasisPoints: 750,
+          taxableBaseKobo: 6n,
+          taxKobo: 0n,
+          grossKobo: 6n,
+        },
+      ]);
+      const failedIssue = context();
+      await expect(
+        f.operations.issueQuote(
+          f.admin.actor,
+          f.booking.id,
+          current.id,
+          { expectedRevision: current.revision + 1 },
+          failedIssue,
+        ),
+      ).rejects.toMatchObject({ statusCode: 409 });
+      expect(
+        await prisma.serviceQuote.findUniqueOrThrow({
+          where: { id: current.id },
+          include: { items: true },
+        }),
+      ).toEqual(current);
+      expect(
+        await prisma.auditLog.count({ where: { requestId: failedIssue.requestId } }),
+      ).toBe(0);
+      expect(await prisma.invoice.count({ where: { bookingId: f.booking.id } })).toBe(0);
+      expect(await prisma.payment.count({ where: { bookingId: f.booking.id } })).toBe(0);
+      const issue = context();
       await f.operations.issueQuote(
         f.admin.actor,
         f.booking.id,
         current.id,
         { expectedRevision: current.revision },
-        context(),
+        issue,
       );
       const issued = await prisma.serviceQuote.findUniqueOrThrow({
         where: { id: current.id },
@@ -792,6 +967,16 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         7 * 86_400_000,
       );
       expect(issued.policySnapshot).toMatchObject({ key: "finance" });
+      expect(
+        await prisma.auditLog.count({
+          where: {
+            requestId: issue.requestId,
+            entityId: current.id,
+            entityType: "QUOTE",
+            action: "STATUS_CHANGE",
+          },
+        }),
+      ).toBe(1);
     });
     it("expires an issued quotation once without changing its immutable document version or amounts", async () => {
       const f = await fixture();

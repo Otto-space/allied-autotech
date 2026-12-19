@@ -84,11 +84,14 @@ it("keeps versioned guidance truthful and permission gated", () => {
     "public",
     12,
   ]);
-  expect([finance.version, finance.gate]).toEqual([9, "financial-policy"]);
+  expect([finance.version, finance.gate]).toEqual([10, "financial-policy"]);
   expect(customer.steps.join(" ")).toContain(
     "acceptance does not replace an earlier invoice or make a payment",
   );
   expect(finance.steps.join(" ")).toContain("include only the new items");
+  expect(finance.steps.join(" ")).toContain(
+    "Accounts review the catalogue entry and prepare a replacement draft",
+  );
 });
 
 it("validates explicit additional-work agreement independently of staff transitions", () => {

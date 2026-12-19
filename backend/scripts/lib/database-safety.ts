@@ -10,6 +10,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  rmdirSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -236,18 +237,27 @@ export async function runPrisma(
   environment = process.env,
   workspace = backendDirectory,
 ): Promise<void> {
-  const child = spawn(process.execPath, [cli, ...args], {
-    cwd: workspace,
-    env: environment,
-    stdio: "inherit",
-    shell: false,
-    windowsHide: true,
-  });
+  // Do not make a disposable directory the engine process's current directory:
+  // a surviving Windows directory handle can prevent removing even an empty copy.
+  // Keep the exact snapshot selected explicitly instead.
+  const child = spawn(
+    process.execPath,
+    [cli, ...args, "--config", join(workspace, "prisma.config.ts")],
+    {
+      cwd: backendDirectory,
+      env: environment,
+      stdio: "inherit",
+      shell: false,
+      windowsHide: true,
+    },
+  );
   await new Promise<void>((resolve, reject) => {
     child.once("error", () =>
       reject(new Error("Unable to run the installed Prisma CLI.")),
     );
-    child.once("exit", (code) =>
+    // Streams can remain open after `exit`. Wait for `close` before removing
+    // the CLI's working directory, particularly on Windows.
+    child.once("close", (code) =>
       code === 0
         ? resolve()
         : reject(
@@ -287,12 +297,49 @@ export function cleanupMigrationWorkspace(workspace: string): void {
     }
   }
 
-  rmSync(workspace, {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-    retryDelay: 200,
-  });
+  try {
+    rmSync(workspace, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 200,
+    });
+  } catch (error) {
+    if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM")
+      throw error;
+    // Some Windows filesystems reject Node's native recursive remover at the
+    // directory root. Walk this task-created copy explicitly; never follow links.
+    const removeCopy = (path: string): void => {
+      const entry = lstatSync(path, { throwIfNoEntry: false });
+      if (!entry) return;
+      if (entry.isSymbolicLink())
+        throw new Error("Refusing to follow a link during migration workspace cleanup.");
+      if (entry.isDirectory()) {
+        for (const name of readdirSync(path)) removeCopy(join(path, name));
+        for (let attempt = 0; ; attempt++) {
+          try {
+            rmdirSync(path);
+            break;
+          } catch (removeError) {
+            const code = (removeError as NodeJS.ErrnoException).code;
+            if (attempt >= 7 || !["EBUSY", "EPERM", "EACCES"].includes(code ?? ""))
+              throw removeError;
+            Atomics.wait(
+              new Int32Array(new SharedArrayBuffer(4)),
+              0,
+              0,
+              100 * (attempt + 1),
+            );
+          }
+        }
+      } else if (entry.isFile()) {
+        unlinkSync(path);
+      } else {
+        throw new Error("Unexpected entry in migration workspace cleanup.");
+      }
+    };
+    removeCopy(workspace);
+  }
 }
 
 export async function withMigrationWorkspace<T>(
@@ -374,7 +421,7 @@ export async function checkPreparedDatabase(
       "diff",
       "--from-config-datasource",
       "--to-schema",
-      "prisma/schema.prisma",
+      join(workspace, "prisma", "schema.prisma"),
       "--exit-code",
     ],
     process.env,

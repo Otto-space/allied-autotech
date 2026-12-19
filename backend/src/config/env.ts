@@ -93,6 +93,12 @@ const environmentSchema = z.object({
   // Preserve existing local/staging full-mode fixtures. Production full-mode
   // publication must explicitly select both controls below.
   BOOKING_REQUESTS_ENABLED: booleanValue(true),
+  FINANCIAL_PROVENANCE_REVIEW_ENABLED: booleanValue(false),
+  // Company-approved retention is mandatory before evidence registration is enabled.
+  FINANCIAL_PROVENANCE_EVIDENCE_RETENTION_DAYS: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.coerce.number().int().min(1).max(3650).optional(),
+  ),
   // Explicit staging acceptance gate; never enables production deposits.
   BOOKING_DEPOSIT_TEST_ENABLED: booleanValue(false),
   PRODUCT_PURCHASES_ENABLED: booleanValue(true),

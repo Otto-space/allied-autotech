@@ -14,6 +14,27 @@ const line = (
 });
 
 describe("line-level Nigerian VAT calculation", () => {
+  it.each(["EXEMPT", "ZERO_RATED_0"] as const)(
+    "reproduces the anonymized quotation totals when the last two lines are explicitly %s",
+    (category) => {
+      const amounts = [270000n, 260000n, 35000n, 20500n, 18000n, 35000n, 30000n, 80000n];
+      const lines = amounts.map((amount, index) => line(String(index), amount * 100n));
+      expect(calculateSupplyTax(lines)).toMatchObject({
+        subtotalKobo: 74_850_000n,
+        taxKobo: 5_613_750n,
+        totalKobo: 80_463_750n,
+      });
+      expect(
+        calculateSupplyTax(
+          lines.map((item, index) => (index < 6 ? item : { ...item, taxCategory: category })),
+        ),
+      ).toMatchObject({
+        standardRatedBaseKobo: 63_850_000n,
+        taxKobo: 4_788_750n,
+        totalKobo: 79_638_750n,
+      });
+    },
+  );
   it("calculates 7.5% VAT on standard-rated supply only", () => {
     const result = calculateSupplyTax([line("standard", 1_000_000n)]);
     expect(result).toMatchObject({

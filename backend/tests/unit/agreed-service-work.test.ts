@@ -13,6 +13,8 @@ const material: PricedLine = {
   quantity: 2,
   unitPriceKobo: 10001n,
   subtotalKobo: 20002n,
+  taxCategory: "STANDARD_7_5",
+  taxRateBasisPoints: 750,
 };
 const labour: PricedLine = {
   type: "LABOUR",
@@ -21,12 +23,14 @@ const labour: PricedLine = {
   quantity: 1,
   unitPriceKobo: 5001n,
   subtotalKobo: 5001n,
+  taxCategory: "STANDARD_7_5",
+  taxRateBasisPoints: 750,
 };
 const agreed = [material, labour];
 it("keeps updated work guidance in existing permission gates with explicit financial boundaries", () => {
   for (const [id, gate, version] of [
     ["service-request", "public", 37],
-    ["financial-policy-work", "financial-policy", 9],
+    ["financial-policy-work", "financial-policy", 10],
     ["assigned-findings", "jobs", 6],
     ["job-assignment", "assign", 3],
   ] as const) {

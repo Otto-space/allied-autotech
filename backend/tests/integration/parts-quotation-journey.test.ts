@@ -24,6 +24,11 @@ const quotes = new PartsQuotesService(),
 async function fixture() {
   const customer = await reviewSourceCustomer();
   const sources = await reviewSourceFixtures(customer.customerId);
+  // This scenario's quoted part has a synthetic Accounts-reviewed standard rate.
+  await prisma.product.update({
+    where: { id: sources.product.id },
+    data: { taxCategory: "STANDARD_7_5", taxReviewedAt: new Date() },
+  });
   const owner = await testOwner("unusable-quote-fixture");
   const actor = {
     userId: owner.id,

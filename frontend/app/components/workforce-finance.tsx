@@ -20,8 +20,29 @@ import { formatBusinessDate } from "@/lib/format/date";
 import { WorkforcePaymentDetail } from "./workforce-payment-detail";
 import "./workforce-complaints.css";
 import "./workforce-finance.css";
+import { WorkforceAccounts } from "./workforce-accounts";
+import { WorkforceProvenance } from "./workforce-provenance";
 
-export function WorkforceFinance({
+type FinanceProps = { access: WorkforceAccess; refreshAccess: () => void };
+
+export function WorkforceFinance(props: FinanceProps) {
+  const search = useSearchParams();
+  const canReview =
+    props.access.permissions.includes("FINANCE_READ") &&
+    (props.access.independentCapabilities?.includes("FINANCIAL_PROVENANCE_REVIEW") ??
+      false);
+  if (search.size === 1 && search.get("view") === "provenance")
+    return canReview ? (
+      <WorkforceProvenance />
+    ) : (
+      <p role="alert">Financial record review is not part of your authorized duties.</p>
+    );
+  if (search.size === 1 && search.get("view") === "accounts")
+    return <WorkforceAccounts canReviewProvenance={canReview} />;
+  return <OperationalPayments {...props} />;
+}
+
+function OperationalPayments({
   access,
   refreshAccess,
 }: {
@@ -96,6 +117,9 @@ export function WorkforceFinance({
           )}
         </div>
       </header>
+      <Link className="button secondary" href="/admin/workforce/finance?view=accounts">
+        Open Accounts
+      </Link>
       <form
         key={search.toString()}
         className="wfc-filters"

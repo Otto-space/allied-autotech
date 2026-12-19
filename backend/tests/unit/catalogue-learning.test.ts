@@ -287,7 +287,7 @@ it("versions saved financial breakdown guidance without expanding its independen
   expect(aftercare.steps.join(" ")).toContain(
     "does not prove payment or approve a partial refund",
   );
-  expect(policy.version).toBe(9);
+  expect(policy.version).toBe(10);
   expect(policy.gate).toBe("financial-policy");
   expect(policy.steps.join(" ")).toContain("exact halves rounded up");
   expect(policy.steps.join(" ")).toContain("Preserve issued historical amounts");

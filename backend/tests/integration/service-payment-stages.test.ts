@@ -82,6 +82,8 @@ async function fixture(legacyCredit = false) {
       slug: randomUUID(),
       pricingType: "FIXED",
       priceKobo: 10000n,
+      taxCategory: "STANDARD_7_5",
+      taxReviewedAt: new Date(),
     },
   });
   const product = await prisma.product.create({
@@ -90,6 +92,8 @@ async function fixture(legacyCredit = false) {
       sku: randomUUID(),
       slug: randomUUID(),
       priceKobo: 10000n,
+      taxCategory: "STANDARD_7_5",
+      taxReviewedAt: new Date(),
       category: { create: { name: "Synthetic D03 materials", slug: randomUUID() } },
     },
   });
@@ -104,6 +108,13 @@ async function fixture(legacyCredit = false) {
       quotedPriceKobo: 20000n,
     },
   });
+  const standardLineVat = {
+    taxCategory: "STANDARD_7_5",
+    taxRateBasisPoints: 750,
+    taxableBaseKobo: 10000n,
+    taxKobo: 750n,
+    grossKobo: 10750n,
+  } as const;
   const quote = await prisma.serviceQuote.create({
     data: {
       bookingId: booking.id,
@@ -123,6 +134,7 @@ async function fixture(legacyCredit = false) {
             quantity: 1,
             unitPriceKobo: 10000n,
             subtotalKobo: 10000n,
+            ...standardLineVat,
           },
           {
             type: "LABOUR",
@@ -130,6 +142,7 @@ async function fixture(legacyCredit = false) {
             quantity: 1,
             unitPriceKobo: 10000n,
             subtotalKobo: 10000n,
+            ...standardLineVat,
           },
         ],
       },

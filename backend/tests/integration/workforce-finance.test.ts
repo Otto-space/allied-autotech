@@ -8,6 +8,7 @@ import { env } from "../../src/config/env.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
 import { workforceResponseSchema } from "../../src/modules/organization/workforce.schemas.js";
+import { provisionWorkforceFinanceFixture } from "../helpers/workforce-finance-fixture.js";
 const app = createApp({ checkReadiness: async () => undefined, rateLimit: 10000 });
 const provisionedWorkspaceAcceptanceChecksEnabled =
   process.env.RUN_DATABASE_TESTS === "true" &&
@@ -96,14 +97,15 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       return r;
     }
     beforeAll(async () => {
+      const fresh = await provisionWorkforceFinanceFixture();
       expect(env.NODE_ENV).toBe("test");
       expect(
         await prisma.$queryRaw`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`,
       ).toEqual([
         {
-          database: "allied_work_staff_workforce_20261019_test",
+          database: env.DB_NAME,
           host: "127.0.0.1",
-          port: 55480,
+          port: env.DB_PORT,
         },
       ]);
       expect(
@@ -157,11 +159,8 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         expect(digest(await rows())).toBe(checkpoint.beforeHash);
         expect(digest(await ownRows())).toBe(checkpoint.ownedHash);
       }
-      users = JSON.parse(
-        readFileSync(process.env.WORKFORCE_NOTIFICATIONS_FIXTURES!, "utf8"),
-      ).users;
-      const orders = JSON.parse(readFileSync(process.env.WORKFORCE_ORDERS_SEED!, "utf8")),
-        jobs = JSON.parse(readFileSync(process.env.WORKFORCE_JOBS_FIXTURES!, "utf8"));
+      users = fresh.users;
+      const { orders, jobs } = fresh;
       const book = await prisma.booking.findUniqueOrThrow({
         where: { id: jobs.ownIds[1] },
         select: { customerId: true, bookingSlotId: true },
@@ -277,6 +276,8 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
                   n === 2 ? "Q110-PAY-%_\\-02" : `Q110-PAY-${String(n).padStart(2, "0")}`,
                 amountKobo: n === 1 ? 900719925474099101n : 2750050n,
                 currency: "NGN",
+                // Seed an already-approved company record; this is not a QA promotion.
+                reportingScope: n === 0 ? "VERIFIED_COMPANY" : "UNCLASSIFIED",
                 status,
                 idempotencyKeyHash: createHash("sha256").update(owned[n]!).digest("hex"),
                 createdAt: new Date("2026-10-20T08:00:00Z"),
@@ -397,6 +398,18 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         expect(r.body.data).not.toHaveProperty("policySnapshot");
         expect(r.body.data.access.userId).toBe(users[4]!.userId);
       }
+    });
+    it("summarizes only verified company captures with matching amount and currency", async () => {
+      const summary = await get(4, "/summary", {
+        from: "2026-10-20",
+        to: "2026-10-20",
+      });
+      expect(summary.status).toBe(200);
+      expect(summary.body.data.reportingScope).toBe("VERIFIED_COMPANY");
+      expect(summary.body.data.bankSettlement).toBe("UNAVAILABLE");
+      expect(summary.body.data.verifiedCaptures).toEqual([
+        { currency: "NGN", count: 1, amountKobo: "2750050" },
+      ]);
     });
     it("combines literal reference search, status and purpose across the full scope", async () => {
       for (const q of ["%", "_", "\\", "q110-pay-%_\\-02"]) {

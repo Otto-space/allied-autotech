@@ -142,6 +142,20 @@ export class FinancialDocumentsService {
       }),
     );
   }
+  async accountsInvoice(
+    actor: AuthenticatedActor,
+    tx: Prisma.TransactionClient,
+    invoiceId: string,
+    context: RequestSecurityContext,
+    invoiceScope: Prisma.InvoiceWhereInput,
+    paymentScope: Prisma.PaymentWhereInput,
+  ) {
+    return staffInvoiceDocumentSchema.parse(
+      await this.readInvoice({ kind: "account", actor }, invoiceId, { context, format: "download" },
+        { tx, invoiceScope, paymentScope }),
+    );
+  }
+
   private async readInvoice(
     buyer: DocumentBuyer,
     invoiceId: string,
@@ -150,10 +164,13 @@ export class FinancialDocumentsService {
       format: "document" | "download";
       expected?: { expectedVersion: number; expectedStatus: string };
     },
+    accounts?: {
+      tx: Prisma.TransactionClient;
+      invoiceScope: Prisma.InvoiceWhereInput;
+      paymentScope: Prisma.PaymentWhereInput;
+    },
   ) {
-    return withTransactionRetry(
-      this.database,
-      async (database) => {
+    const read = async (database: Prisma.TransactionClient) => {
         const guest =
           buyer.kind === "guest"
             ? await this.guestOwner(database, buyer.sessionToken)
@@ -170,7 +187,7 @@ export class FinancialDocumentsService {
           where: {
             id: invoiceId,
             ...(staff
-              ? {}
+              ? (accounts ? { AND: [accounts.invoiceScope, { status: { in: ["ISSUED", "PAID", "VOID"] } }] } : {})
               : {
                   ...(guest
                     ? {
@@ -195,6 +212,9 @@ export class FinancialDocumentsService {
             status: true,
             version: true,
             issuedAt: true,
+            supplyAt: true,
+            supplyEventBasis: true,
+            statutoryInvoiceNumber: true,
             dueAt: true,
             paidAt: true,
             subtotalKobo: true,
@@ -219,6 +239,7 @@ export class FinancialDocumentsService {
           invoice.documentSnapshot === null
             ? null
             : invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
+        if (accounts && !stored?.success) throw invoiceConflict("The invoice document needs review");
         if (stored && !stored.success)
           throw invoiceConflict("The invoice document needs review");
         const snapshot = stored?.success
@@ -246,12 +267,13 @@ export class FinancialDocumentsService {
         const payments = await database.payment.findMany({
           where: {
             customerId: invoice.customerId,
+            ...(accounts ? { AND: [accounts.paymentScope] } : {}),
             ...(invoice.guestId
               ? { order: { guestId: invoice.guestId, customerId: null } }
               : {}),
             OR: [
               { invoiceId },
-              ...(invoice.orderId ? [{ orderId: invoice.orderId }] : []),
+              ...(invoice.orderId ? [{ orderId: invoice.orderId, ...(accounts ? { invoiceId: null } : {}) }] : []),
               ...(invoice.vehicleTransactionId
                 ? [{ vehicleTransactionId: invoice.vehicleTransactionId }]
                 : []),
@@ -282,6 +304,7 @@ export class FinancialDocumentsService {
           staff ? staffInvoiceDocumentSchema : invoiceDocumentSchema
         ).parse({
           ...snapshot,
+          ...(accounts ? { source: { ...snapshot.source, originalInvoiceNumber: undefined } } : {}),
           id: invoice.id,
           invoiceNumber: invoice.invoiceNumber,
           currency: invoice.currency,
@@ -295,6 +318,13 @@ export class FinancialDocumentsService {
               }
             : {}),
           issuedAt: invoice.issuedAt?.toISOString() ?? null,
+          ...(invoice.supplyAt
+            ? {
+                supplyAt: invoice.supplyAt.toISOString(),
+                supplyEventBasis: invoice.supplyEventBasis,
+                statutoryInvoiceNumber: invoice.statutoryInvoiceNumber,
+              }
+            : {}),
           dueAt: invoice.dueAt?.toISOString() ?? null,
           paidAt: invoice.paidAt?.toISOString() ?? null,
           subtotalKobo: invoice.subtotalKobo.toString(),
@@ -328,9 +358,9 @@ export class FinancialDocumentsService {
             context: staff.context,
           });
         return document;
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
+    };
+    return accounts ? read(accounts.tx) :
+      withTransactionRetry(this.database, read, { isolationLevel: "RepeatableRead" });
   }
 
   async receipt(actor: AuthenticatedActor, paymentId: string): Promise<ReceiptDocument> {

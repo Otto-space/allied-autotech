@@ -10,6 +10,7 @@ import {
 import {
   approvedIssuer,
   assertDocumentTotals,
+  assertIssuableInvoiceSnapshot,
   buildInvoiceSnapshot,
   issuerFromPolicy,
 } from "../../src/modules/billing/document-snapshot.js";
@@ -74,6 +75,29 @@ export const snapshot: InvoiceSnapshot = {
   deliveryKobo: "0",
   detailBasis: "SNAPSHOT",
 };
+it("requires classified and reconciled tax amounts before issuing a draft", () => {
+  expect(() => assertIssuableInvoiceSnapshot(snapshot, invoice)).toThrow(/classification/);
+  const classified: InvoiceSnapshot = {
+    ...snapshot,
+    lines: snapshot.lines.map((item) => {
+      const base = BigInt(item.subtotalKobo);
+      const vat = (base * 750n) / 10_000n;
+      return {
+        ...item,
+        taxCategory: "STANDARD_7_5",
+        taxRateBasisPoints: 750,
+        discountAllocationKobo: "0",
+        taxableBaseKobo: base.toString(),
+        taxKobo: vat.toString(),
+        grossKobo: (base + vat).toString(),
+      };
+    }),
+  };
+  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).not.toThrow();
+  classified.lines[0]!.taxableBaseKobo = "0";
+  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).toThrow(/inconsistent/);
+});
+
 const document: InvoiceDocument = {
   ...snapshot,
   id,
@@ -337,6 +361,12 @@ describe("financial document authority", () => {
             type: "LABOUR",
             unitPriceKobo: BigInt(item.unitPriceKobo),
             subtotalKobo: BigInt(item.subtotalKobo),
+            taxCategory: "STANDARD_7_5",
+            taxRateBasisPoints: 750,
+            discountAllocationKobo: 0n,
+            taxableBaseKobo: BigInt(item.subtotalKobo),
+            taxKobo: (BigInt(item.subtotalKobo) * 750n) / 10_000n,
+            grossKobo: (BigInt(item.subtotalKobo) * 10_750n) / 10_000n,
           })),
         }),
       },

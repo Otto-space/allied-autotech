@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApp } from "../../src/app.js";
@@ -7,6 +7,7 @@ import { prisma } from "../../src/config/database.js";
 import { env } from "../../src/config/env.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
+import { provisionPaymentExceptionWorkspace } from "../helpers/payment-exception-workspace.js";
 const app = createApp({ checkReadiness: async () => undefined }),
   path = "/api/v1/admin/operations/payment-anomalies";
 const provisionedWorkspaceAcceptanceChecksEnabled =
@@ -73,24 +74,23 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
     const change = (id: string, body: unknown, who = admin) =>
       request(app).post(`${path}/${id}/status`).set(who.headers).send(body);
     beforeAll(async () => {
+      const base = await provisionPaymentExceptionWorkspace();
       const [target] = await prisma.$queryRaw<
         { database: string; host: string; port: number }[]
       >`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`;
       expect(target).toEqual({
-        database: "allied_work_aftercare_20261017_test",
+        database: env.DB_NAME,
         host: "127.0.0.1",
-        port: 55480,
+        port: env.DB_PORT,
       });
       expect(target!.database).toMatch(/_(test|ci)$/);
-      const base = JSON.parse(readFileSync(process.env.WORK_PAYMENT_FIXTURES!, "utf8")),
-        refund = JSON.parse(readFileSync(process.env.WORK_REFUND_FIXTURES!, "utf8"));
       admin = await auth(base.admin, "ADMIN");
       owner = await auth(base.owner, "SUPER_ADMIN");
-      staff = await auth(refund.approver, "STAFF");
+      staff = await auth(base.staff, "STAFF");
       customer = await auth(base.customer, "CUSTOMER");
       unverified = await auth(base.admin, "ADMIN", false);
       const payment = await prisma.payment.findFirstOrThrow({
-        orderBy: { id: "asc" },
+        where: { id: base.paymentId },
         select: { id: true },
       });
       originalFinancialHash = await financial();

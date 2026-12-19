@@ -7,6 +7,7 @@ import { prisma } from "../../src/config/database.js";
 import { env } from "../../src/config/env.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
+import { provisionRefundInspectionWorkspace } from "../helpers/payment-exception-workspace.js";
 const app = createApp({ checkReadiness: async () => undefined });
 const provisionedWorkspaceAcceptanceChecksEnabled =
   process.env.RUN_DATABASE_TESTS === "true" &&
@@ -67,6 +68,7 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       return auth(user.id, "STAFF");
     }
     beforeAll(async () => {
+      const base = await provisionRefundInspectionWorkspace();
       const [target] = await prisma.$queryRaw<
         { database: string; host: string; port: number }[]
       >`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`;
@@ -76,7 +78,6 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         port: env.DB_PORT,
       });
       expect(target?.database).toMatch(/_(test|ci)$/);
-      const base = JSON.parse(readFileSync(process.env.WORK_PAYMENT_FIXTURES!, "utf8"));
       admin = await auth(base.admin, "ADMIN");
       owner = await auth(base.owner, "SUPER_ADMIN");
       customer = await auth(base.customer, "CUSTOMER");

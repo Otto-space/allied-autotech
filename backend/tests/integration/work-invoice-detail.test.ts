@@ -101,6 +101,11 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
               quantity: 1,
               unitPriceKobo: 18500000n,
               subtotalKobo: 18500000n,
+              taxCategory: "STANDARD_7_5",
+              taxRateBasisPoints: 750,
+              taxableBaseKobo: 18500000n,
+              taxKobo: 1387500n,
+              grossKobo: 19887500n,
             },
           },
         },
@@ -159,6 +164,8 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
               slug: suffix,
               sku: suffix,
               priceKobo: 18500000n,
+              taxCategory: "STANDARD_7_5",
+              taxReviewedAt: new Date(),
             },
           })
         ).id;
@@ -222,6 +229,12 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
             quantity: 1,
             unitPriceKobo: "18500000",
             subtotalKobo: "18500000",
+            taxCategory: "STANDARD_7_5",
+            taxRateBasisPoints: 750,
+            discountAllocationKobo: "0",
+            taxableBaseKobo: "18500000",
+            taxKobo: "1387500",
+            grossKobo: "19887500",
           },
         ]);
         expect(r.body.data).not.toHaveProperty("policySnapshot");
@@ -291,8 +304,13 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
     });
     it("preserves issue/void versions and customer projections, and rejects stale PDF lifecycle expectations", async () => {
       const id = invoices[1];
+      const original = await prisma.invoice.findUniqueOrThrow({ where: { id } });
       const issued = await post(`/${id}/issue`, { expectedVersion: 0 });
       expect(issued.status).toBe(200);
+      const issuedRecord = await prisma.invoice.findUniqueOrThrow({ where: { id } });
+      expect(issuedRecord.documentSnapshot).toEqual(original.documentSnapshot);
+      expect(issuedRecord.supplyAt).toEqual(issuedRecord.issuedAt);
+      expect(issuedRecord.statutoryInvoiceNumber).toBeNull();
       expect(issued.body.data).toMatchObject({
         id,
         version: 1,

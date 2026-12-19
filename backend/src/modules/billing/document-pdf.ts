@@ -43,6 +43,7 @@ export function documentFilename(kind: "invoice" | "receipt", reference: string)
 /** Deterministic local assets only. No HTML, remote URLs or user-supplied PDF commands. */
 export function renderFinancialPdf(
   document: InvoiceDocument | StaffInvoiceDocument | ReceiptDocument,
+  options?: { omitInternalReferences?: boolean },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const invoice = "invoiceNumber" in document;
@@ -190,8 +191,12 @@ export function renderFinancialPdf(
           paragraph(`Statutory invoice number: ${document.statutoryInvoiceNumber}`, 10, ink);
         paragraph(`Bill to: ${document.billTo.name}`, 11, ink);
         if (document.billTo.address) paragraph(document.billTo.address);
-        paragraph(`Account reference: ${document.billTo.reference}`, 9);
-        paragraph(`${document.source.description}: ${document.source.reference}`, 10);
+        if (!options?.omitInternalReferences)
+          paragraph(`Account reference: ${document.billTo.reference}`, 9);
+        const sourceReference = options?.omitInternalReferences && document.source.reference === document.source.id
+          ? document.source.description
+          : `${document.source.description}: ${document.source.reference}`;
+        paragraph(sourceReference, 10);
         if (document.source.originalInvoiceNumber)
           paragraph(`Original invoice: ${document.source.originalInvoiceNumber}`, 10);
         if (document.source.amendmentReason)
@@ -217,10 +222,18 @@ export function renderFinancialPdf(
           const taxDetail = item.taxCategory
             ? `VAT: ${item.taxCategory.replaceAll("_", " ")} · ${(item.taxRateBasisPoints ?? 0) / 100}%`
             : "Tax classification pending";
+          const taxAmounts =
+            item.taxableBaseKobo !== undefined &&
+            item.discountAllocationKobo !== undefined &&
+            item.taxKobo !== undefined &&
+            item.grossKobo !== undefined
+              ? `Taxable base ${documentMoney(item.taxableBaseKobo)} | Discount ${documentMoney(item.discountAllocationKobo)}\nVAT ${documentMoney(item.taxKobo)} | Gross ${documentMoney(item.grossKobo)}`
+              : null;
+          const taxText = taxAmounts ? `${taxDetail}\n${taxAmounts}` : taxDetail;
           const h =
             height(item.description, 320, 10) +
             height(detail, 320, 9) +
-            height(taxDetail, 320, 8) +
+            height(taxText, 320, 8) +
             26;
           if (y + h > 758) {
             newPage();
@@ -236,7 +249,7 @@ export function renderFinancialPdf(
             muted,
           );
           text(
-            taxDetail,
+            taxText,
             left + 10,
             y + height(item.description, 320, 10) + height(detail, 320, 9) + 9,
             320,

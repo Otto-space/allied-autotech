@@ -647,11 +647,41 @@ const financeRow = z.object({
     .min(1)
     .max(4),
 });
-export const workforceFinanceQuerySchema = workforceListSchema.extend({
-  q: workforceJobsQuerySchema.shape.q,
-  status: financeRow.shape.status.optional(),
-  purpose: financeRow.shape.purpose.optional(),
-});
+export const workforceFinanceQuerySchema = workforceListSchema
+  .extend({
+    q: workforceJobsQuerySchema.shape.q,
+    status: financeRow.shape.status.optional(),
+    purpose: financeRow.shape.purpose.optional(),
+    from: z.iso.date().optional().describe("First payment creation day in Africa/Lagos"),
+    to: z.iso.date().optional().describe("Last payment creation day in Africa/Lagos"),
+    provider: z
+      .enum(["PAYSTACK", "MONNIFY", "MANUAL"])
+      .optional()
+      .describe("Provider of the settled attempt, or any attempt before settlement"),
+    customerId: z.uuid().optional(),
+    reportingScope: z
+      .literal("VERIFIED_COMPANY")
+      .optional()
+      .describe("Exclude synthetic and unclassified financial records"),
+  })
+  .refine(
+    ({ from, to }) =>
+      (!from && !to) ||
+      (!!from &&
+        !!to &&
+        from <= to &&
+        Date.parse(to) - Date.parse(from) < 366 * 86_400_000),
+    { path: ["to"], message: "Provide both dates in order, spanning at most 366 days" },
+  );
+export const workforceFinanceSummaryQuerySchema = z
+  .strictObject({ from: z.iso.date(), to: z.iso.date() })
+  .refine(
+    ({ from, to }) => from <= to && Date.parse(to) - Date.parse(from) < 366 * 86_400_000,
+    { path: ["to"], message: "Provide dates in order, spanning at most 366 days" },
+  );
+
+import { accountsResponseSchema } from "./accounts-report.schemas.js";
+
 export function workforceResponseSchema(action: string): z.ZodType {
   switch (action) {
     case "aftercare":
@@ -891,6 +921,21 @@ export function workforceResponseSchema(action: string): z.ZodType {
       return pageOf(financeRow).extend({
         access: workforceOwnResponseSchema,
         generatedAt: timestamp,
+      });
+    case "accountsReport":
+      return accountsResponseSchema;
+    case "financeSummary":
+      return z.strictObject({
+        generatedAt: timestamp,
+        reportingScope: z.literal("VERIFIED_COMPANY"),
+        bankSettlement: z.literal("UNAVAILABLE"),
+        verifiedCaptures: z.array(
+          z.strictObject({
+            currency: z.string(),
+            count: z.number().int().nonnegative(),
+            amountKobo: z.string().regex(/^\d+$/),
+          }),
+        ),
       });
     case "financePayment":
       return financeRow.extend({

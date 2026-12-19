@@ -3506,6 +3506,14 @@ export class ServiceOperationsService {
         quote.expiresAt <= new Date()
       )
         throw invalidServiceTransition();
+      const unclassifiedLine = await transaction.quoteItem.findFirst({
+        where: { serviceQuoteId: quoteId, taxCategory: "UNCLASSIFIED" },
+        select: { id: true },
+      });
+      if (unclassifiedLine)
+        throw serviceOperationConflict(
+          "Replace this draft with a quotation that has an Accounts-reviewed VAT classification for every line",
+        );
       const finance = await assertFinanceGate(transaction);
       const now = new Date();
       const terms = await quotationTerms(transaction, now);

@@ -1031,3 +1031,21 @@ Combined 4 November source: service-request v29 retains both the v28 Month/Sched
 13 November2026: access-review v10 explains current scoped Access reviews, explicit server-time ending windows, retained open-ended records, recorded versus active duties and Staff-only setup checks. Other access and protected owner/Admin baselines remain distinct. Reviews never revoke duties or send reminders. Existing help eligibility, guide permissions and feature flags remain unchanged. Isolated HTTP and rendered evidence is recorded in the T02 quality checkpoint.
 
 14 November2026: access-review v11 distinguishes the normal Admin account workspace from explicit current authority to manage duties or open Access reviews. The matching client route no longer mistakes the Staff-only session indicator for an Admin permission. Eligibility, guide targets, v1/v2 duty definitions and all feature flags are unchanged. Candidate source and negative-access/rendered acceptance are tracked in the existing quality register; this entry does not claim publication or grant privileges.
+
+### 17 December: block issuance of unclassified quotation drafts (unpublished)
+
+Restricted financial-policy-work v10 explains the Accounts VAT classification
+required before issuing an original or additional-work quotation. An older draft
+with an unclassified line needs a catalogue review and a replacement draft.
+The guide retains its finance-policy eligibility, route and publication controls.
+
+### 18 December: provenance review candidate (unpublished)
+
+Restricted financial-policy-work v11 explains the separate default-off provenance
+workflow: one-record evidence verification, independent review capability plus
+Finance branch scope, explicit rationale, immutable rejection/reversal history,
+synthetic QA exclusion and management evidence/retention decisions. The existing
+guide eligibility and publication controls remain unchanged; it does not grant
+the provenance capability or link unauthorized users to a privileged action.
+New workflow API/component evidence and pending database/hosted acceptance are
+recorded in the Batch 2 candidate review and site completion tracker.

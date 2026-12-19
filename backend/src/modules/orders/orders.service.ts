@@ -8,6 +8,7 @@ import { orderTimingBodySchema } from "./order-timing.schemas.js";
 import { createClassifiedOrderMoneyAllocation } from "./order-money-allocation.js";
 import { withTransactionRetry } from "../../common/database/transaction-retry.js";
 import { buildInvoiceSnapshot } from "../billing/document-snapshot.js";
+import { newFinancialReportingScope } from "../organization/financial-reporting-scope.js";
 import { requestFreeCancellationRefund } from "../payments/refund-workflow.js";
 import { requestAftercare } from "./order-aftercare.service.js";
 import { aftercareReceipt } from "./order-aftercare-receipt.js";
@@ -636,6 +637,7 @@ export class OrdersService {
           await this.promotions.repository.createUsage(evaluation, orderId, transaction);
         await transaction.invoice.create({
           data: {
+            reportingScope: newFinancialReportingScope(env.DEPLOYMENT_ENV),
             invoiceNumber: reference("INV"),
             ...owner,
             orderId,

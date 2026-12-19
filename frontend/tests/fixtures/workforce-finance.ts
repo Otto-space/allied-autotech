@@ -53,7 +53,7 @@ export async function workforceFinanceFixture(page: Page) {
           success: true,
           data,
           message: "Synthetic finance fixture",
-          meta: { requestId: "workforce-finance" },
+          meta: { requestId: "workforce-finance", serverTime: generatedAt },
         },
       });
     const fail = (status: number) =>

@@ -156,6 +156,7 @@ for (const [path, pathValue] of Object.entries(paths)) {
       ? (successContent["application/json"] ??
         successContent["text/html"] ??
         successContent["text/plain"] ??
+        successContent["text/csv"] ??
         imageMedia ??
         pdfMedia)
       : undefined;

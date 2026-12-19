@@ -16369,3 +16369,420 @@ recovery, verification and invitation walkthroughs and stop waiting for
 authentication frontend and exact staging-commit CI in this work cycle. Those
 checks remain unverified; move to the dashboard roadmap. Production release
 requirements continue to be governed by the project's release process.
+
+### 2026-12-17 Accounts reporting continuation (local staging candidate)
+
+Accounts JSON, CSV and PDF routes and the managed workforce report view are
+implemented in the existing finance completion worktree. Existing payment
+records remain available. Focused backend and frontend tests and contract
+checks passed. Database replay, branch and audit persistence, responsive
+browser checks, staging verification, documentary provenance and management
+acceptance remain open. The candidate was not published.
+See [Accounts acceptance](accounts-reporting-acceptance.md).
+
+#### 2026-12-17 Local financial readiness remediation
+
+An isolated loopback PostgreSQL 18 database replayed 139 migrations without
+schema drift. The current-source Accounts browser cases passed at both 320 and
+1280 CSS pixels with the existing synthetic API fixtures. The local quotation
+and invoice changes retain catalogue VAT authority, saved line amounts and
+immutable document snapshots. Authenticated staging, production activation
+and documentary or bank settlement acceptance remain outside this local batch.
+### 18 December 2026 — local reconciliation privilege acceptance
+
+Owner-executed log `AAT-Reconciliation-Repair-20261218-165437.log` confirms
+db:check passed on the newly migrated local database
+`aat_reconciliation_20261218_164758_6cd809fe_test`. No schema difference;
+139 migrations. Stage A verified separate restricted runtime and schema setup
+roles, Stage B passed the original backfill test, and Stage C passed all 28
+reconciliation integration tests. Free C: space remained 29.64 GiB or more.
+These are local synthetic results, not hosted acceptance or production approval.
+
+Stage D is next: the authoritative 34-file Financial Integration and Accounts
+manifest was recovered from the V3 execution JSON and recorded under backend/scripts.
+It runs on a separate new baseline via the existing acceptance runner's
+`-FinancialSuite -FreshBaseline` options. Provisioned workspace and privileged
+database safety cases retain separate opt-in prerequisites and must not be
+reported passed when skipped. Stage D execution is pending. See
+`backend/docs/reconciliation-privilege-repair-20261218.md` for evidence and limits.
+No production/staging changes, migration to an existing database, commit or push.
+Production remains on HOLD.
+
+### 18 December 2026 — Stage D financial suite result
+
+Owner-executed `AAT-Reconciliation-Repair-20261218-165742.log` and JSON report
+confirm Stage D on NEW isolated local database
+`aat_reconciliation_20261218_165739_7c4a26d6_test`: 27 files passed, 7 files
+skipped; 321 tests passed, 0 failed, 21 skipped out of 342. All 139 migrations
+replayed successfully on that new database. db:check and separate-role Stage A
+passed. Free disk: 29.64 GiB before, 29.58 GiB after. This completes the requested
+standard financial suite execution, not the skipped acceptance requirements.
+
+Remaining gated cases: database-runtime-role (1), database-schema-safety (1),
+work-finance-policy (3), work-payment-exceptions (3), work-refund-timing (4),
+work-refunds (4), workforce-finance (5). The first two require a separately
+privileged isolated safety fixture; the other five require their provisioned
+workspace manifests and prior state. No disabled case is claimed passed.
+No staging/production change, commit, push, reset or migration against an existing
+database occurred in this repair. Production remains on HOLD.
+
+### 18 December 2026 — dedicated database-safety acceptance prepared
+
+Next bounded batch covers the 2 skipped database-safety cases. A test-only
+helper constructs a separate Prisma connection from TEST_DB_SAFETY_USER/PASSWORD
+after explicit local isolated-target and actual provisioning identity checks.
+Application DB_USER/PASSWORD stay restricted. Original temporary-role, privilege,
+CRUD, deliberate drift and rollback assertions remain; checks of the actual
+runtime connection and actual-login CRUD were added. The runner's
+`-DatabaseSafety -FreshBaseline` mode runs these two cases on their own newly
+migrated database. It does not enable the 19 provisioned workforce cases.
+
+Sixteen mocked/configuration guard unit tests passed; focused lint, formatting,
+PowerShell syntax and diff checks passed. Free C: space: 29.57 GiB. Real execution
+of the two cases remains pending outside the sandbox with local credentials.
+No existing runtime-role grants/password were changed. The 19 historical
+workspace cases still require fixture preparation; production stays on HOLD.
+
+### 18 December 2026 — safety batch blocked by recurring cleanup failure
+
+Owner log `AAT-Reconciliation-Repair-20261218-171831.log` confirms all 139
+migrations replayed and schema checks succeeded on new isolated database
+`aat_reconciliation_20261218_171828_07201e49_test`. db:check then failed removing
+its temporary workspace with EPERM, including under checkout-local TEMP. Neither
+safety test started. Moving TEMP alone was not a sufficient fix.
+
+The shared Prisma process wrapper now waits for child `close`, rather than `exit`,
+before the migration workspace can be cleaned. Three lifecycle regression tests
+verify delayed stream closure, failed close and spawn failure. Together with
+migration-safety and fixture-guard tests, 39 tests passed. Focused lint,
+PowerShell syntax and diff checks passed. This corrects process lifecycle ordering;
+it does not yet prove the cause of Windows EPERM. External db:check verification
+is pending. Runner `-DatabaseSafety -ResumeBaseline` can resume the above empty
+database without migration replay. The runtime role remains restricted; all
+19 provisioned workforce cases remain outstanding. Production stays on HOLD.
+
+### 18 December 2026 — Windows cleanup fallback verified locally
+
+The owner safety retry still failed cleanup after successful schema verification;
+the child-close correction alone was insufficient. Added a Windows EPERM-only
+explicit copied-tree cleanup fallback that refuses links and propagates failure.
+33 focused tests passed; lint passed. After checking its resolved location and
+expected contents, the exact failed task-created migration copy was removed
+successfully by the updated routine. No database was modified or deleted.
+Resume the existing empty safety baseline without replay to verify the complete
+db:check and two safety tests. The 19 workforce cases remain outstanding.
+
+### 18 December 2026 — empty workspace handle lock
+
+Owner log `AAT-Reconciliation-Repair-20261218-173103.log` narrows the recurring
+cleanup failure to EBUSY removing the empty workspace root. No safety tests ran.
+Prisma processes now use the stable backend working directory with an explicit
+snapshot --config and absolute snapshot --to-schema path, avoiding a disposable
+process cwd while preserving snapshot checks. Empty-directory removal retries
+only transient Windows lock errors, with a finite limit; failure still blocks.
+34 focused tests passed, including explicit config/cwd selection, and real Prisma
+schema validation from a different cwd passed without database access. Lint and
+diff checks passed. The locking process could not be identified because this
+sandbox denies process-management inspection. Actual safety acceptance remains
+pending resume of the same empty baseline; no migration replay is needed.
+
+### 18 December 2026 — database safety passed; policy batch prepared
+
+Owner log `AAT-Reconciliation-Repair-20261218-184441.log` confirms db:check
+and cleanup passed on the retained isolated safety baseline. Both safety cases
+passed (2/2): temporary-role privilege/CRUD/rollback and rollback-only missing
+column detection. Actual runtime login checks and actual-login CRUD also passed.
+Free space stayed at or above 29.55 GiB. No migrations were replayed on resume.
+The local financial sequence therefore has 321 standard-suite passes plus
+2 separate safety passes; 19 workforce fixture cases remain outstanding.
+
+Next batch prepares 3 finance-policy and 4 bank refund timing cases. These now
+use guarded synthetic actors and evidence files rather than old hardcoded
+database identities and unavailable manifests. Existing policy, audit,
+authorization, concurrency and preservation assertions remain. The runner
+supports `-FreshBaseline -PolicyWorkspace` for these two files only. Five
+isolation guard unit tests, lint, formatting, PowerShell syntax and diff checks
+passed. Real execution of the seven cases is pending; no simulated approval
+is company approval and no staging/production policy was published.
+
+### 18 December 2026 — policy batch: 6 passed, 1 stale publication fixture
+
+Owner log `AAT-Reconciliation-Repair-20261218-184746.log` records 6/7 passing
+policy cases on new database `aat_reconciliation_20261218_184744_33e3d376_test`.
+All 4 refund-timing cases and both finance reads/authorization cases passed.
+Finance publication failed because an old ALL_PRODUCTS_AND_SERVICES payload
+without statutoryInvoiceReady reached current v1.2.2 validation and returned
+422 before the expected owner-denial 403. Current approval requires LINE_LEVEL
+and statutoryInvoiceReady false. Only the test fixture was updated and parsed
+against that schema; server rules and expected authorization status stay intact.
+Identifier assertions now distinguish optional omission from invalid supplied
+empty/placeholder values, matching the current policy without inventing legal IDs.
+The third integration case remains unverified until a fresh policy batch rerun.
+Do not reuse this populated policy database or rewrite its fixture history.
+
+### 18 December 2026 — seven policy cases accepted; exception batch prepared
+
+Owner log `AAT-Reconciliation-Repair-20261218-190209.log` confirms all 7 policy
+cases passed on new baseline `aat_reconciliation_20261218_190207_f9135de3_test`.
+Migration replay, db:check/cleanup and role checks passed; free disk remained at
+least 29.46 GiB. Standard financial suite 321, safety 2 and policy 7 now have
+separate passing evidence. Twelve previously gated cases remain outstanding.
+
+Prepared the next 3 payment-exception cases using a guarded fresh synthetic
+payment and actual owner/admin/customer/delegated-refund-staff actors. The
+historical database/manifest dependencies are replaced, while all private-data,
+role/MFA/CSRF, concurrency, audit and unchanged-finances assertions remain.
+Runner `-FreshBaseline -PaymentExceptions` runs this file only. Five isolation
+unit tests, lint, formatting, PowerShell syntax and diff checks passed. No real
+provider call is introduced. Integration execution remains pending. The 4 refund
+inspection and 5 managed-finance cases remain separate. No company policy was
+published and production remains on HOLD.
+
+### 18 December 2026 — exceptions accepted; refund inspection prepared
+
+Owner log `AAT-Reconciliation-Repair-20261218-190649.log` confirms all 3
+payment-exception cases passed on new local baseline
+`aat_reconciliation_20261218_190647_3c7f42d4_test`; migration/db:check/role gates
+passed. Free disk remained at least 29.43 GiB. Nine previously skipped cases
+remain: 4 refund inspection and 5 managed finance workspace cases.
+
+Prepared refund inspection with its own explicit test flag and guarded synthetic
+owner/admin/customer/branch fixtures, retaining the existing manual capture and
+all refund amount/stage/privacy/audit/cancellation/ledger assertions. No source
+refund manifest from a historical database is reused. Runner
+`-FreshBaseline -RefundInspection` runs only the 4 refund cases and writes a new
+manifest under task TEMP. Seven fixture isolation unit tests, lint, formatting,
+PowerShell syntax and diff checks passed. Real integration execution is pending;
+no provider call, real capture, refund transfer, policy publication or deployment
+is authorized or performed by these synthetic fixtures. Production remains HOLD.
+
+### 18 December 2026 — refund inspection accepted; five cases remain
+
+Owner log `AAT-Reconciliation-Repair-20261218-191105.log` confirms all four
+refund inspection cases passed on isolated local database
+`aat_reconciliation_20261218_191102_4c581eb5_test`, after 139 successful
+migrations, db:check and role checks. Free disk remained at least 29.38 GiB.
+Passing local evidence now covers 321 standard-suite cases plus 2 safety,
+7 policy and 3 exception cases plus these 4 refund cases: 337 of the original
+342 cases, executed in separate controlled batches. This is not one combined run.
+
+The remaining five are in workforce-finance.test.ts. Its historical fixture
+requires indexed actor manifests (finance actor index 4, weak MFA actor 12,
+unauthenticated actor 9), 34 ordered order references, two scoped bookings and
+one foreign booking, plus correct workforce assignments. Its assertions require
+exactly 33 visible payments, stable pagination, exclusion of three foreign
+payments, private projections, audit/read-count equality and unchanged original
+financial rows. These assertions must remain intact. No runnable fixture for
+these five is claimed yet; they still require a fresh isolated workforce setup.
+Do not activate its old opt-in using records from another environment or merely
+change hardcoded target checks. No production release is authorized by this
+local evidence; review/integration and hosted acceptance remain separate.
+
+### 18 December 2026 — final five managed-finance cases prepared
+
+Added an explicitly opted-in fresh workforce fixture. It checks local target and
+actual restricted runtime privileges before writes and refuses existing payments,
+orders or bookings. It creates current-template workforce assignments, the finance
+actor, other responsibilities, suspended actor, customer, 34 order references,
+two own-branch bookings and a foreign booking. The existing case setup retains
+its 36 payment/3 invoice fixture and original five tests, including 33 visible
+payments, foreign exclusion, privacy, pagination, audits and preservation hashes.
+Historical actor/order/job manifest reads are replaced by this new synthetic setup;
+no application data or other database is repurposed. The runner disables legacy
+resume mode and executes only this file with `-FreshBaseline -WorkforceFinance`.
+Five isolation guard tests, lint, formatting, PowerShell syntax and diff checks
+passed. Real integration execution and preservation evidence remain pending.
+Passing this batch would complete the original 342 cases across separate runs,
+not review, hosted acceptance or production release. Production remains on HOLD.
+
+### 18 December 2026 — original 342-case local acceptance completed across batches
+
+Owner log `AAT-Reconciliation-Repair-20261218-191833.log` confirms all final five
+managed-finance cases passed on new isolated database
+`aat_reconciliation_20261218_191831_946431cb_test`. Migration replay (139),
+db:check/cleanup and role checks passed. Preservation evidence is retained under
+`backend/.tmp/aat-acceptance-6885670940e949dc88e2cd15caf4ff6c/workforce-finance-evidence.json`.
+The original financial suite now has separate passing evidence for all 342 cases:
+321 standard + 2 safety + 7 policy + 3 exception + 4 refund + 5 managed finance.
+This is not a single combined 342-test run. No originally skipped case remains
+without a passing dedicated run. It does not establish exact-commit CI acceptance.
+Free disk remained at least 29.41 GiB in the final batch.
+
+The local privilege repair/financial test acceptance task is complete. Source
+remains uncommitted at the requested baseline, with original work preserved.
+No commit, push, staging/production migration, policy activation or deployment
+was performed. Remaining release work is source review and required checks,
+controlled integration, target-specific backup/restore gates, hosted acceptance
+and management/Accounts decisions already recorded elsewhere. Production remains
+on HOLD; local test success is not production approval.
+
+### 18 December 2026 — remediation batch 1 checkpoint
+
+CI mismatch corrected in source: dedicated ephemeral financial-fixture-contract
+job replaces the incompatible safety/reconciliation invocations, separates runtime,
+schema fixture and privileged safety credentials and preserves helper identity
+checks. Lightweight YAML/configuration and diff validation passed; actual GitHub
+execution remains pending. No test suites were repeated. Existing modifications
+were preserved; no commit, push, migration or deployment occurred.
+
+`backend/docs/financial-remediation-batch1-20261218.md` records the technical
+provenance design and complete manual bank-reconciliation implementation/approval
+specification. Provenance endpoint/history/evidence safeguards are NOT implemented
+by this checkpoint, and the remaining targeted source/security review is NOT
+complete. Do not count specifications as delivered product controls. Continue
+those workstreams before claiming batch completion. Production remains NO-GO.
+
+### 18 December 2026 — Batch 2 provenance boundary checkpoint (incomplete)
+
+Added a strict single-record provenance decision schema and transition policy
+with mandatory evidence/rationale, stale-state refusal, synthetic QA prohibition
+and explicit reversal semantics. Seven focused unit tests and lint passed.
+No routes, transaction service, persistent history, evidence access validation or
+audit integration are implemented by this checkpoint; do not describe this as
+a completed provenance workflow. Existing CI corrections were retained and no
+records classified. Remaining review/CI/staging/approval gates stay open. See
+`backend/docs/financial-remediation-batch2-20261218.md`. Production remains NO-GO.
+
+### 18 December 2026 — provenance evidence verification component
+
+Added a bounded actual-byte evidence verifier using the existing storage port.
+It checks server-registry ACL, private namespace, expiry/revocation, size and
+SHA-256; ten focused tests, lint and formatting passed. This helper is not a
+registered evidence store or a transactional provenance API. Persistent registry,
+decisions, authorization, atomic audit and API/docs remain unfinished. No records
+classified or migration/commit/deployment performed. Batch 2 is NOT complete.
+
+### 18 December 2026 — persistent provenance integration in progress
+
+Added evidence/decision Prisma models and a forward migration (not applied),
+database append-only decision/evidence metadata triggers, default-off publication
+flag, independent review capability, scoped transaction service and session/CSRF
+routes. Service includes private upload sealing, byte verification, scoped history,
+command conflict checks, record locks and same-transaction audit/decision/scope
+writes. Prisma client generation completed; focused service/route lint passed.
+Accounts approval handover added. No database acceptance is claimed and Batch 2
+remains incomplete: frontend, OpenAPI/generated contracts, full source review and
+targeted real database acceptance remain outstanding. No commit or deployment.
+
+### 18 December 2026 — Batch 2 integrated candidate, database acceptance outstanding
+
+The source now includes the transactional provenance service, persistent private
+evidence registry, sealed actual-byte/digest validation, append-only decision
+history, same-transaction AuditLog linkage and classification change, strict
+session/MFA/branch/capability/CSRF API, typed OpenAPI/contracts and Accounts review
+screen. Rejection/reversal, stale state, command conflicts and synthetic QA refusal
+are retained. The publication flag remains off and no capability was granted.
+New migration 20261218203000_financial_provenance_review is authored, not applied.
+No existing financial record was classified or amount changed.
+
+Source review also corrected FINANCE policy publication's missing in-transaction
+persisted session lock. One focused regression passed. Six API boundary tests and
+three provenance screen component tests passed; prior seven transition/ten evidence
+helper results are retained without a broad rerun. New PostgreSQL tests collected
+with 25 deliberately skipped cases; no database test pass is claimed. They cover
+actual transaction/audit rollback, authorization, evidence, invoice/payment scope,
+history, concurrency and report inclusion. The new isolated-only runner mode
+obtains credentials privately and allows only the reviewed new migration after
+target/history/backup safeguards; it never replays existing migration history.
+
+See financial-remediation-batch2-candidate-review-20261218.md for source findings,
+full status inventory, actual validation, exact local acceptance command and
+release gates. accounts-provenance-approval-20261218.md identifies management/
+Accounts decisions and the complete bank-reconciliation approval handover.
+The existing 342 financial cases and 320/1280px synthetic Accounts browser evidence
+remain settled. New provenance browser/hosted acceptance is not claimed.
+
+Current item: run the new isolated PostgreSQL acceptance through the owner's local
+credential dialogs, investigate only genuine failures, then review the complete
+candidate for authorized exact-head CI submission. GitHub checks, live branch
+protection/review ownership, authenticated Accounts staging, company approval,
+bank-reconciliation disposition and target populated recovery/migration/monitoring
+evidence remain open. No commit, push, migration execution, staging/production write
+or deployment occurred. Batch 2 is NOT declared accepted complete. Production NO-GO.
+
+Final local checks: backend/frontend and script typing, focused lint/formatting,
+OpenAPI (491 paths), generated API inventory (575 operations), secret guard (4,237
+files), runner syntax, static SQL safety and CI YAML/role/delivery checks passed.
+HEAD/branch unchanged, zero staged files, 106 modified/untracked files retained;
+C: free 32.98 GiB. Actual PostgreSQL acceptance and exact-source CI remain pending.
+
+### 18 December 2026 — owner provenance run: migration applied, name drift corrected in source
+
+Owner-provided evidence AAT-Reconciliation-Repair-20261218-225030.log reports
+verified isolated target/runtime separation, a fresh verified backup receipt and
+successful application of the single provenance migration to
+aat_reconciliation_20261218_171828_07201e49_test. There are now 140 migrations on
+that target. Subsequent schema diff stopped before tests: PostgreSQL truncated
+the long unique-index name differently from Prisma's generated expected name.
+This was a migration/schema naming defect introduced in Batch 2.
+
+Corrected only Prisma's @@unique map to the actual PostgreSQL 63-byte name:
+FinancialProvenanceDecision_recordType_recordId_recordVersion_k. The applied
+migration remains untouched. No new migration, database index rename, history
+repair, replay or financial write is required. A source assertion matches the
+mapped name against PostgreSQL truncation and the owner's reported physical name.
+Resume the same isolated acceptance command to verify schema equivalence and run
+the still-pending targeted tests; do not repeat earlier financial suites.
+The earlier 'migration not applied' checkpoints are historical, superseded by
+this owner execution evidence. Batch 2 acceptance remains pending; production NO-GO.
+
+Prisma schema validation and client regeneration passed after the explicit name
+mapping. No database connection or additional test suite was run by this correction.
+
+### 18 December 2026 — schema accepted; provenance fixture setup corrected
+
+Owner log AAT-Reconciliation-Repair-20261218-225314.log confirms zero pending
+migrations, 140 applied migrations, no schema difference, safe migration/db:check
+success and restricted runtime role verification. No migration was replayed.
+The provenance suite failed in beforeAll: all 25 cases were skipped, not passed,
+because its application-generated MFA verification time preceded the database's
+default session creation time, violating aat_session_mfa_valid.
+
+Corrected the integration fixture to use one explicit creation/rotation/MFA clock
+and a shared expiry for idle/absolute limits. Reviewed all four existing Session
+security checks without changing them. Also added the existing cookie-parser
+middleware to the isolated HTTP harness; authenticate reads req.cookies, so its
+absence would have prevented valid synthetic session requests in the final case.
+Only the integration fixture changed; runtime authentication and applied migrations
+are untouched. Resume the same narrow provenance command for actual test evidence.
+Earlier schema-drift and unapplied-migration blockers are now resolved by owner
+execution; transaction/API acceptance still remains outstanding. Production NO-GO.
+
+### 18 December 2026 — Batch 2 isolated acceptance passed (22:57)
+
+Owner run AAT-Reconciliation-Repair-20261218-225644.log and JSON: 25 passed,
+zero failed/skipped in financial-provenance.test.ts. Independently reading the
+local JSON confirmed success=true, 25 total/passed, zero failed/pending and file
+status=passed. The run also verified 140 migrations current, zero pending, no
+schema diff, db:check and restricted runtime privileges. No migration replay or
+repeat of the original 342 cases/Accounts browser tests occurred.
+
+Batch 2 implementation and isolated local acceptance: VERIFIED LOCALLY. The
+earlier pending/failure checkpoints are retained historical evidence. Existing
+transition/evidence helper, API/component and policy-session regression results
+remain applicable. Tests used actual isolated PostgreSQL and in-memory evidence
+storage; this is not hosted storage or authenticated staging acceptance. Only
+isolated synthetic fixtures were classified; no company transactions were altered.
+
+Current item: final source/diff review and owner-authorized exact-candidate CI
+submission. Do not commit/push without authorization. Remaining gates: actual
+GitHub checks and review governance, management/Accounts evidence and financial
+policy approval, bank-reconciliation disposition, authenticated Accounts staging
+and PDF/private-storage acceptance, target backup/populated restore, compatible
+migration/recovery and monitoring acknowledgement. Admin/Customer/Workshop remain
+deferred; Zoho/Monnify deferred and Paystack test-only. Production NO-GO.
+The non-fatal pg query-concurrency deprecation warning is retained as a future
+driver-compatibility review item, not a failed test or reason for a broad rerun.
+Free C: 33.41 GiB. Branch/HEAD unchanged; nothing staged, committed or deployed.
+
+### 19 December 2026 — financial CI trigger coverage correction
+
+Inspected current workflow: pull_request already monitored backend/** and
+frontend/**; push lacked frontend/**. Added only frontend/** to push so both
+triggers now monitor both source trees, AGENTS.md and the workflow itself.
+Existing TEST_DB_PORT, schema setup and safety credentials and three-account
+separation were present and retained unchanged. YAML parsing and explicit trigger,
+manual-dispatch and credential-separation assertions passed. actionlint is not
+installed; no dependency installation or GitHub Actions execution was performed.
+No test suite rerun, commit, push, merge or deployment. Exact-candidate CI and
+review governance remain pending; production NO-GO.

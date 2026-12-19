@@ -32,7 +32,7 @@ import type {
   InvoiceSourceListQuery,
 } from "./billing.schemas.js";
 import { invoiceJsonSafe, invoicePage } from "./billing.types.js";
-import { buildInvoiceSnapshot } from "./document-snapshot.js";
+import { assertIssuableInvoiceSnapshot, buildInvoiceSnapshot } from "./document-snapshot.js";
 import { bookingDepositCredit } from "./booking-deposit-credit.js";
 
 const invoiceSeriesPrefix = "INV-S-";
@@ -58,7 +58,13 @@ async function allocateInvoiceNumber(transaction: Prisma.TransactionClient) {
 async function allocateStatutoryInvoiceNumber(
   transaction: Prisma.TransactionClient,
 ) {
-  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(statutory-invoice-sequence:NG-TAX, 0))`;
+  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"statutory-invoice-sequence:NG-TAX"}, 0))`;
+  const current = await transaction.statutoryInvoiceSequence.findUnique({
+    where: { key: "NG-TAX" },
+    select: { lastNumber: true },
+  });
+  if (current && (current.lastNumber < 0n || current.lastNumber >= 9_999_999_999n))
+    throw invoiceConflict("Statutory invoice number series requires review");
   const sequence = await transaction.statutoryInvoiceSequence.upsert({
     where: { key: "NG-TAX" },
     create: { key: "NG-TAX", lastNumber: 1n, updatedAt: new Date() },
@@ -381,6 +387,15 @@ export class BillingService {
           invoice.payments.some((payment) => payment.status === "SUCCEEDED"))
       )
         throw invalidInvoiceTransition();
+      const snapshot = invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
+      if (target === "ISSUED") {
+        if (!snapshot.success) throw invoiceConflict("Invoice document details are incomplete");
+        assertIssuableInvoiceSnapshot(snapshot.data, {
+          ...invoice,
+          bookingId: invoice.booking?.id ?? null,
+          additionalQuoteId: invoice.additionalQuote?.id ?? null,
+        });
+      }
       const now = new Date();
       const statutoryNumber =
         target === "ISSUED" && env.DEPLOYMENT_ENV === "production"
@@ -394,16 +409,6 @@ export class BillingService {
               ? "VERIFIED_INVOICE_ISSUE_TAX_POINT"
               : "LOCAL_OPERATIONAL_ISSUE_PENDING_TAX_POINT"
           : null;
-      const snapshot = invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
-      const documentSnapshot =
-        target === "ISSUED" && snapshot.success
-          ? {
-              ...snapshot.data,
-              supplyAt: now.toISOString(),
-              supplyEventBasis,
-              statutoryInvoiceNumber: statutoryNumber,
-            }
-          : undefined;
       const result = await this.repository.transition(
         id,
         input.expectedVersion,
@@ -416,7 +421,6 @@ export class BillingService {
               supplyEventBasis,
               statutoryInvoiceNumber: statutoryNumber,
               statutorySequenceAllocatedAt: statutoryNumber ? now : null,
-              ...(documentSnapshot ? { documentSnapshot } : {}),
             }
           : { status: target, voidedAt: now },
         transaction,

@@ -1,5 +1,7 @@
 import { additionalInvoiceQuoteSelect } from "../billing/service-invoice-context.js";
 import { prisma } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import { newFinancialReportingScope } from "../organization/financial-reporting-scope.js";
 import { servicePaymentReadSelect } from "../billing/service-payment-summary.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
 import type { PaymentListQuery, StaffPaymentListQuery } from "./payments.schemas.js";
@@ -196,7 +198,10 @@ export class PaymentsRepository {
     });
   }
   create(data: Prisma.PaymentUncheckedCreateInput, client: DatabaseClient) {
-    return client.payment.create({ data, select: paymentSelect });
+    return client.payment.create({
+      data: { ...data, reportingScope: newFinancialReportingScope(env.DEPLOYMENT_ENV) },
+      select: paymentSelect,
+    });
   }
   get(id: string, client: DatabaseClient = this.database) {
     return client.payment.findUnique({

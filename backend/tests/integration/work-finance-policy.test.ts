@@ -1,5 +1,5 @@
 import { randomUUID, createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import request from "supertest";
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import { createApp } from "../../src/app.js";
@@ -7,6 +7,8 @@ import { prisma } from "../../src/config/database.js";
 import { env } from "../../src/config/env.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
+import { provisionPolicyWorkspace } from "../helpers/policy-workspace.js";
+import { financeApprovalSettingsSchema } from "../../src/modules/policies/finance-settings.schemas.js";
 import {
   financeWorkspaceResponse,
   policyVersionResponse,
@@ -34,19 +36,20 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       grantOwner: string;
     const sessions: string[] = [],
       originalIds: string[] = [];
-    const settings = {
+    const settings = financeApprovalSettingsSchema.parse({
       vatBasisPoints: 750,
       pricesIncludeVat: false,
       rounding: "HALF_UP_MINOR_UNIT",
       discountTreatment: "BEFORE_VAT",
-      applicability: "ALL_PRODUCTS_AND_SERVICES",
+      applicability: "LINE_LEVEL",
+      statutoryInvoiceReady: false,
       deliveryTaxable: false,
       invoiceTaxId: "TEST-TAX-001",
       invoiceCacNumber: "TEST-CAC-001",
       invoiceName: "Synthetic finance test company",
       invoiceAddress: "Synthetic isolated test address only",
       paymentTerms: "Synthetic written terms for this isolated test only",
-    };
+    });
     const digest = (v: unknown) =>
       createHash("sha256")
         .update(JSON.stringify(v, (_, x) => (typeof x === "bigint" ? x.toString() : x)))
@@ -116,17 +119,34 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       return auth(u.id, role);
     }
     beforeAll(async () => {
+      const base = await provisionPolicyWorkspace();
       const [actual] = await prisma.$queryRaw<
         { database: string; host: string; port: number }[]
       >`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`;
       expect(actual).toEqual({
-        database: "allied_work_aftercare_20261017_test",
+        database: env.DB_NAME,
         host: "127.0.0.1",
-        port: 55480,
+        port: env.DB_PORT,
       });
       expect(env.NODE_ENV).toBe("test");
-      const base = JSON.parse(readFileSync(process.env.WORK_PAYMENT_FIXTURES!, "utf8"));
       grantOwner = base.owner;
+      if (
+        !(await prisma.businessPolicyVersion.findFirst({ where: { key: "finance" } }))
+      ) {
+        await prisma.businessPolicyVersion.create({
+          data: {
+            key: "finance",
+            version: 1,
+            approvalStatus: "APPROVED",
+            approvedByUserId: base.admin,
+            effectiveAt: new Date("2020-01-01T00:00:00Z"),
+            source: "Synthetic current finance policy; isolated test only",
+            sourceQuestion: "Q7-Q8",
+            approvalEvidence: "Synthetic fixture, not company approval",
+            settings,
+          },
+        });
+      }
       originalIds.push(
         ...(await prisma.businessPolicyVersion.findMany({ select: { id: true } })).map(
           (v) => v.id,
@@ -246,7 +266,12 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       for (const field of ["invoiceTaxId", "invoiceCacNumber"] as const) {
         const missing = { ...settings };
         delete (missing as Partial<typeof settings>)[field];
-        for (const invalid of [missing, { ...settings, [field]: "none" }]) {
+        // v1.2.2 allows absent unverified identifiers; supplied values must be valid.
+        expect(financeApprovalSettingsSchema.safeParse(missing).success).toBe(true);
+        for (const invalid of [
+          { ...settings, [field]: "" },
+          { ...settings, [field]: "none" },
+        ]) {
           expect(
             (
               await request(app)

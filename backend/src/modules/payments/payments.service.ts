@@ -2699,7 +2699,6 @@ export class PaymentsService {
           status: true,
           paymentDueAt: true,
           paidAt: true,
-          invoice: { select: { id: true, status: true } },
         },
       });
       if (order.paidAt !== null) {
@@ -2738,20 +2737,10 @@ export class PaymentsService {
         where: { id: payment.orderId },
         data: { paidAt: occurredAt },
       });
-      if (
-        order.invoice &&
-        order.invoice.status !== "PAID" &&
-        order.invoice.status !== "VOID"
-      )
-        await tx.invoice.update({
-          where: { id: order.invoice.id },
-          data: {
-            status: "PAID",
-            issuedAt: occurredAt,
-            paidAt: occurredAt,
-            version: { increment: 1 },
-          },
-        });
+      await tx.invoice.updateMany({
+        where: { orderId: payment.orderId, status: "ISSUED", issuedAt: { not: null } },
+        data: { status: "PAID", paidAt: occurredAt, version: { increment: 1 } },
+      });
     }
     if (payment.invoiceId) {
       const source = await tx.invoice.findUniqueOrThrow({

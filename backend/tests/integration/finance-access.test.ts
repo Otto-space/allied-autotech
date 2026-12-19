@@ -11,6 +11,8 @@ import {
 import { sessionCookieName } from "../../src/common/security/cookies.js";
 import type { UserRole } from "../../src/generated/prisma/enums.js";
 import { testOwner } from "../helpers/owner.js";
+import { workforceFixture } from "../fixtures/workforce.js";
+import { assertIsolatedLoopbackDatabase } from "../helpers/isolated-database.js";
 
 async function authenticated(role: UserRole, assured = true, branchId?: string) {
   const user =
@@ -71,6 +73,68 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
   () => {
     const app = createApp({ checkReadiness: async () => undefined });
     afterAll(async () => prisma.$disconnect());
+
+    it("authorizes Accounts exports and persists success and denial audits", async () => {
+      await assertIsolatedLoopbackDatabase();
+      const { accountant, cashier } = await workforceFixture();
+      const base = "/api/v1/staff/workforce/finance/accounts";
+      const date = new Date().toISOString().slice(0, 10);
+      const query = { section: "invoices", from: date, to: date, q: randomUUID() };
+      const report = await request(app).get(base).query(query).set(accountant.headers);
+      expect(report.status).toBe(200);
+      expect(report.body.data).toMatchObject({ count: 0, rows: [] });
+
+      const csv = await request(app)
+        .get(`${base}/csv`)
+        .query(query)
+        .set(accountant.headers);
+      expect(csv.status).toBe(200);
+      expect(csv.headers["content-type"]).toMatch(/^text\/csv/);
+      expect(csv.text).toContain("Reference");
+
+      const pdf = await request(app)
+        .get(`${base}/pdf`)
+        .query(query)
+        .set(accountant.headers)
+        .buffer(true)
+        .parse((res, callback) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (chunk: Buffer) => chunks.push(chunk));
+          res.on("end", () => callback(null, Buffer.concat(chunks)));
+        });
+      expect(pdf.status).toBe(200);
+      expect(pdf.headers["content-type"]).toMatch(/^application\/pdf/);
+      expect(Buffer.from(pdf.body).subarray(0, 5).toString()).toBe("%PDF-");
+
+      const denied = await request(app)
+        .get(`${base}/csv`)
+        .query(query)
+        .set(cashier.headers);
+      expect(denied.status).toBe(403);
+      for (const [response, who, format, outcome] of [
+        [report, accountant, "json", "SUCCEEDED"],
+        [csv, accountant, "csv", "SUCCEEDED"],
+        [pdf, accountant, "pdf", "SUCCEEDED"],
+        [denied, cashier, "csv", "FAILED"],
+      ] as const) {
+        expect(
+          await prisma.auditLog.findMany({
+            where: { requestId: response.headers["x-request-id"], userId: who.user.id },
+          }),
+        ).toMatchObject([
+          {
+            action: "READ",
+            entityType: "PAYMENT",
+            newValues: {
+              workforceAction: format === "json" ? "ACCOUNTS_REPORT" : "ACCOUNTS_EXPORT",
+              format,
+              outcome,
+              filterSearchApplied: true,
+            },
+          },
+        ]);
+      }
+    });
 
     async function operationalActors() {
       const branch = await prisma.branch.create({

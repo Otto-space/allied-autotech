@@ -33,7 +33,7 @@ import type { RequestSecurityContext } from "../../common/contracts/request-secu
 import { prisma } from "../../config/database.js";
 import { withTransactionRetry } from "../../common/database/transaction-retry.js";
 import { assertReviewedPurchaseFulfilment } from "../orders/purchase-review-fulfilment.js";
-import type { Prisma } from "../../generated/prisma/client.js";
+import { Prisma } from "../../generated/prisma/client.js";
 import { appendAuditEvent } from "../audit/audit.service.js";
 import { cancelPendingReminders } from "../service-operations/service-operations.service.js";
 import { lockAccessActor } from "./team-access-security.js";
@@ -88,11 +88,20 @@ import {
 
 import {
   financeScope,
+  financeRegisterFilters,
+  lagosFinanceDateRange,
   financeSearchFilters,
   workforceFinanceSelect,
   workforceFinanceDetailSelect,
   projectWorkforcePayment,
 } from "./workforce-finance-workspace.js";
+
+import { accountsInvoiceScope, readAccountsReport } from "./accounts-report.js";
+import { financialDocumentsService } from "../billing/documents.service.js";
+import { renderFinancialPdf } from "../billing/document-pdf.js";
+import { verifiedCompanyRecords } from "./financial-reporting-scope.js";
+import { accountsCsv, accountsPdf } from "./accounts-report-export.js";
+import type { AccountsQuery } from "./accounts-report.schemas.js";
 
 export const jobSelect = {
   id: true,
@@ -1469,6 +1478,7 @@ export class WorkforceWorkService {
             paging.where ?? {},
             ...(query.status ? [{ status: query.status }] : []),
             ...(query.purpose ? [{ purpose: query.purpose }] : []),
+            financeRegisterFilters(query),
             ...financeSearchFilters(branchIds, query.q),
           ],
         },
@@ -1482,6 +1492,13 @@ export class WorkforceWorkService {
         null,
         {
           workforceAction: "FINANCE_READ",
+          filterFrom: query.from ?? null,
+          filterTo: query.to ?? null,
+          filterProvider: query.provider ?? null,
+          filterCustomerId: query.customerId ?? null,
+          filterReportingScope: query.reportingScope ?? null,
+          filterStatus: query.status ?? null,
+          filterPurpose: query.purpose ?? null,
           resultCount: Math.min(rows.length, query.limit),
         },
         true,
@@ -1493,6 +1510,235 @@ export class WorkforceWorkService {
         ),
         access,
         generatedAt: new Date().toISOString(),
+      };
+    });
+  }
+  async accountsReport(
+    actor: AuthenticatedActor,
+    query: AccountsQuery,
+    context: RequestSecurityContext,
+  ) {
+    const filters = {
+      workforceAction:
+        query.format || query.invoice ? "ACCOUNTS_EXPORT" : "ACCOUNTS_REPORT",
+      section: query.section,
+      filterFrom: query.from,
+      filterTo: query.to,
+      filterProvider: query.provider ?? null,
+      filterStatus: query.status ?? null,
+      filterSearchApplied: Boolean(query.q),
+      page: query.page,
+      format: query.invoice ? "invoice-pdf" : (query.format ?? "json"),
+      invoiceReference: query.invoice ?? null,
+    };
+    try {
+      return await this.run(
+        actor,
+        async (tx, access) => {
+          if (!access.permissions.includes("FINANCE_READ")) workforceDenied();
+          const branches = branchesFor(access, "FINANCE_READ");
+          if (query.invoice) {
+            const invoiceScope = accountsInvoiceScope(branches);
+            const invoice = await tx.invoice.findFirst({
+              where: {
+                AND: [
+                  invoiceScope,
+                  {
+                    invoiceNumber: query.invoice,
+                    status: { in: ["ISSUED", "PAID", "VOID"] },
+                  },
+                ],
+              },
+              select: { id: true },
+            });
+            if (!invoice) workforceNotFound();
+            const document = await financialDocumentsService.accountsInvoice(
+              actor,
+              tx,
+              invoice.id,
+              context,
+              invoiceScope,
+              {
+                AND: [
+                  financeScope(branches),
+                  verifiedCompanyRecords,
+                  {
+                    vehicleTransactionId: null,
+                    AND: [
+                      {
+                        OR: [
+                          { orderId: null },
+                          { order: { branchId: { in: branches } } },
+                        ],
+                      },
+                      {
+                        OR: [
+                          { bookingId: null },
+                          { booking: { branchId: { in: branches } } },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            );
+            const file = await renderFinancialPdf(document, {
+              omitInternalReferences: true,
+            });
+            await audit(
+              tx,
+              actor,
+              context,
+              "PAYMENT",
+              null,
+              { ...filters, outcome: "SUCCEEDED", resultCount: 1 },
+              true,
+            );
+            return { result: null, file };
+          }
+          const result = await readAccountsReport(tx, branches, query, new Date());
+          const file =
+            query.format === "csv"
+              ? accountsCsv(result)
+              : query.format === "pdf"
+                ? await accountsPdf(result, query, actor.email)
+                : null;
+          await audit(
+            tx,
+            actor,
+            context,
+            "PAYMENT",
+            null,
+            {
+              ...filters,
+              outcome: "SUCCEEDED",
+              resultCount: result.count,
+            },
+            true,
+          );
+          return { result, file };
+        },
+        { isolationLevel: "RepeatableRead" },
+      );
+    } catch (error) {
+      await prisma.$transaction((tx) =>
+        audit(
+          tx,
+          actor,
+          context,
+          "PAYMENT",
+          null,
+          {
+            ...filters,
+            outcome: "FAILED",
+          },
+          true,
+        ),
+      );
+      throw error;
+    }
+  }
+
+  financeSummary(
+    actor: AuthenticatedActor,
+    range: { from: string; to: string },
+    context: RequestSecurityContext,
+  ) {
+    return this.run(actor, async (tx, access) => {
+      if (!access.permissions.includes("FINANCE_READ")) workforceDenied();
+
+      const reportingScope = "VERIFIED_COMPANY" as const;
+      const branches = branchesFor(access, "FINANCE_READ");
+      const dateRange = lagosFinanceDateRange(range.from, range.to);
+      const reportingScopeFilter = financeRegisterFilters({
+        reportingScope,
+      }).reportingScope;
+
+      const branchIdList = branches.length
+        ? Prisma.join(branches.map((id) => Prisma.sql`${id}::uuid`))
+        : Prisma.sql`NULL`;
+
+      const rows: Array<{ currency: string; count: bigint; amountKobo: bigint }> =
+        branches.length
+          ? await tx.$queryRaw<
+              Array<{
+                currency: string;
+                count: bigint;
+                amountKobo: bigint;
+              }>
+            >(Prisma.sql`
+              SELECT
+                p."currency" AS "currency",
+                COUNT(*)::bigint AS "count",
+                COALESCE(SUM(p."amountKobo"), 0)::bigint AS "amountKobo"
+              FROM "Payment" AS p
+              INNER JOIN "PaymentAttempt" AS a
+                ON a."id" = p."settledAttemptId"
+               AND a."paymentId" = p."id"
+              WHERE p."status" = 'SUCCEEDED'
+                AND p."reportingScope" = ${reportingScopeFilter}::"FinancialReportingScope"
+                AND p."vehicleTransactionId" IS NULL
+                AND p."succeededAt" >= ${dateRange.gte}
+                AND p."succeededAt" < ${dateRange.lt}
+                AND a."status" = 'SUCCESSFUL'
+                AND a."verificationStatus" = 'VERIFIED'
+                AND a."verifiedAmountKobo" = p."amountKobo"
+                AND a."verifiedCurrency" = p."currency"
+                AND (
+                  EXISTS (
+                    SELECT 1 FROM "Order" AS o
+                    WHERE o."id" = p."orderId"
+                      AND o."branchId" IN (${branchIdList})
+                  )
+                  OR EXISTS (
+                    SELECT 1 FROM "Booking" AS b
+                    WHERE b."id" = p."bookingId"
+                      AND b."branchId" IN (${branchIdList})
+                  )
+                  OR EXISTS (
+                    SELECT 1
+                    FROM "Invoice" AS i
+                    LEFT JOIN "Order" AS io ON io."id" = i."orderId"
+                    LEFT JOIN "Booking" AS ib ON ib."id" = i."bookingId"
+                    LEFT JOIN "ServiceQuote" AS aq ON aq."id" = i."additionalQuoteId"
+                    LEFT JOIN "Booking" AS ab ON ab."id" = aq."bookingId"
+                    WHERE i."id" = p."invoiceId"
+                      AND (
+                        io."branchId" IN (${branchIdList})
+                        OR ib."branchId" IN (${branchIdList})
+                        OR ab."branchId" IN (${branchIdList})
+                      )
+                  )
+                )
+              GROUP BY p."currency"
+              ORDER BY p."currency" ASC
+            `)
+          : [];
+
+      await audit(
+        tx,
+        actor,
+        context,
+        "PAYMENT",
+        null,
+        {
+          workforceAction: "FINANCE_SUMMARY",
+          filterFrom: range.from,
+          filterTo: range.to,
+          filterReportingScope: reportingScope,
+        },
+        true,
+      );
+
+      return {
+        generatedAt: new Date().toISOString(),
+        reportingScope,
+        bankSettlement: "UNAVAILABLE" as const,
+        verifiedCaptures: rows.map((row) => ({
+          currency: row.currency,
+          count: Number(row.count),
+          amountKobo: row.amountKobo.toString(),
+        })),
       };
     });
   }
