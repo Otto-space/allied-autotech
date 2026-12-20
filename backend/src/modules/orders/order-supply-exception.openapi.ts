@@ -61,7 +61,7 @@ export function registerSupplyExceptionOpenApi(registry: OpenAPIRegistry) {
       },
     },
   });
-  for (const prefix of ["/customers/orders", "/purchase/orders", "/staff/orders"]) {
+  for (const prefix of ["/customers/orders", "/staff/orders"]) {
     const guest = prefix.startsWith("/purchase"),
       staff = prefix.startsWith("/staff");
     registry.registerPath({

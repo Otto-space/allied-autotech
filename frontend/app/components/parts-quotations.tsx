@@ -267,9 +267,9 @@ function QuotationPanel({
       {staff && latest?.status !== "ACCEPTED" && (
         <>
           <p>
-            Check the recipient email and collection branch before issuing. Customers
-            without an account review the offer through Guest purchases; check email
-            delivery separately.
+            Confirm that the enquiry belongs to a registered customer account and check
+            its collection branch before issuing. Guest purchasing is no longer available.
+            Check notification delivery separately.
           </p>
           <form
             onSubmit={(event) => {

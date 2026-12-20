@@ -69,6 +69,9 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           categoryId: category.id,
           priceKobo: 10000n,
           productType: "ACCESSORY",
+          // Synthetic Accounts classification for isolated tests only.
+          taxCategory: "STANDARD_7_5",
+          taxReviewedAt: new Date(),
         },
       });
       const rule = await prisma.productCompatibility.create({
@@ -266,7 +269,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         }),
       ).toBe(1);
     });
-    it("retains genuine guest vehicle details for unresolved fitment without a payment deadline or stock hold", async () => {
+    it("rejects retired guest checkout without saving vehicle details or reserving stock", async () => {
       const f = await fixture(),
         selection = await chosenVehicle(f, false),
         guest = await purchaseGuest();
@@ -288,18 +291,13 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           contact: { name: "Synthetic guest cart choice", phone: "+2348000000000" },
           items: [{ productId: f.product.id, quantity: 1, vehicleSelection: selection }],
         });
-      expect(result.status, JSON.stringify(result.body)).toBe(201);
-      const order = result.body.data.order;
-      expect(order.purchaseReviews[0]).toMatchObject({
-        status: "REQUESTED",
-        requirements: { lines: [{ orderItemId: order.items[0].id, selection }] },
-      });
-      expect(order.paymentDueAt).toBeNull();
-      expect(order.paidAt).toBeNull();
-      expect(order.totalKobo).toBe("10750");
+      expect(result.status, JSON.stringify(result.body)).toBe(410);
+      expect(result.body.success).toBe(false);
       expect(await prisma.user.count()).toBe(users);
       expect(
-        await prisma.inventoryReservation.count({ where: { referenceId: order.id } }),
+        await prisma.order.count({
+          where: { guestId: guest.access.guestId },
+        }),
       ).toBe(0);
       expect(
         (await prisma.inventory.findUniqueOrThrow({ where: { id: f.inventory.id } }))

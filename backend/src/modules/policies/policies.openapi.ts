@@ -28,6 +28,12 @@ import {
   financeWorkspaceResponse,
 } from "./finance-policy-workspace.js";
 import {
+  supplyTaxCategorySchema,
+  taxClassificationEmptyQuerySchema,
+  taxClassificationParamsSchema,
+  taxClassificationUpdateSchema,
+} from "./tax-classification.schemas.js";
+import {
   bookingActionQuery,
   bookingActionBody,
 } from "../service-operations/booking-actions.routes.js";
@@ -115,6 +121,32 @@ const retentionHoldRecord = z.object({
   releasedByUserId: z.uuid().nullable(),
 });
 const capabilities = independentCapabilitySchema;
+const taxClassificationItem = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  taxCategory: z.literal("UNCLASSIFIED"),
+  updatedAt: z.iso.datetime(),
+});
+const taxClassificationRegister = z.object({
+  activeCount: z.number().int().nonnegative(),
+  classifiedCount: z.number().int().nonnegative(),
+  unclassifiedCount: z.number().int().nonnegative(),
+  truncated: z.boolean(),
+});
+const taxClassificationWorkspace = z.object({
+  generatedAt: z.iso.datetime(),
+  policy: z.object({
+    categories: z.array(supplyTaxCategorySchema),
+    standardRateBasisPoints: z.literal(750),
+    pricesIncludeVat: z.literal(false),
+  }),
+  products: taxClassificationRegister.extend({
+    items: z.array(taxClassificationItem.extend({ sku: z.string() })).max(100),
+  }),
+  services: taxClassificationRegister.extend({
+    items: z.array(taxClassificationItem.extend({ slug: z.string() })).max(100),
+  }),
+});
 const envelope = z.object({
   success: z.boolean(),
   message: z.string(),
@@ -171,6 +203,36 @@ export function registerOwnerPolicyOpenApi(registry: OpenAPIRegistry) {
       capability: "FINANCE_POLICY_APPROVE; SUPER_ADMIN may read without a grant",
       description:
         "Private, no-store and atomically audited. Current and next scheduled policy are selected from all versions using effective time then descending version; history contains at most 100 latest recorded versions. evaluatedAt is the server selection time. Existing finance gate rules determine operational availability.",
+    },
+    {
+      method: "get",
+      path: "/staff/finance/tax-classifications",
+      summary: "Read the Accounts VAT classification workspace",
+      query: taxClassificationEmptyQuerySchema,
+      data: taxClassificationWorkspace,
+      roles: ["STAFF", "ADMIN", "SUPER_ADMIN"],
+      capability: "FINANCE_POLICY_APPROVE",
+      description:
+        "Private, no-store and audited. Each register lists up to 100 active unclassified records and reports whether the full list was truncated.",
+    },
+    {
+      method: "post",
+      path: "/staff/finance/tax-classifications/{kind}/{id}",
+      summary: "Record an Accounts-reviewed VAT classification",
+      params: taxClassificationParamsSchema,
+      query: taxClassificationEmptyQuerySchema,
+      body: taxClassificationUpdateSchema,
+      data: taxClassificationParamsSchema.extend({
+        name: z.string(),
+        reference: z.string(),
+        previousCategory: supplyTaxCategorySchema,
+        category: supplyTaxCategorySchema,
+        reviewedAt: z.iso.datetime().nullable(),
+      }),
+      roles: ["STAFF", "ADMIN", "SUPER_ADMIN"],
+      capability: "FINANCE_POLICY_APPROVE",
+      description:
+        "Private, no-store and audited. The expected update time must match the current catalogue record.",
     },
     {
       method: "get",

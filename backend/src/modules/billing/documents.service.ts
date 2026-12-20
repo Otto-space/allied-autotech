@@ -142,6 +142,24 @@ export class FinancialDocumentsService {
       }),
     );
   }
+  async accountsInvoice(
+    actor: AuthenticatedActor,
+    tx: Prisma.TransactionClient,
+    invoiceId: string,
+    context: RequestSecurityContext,
+    invoiceScope: Prisma.InvoiceWhereInput,
+    paymentScope: Prisma.PaymentWhereInput,
+  ) {
+    return staffInvoiceDocumentSchema.parse(
+      await this.readInvoice(
+        { kind: "account", actor },
+        invoiceId,
+        { context, format: "download" },
+        { tx, invoiceScope, paymentScope },
+      ),
+    );
+  }
+
   private async readInvoice(
     buyer: DocumentBuyer,
     invoiceId: string,
@@ -150,138 +168,158 @@ export class FinancialDocumentsService {
       format: "document" | "download";
       expected?: { expectedVersion: number; expectedStatus: string };
     },
+    accounts?: {
+      tx: Prisma.TransactionClient;
+      invoiceScope: Prisma.InvoiceWhereInput;
+      paymentScope: Prisma.PaymentWhereInput;
+    },
   ) {
-    return withTransactionRetry(
-      this.database,
-      async (database) => {
-        const guest =
-          buyer.kind === "guest"
-            ? await this.guestOwner(database, buyer.sessionToken)
-            : null;
-        const customer =
-          staff || buyer.kind === "guest"
-            ? null
-            : await database.customerProfile.findUnique({
-                where: { userId: buyer.actor.userId },
-                select: { id: true },
-              });
-        if (!staff && !customer && !guest) throw invoiceNotFound();
-        const invoice = await database.invoice.findFirst({
-          where: {
-            id: invoiceId,
-            ...(staff
-              ? {}
-              : {
-                  ...(guest
-                    ? {
-                        guestId: guest.guestId,
-                        customerId: null,
-                        order: { guestId: guest.guestId, customerId: null },
-                      }
-                    : { customerId: customer!.id, guestId: null }),
-                  status: { not: "DRAFT" as const },
-                }),
-          },
-          select: {
-            id: true,
-            invoiceNumber: true,
-            customerId: true,
-            guestId: true,
-            orderId: true,
-            bookingId: true,
-            additionalQuoteId: true,
-            vehicleTransactionId: true,
-            currency: true,
-            status: true,
-            version: true,
-            issuedAt: true,
-            dueAt: true,
-            paidAt: true,
-            subtotalKobo: true,
-            taxKobo: true,
-            depositCreditKobo: true,
-            totalKobo: true,
-            policySnapshot: true,
-            documentSnapshot: true,
-            createdAt: true,
-            updatedAt: true,
-            voidedAt: true,
-          },
-        });
-        if (!invoice) throw invoiceNotFound();
-        if (
-          staff?.expected &&
-          (invoice.version !== staff.expected.expectedVersion ||
-            invoice.status !== staff.expected.expectedStatus)
-        )
-          throw invoiceStale();
-        const stored =
-          invoice.documentSnapshot === null
-            ? null
-            : invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
-        if (stored && !stored.success)
-          throw invoiceConflict("The invoice document needs review");
-        const snapshot = stored?.success
-          ? stored.data
-          : await buildInvoiceSnapshot(database, invoice, true);
-        assertDocumentTotals(snapshot, invoice);
-        const expectedSource =
-          invoice.orderId ??
-          invoice.bookingId ??
-          invoice.additionalQuoteId ??
-          invoice.vehicleTransactionId;
-        const expectedType = invoice.orderId
-          ? "ORDER"
-          : invoice.bookingId
-            ? "BOOKING"
-            : invoice.additionalQuoteId
-              ? "SERVICE_ADDITION"
-              : "VEHICLE_TRANSACTION";
-        if (
-          snapshot.billTo.reference !== (invoice.customerId ?? invoice.guestId) ||
-          snapshot.source.id !== expectedSource ||
-          snapshot.source.type !== expectedType
-        )
-          throw invoiceConflict("The invoice document needs review");
-        const payments = await database.payment.findMany({
-          where: {
-            customerId: invoice.customerId,
-            ...(invoice.guestId
-              ? { order: { guestId: invoice.guestId, customerId: null } }
-              : {}),
-            OR: [
-              { invoiceId },
-              ...(invoice.orderId ? [{ orderId: invoice.orderId }] : []),
-              ...(invoice.vehicleTransactionId
-                ? [{ vehicleTransactionId: invoice.vehicleTransactionId }]
-                : []),
-            ],
-          },
-          select: receiptPaymentSelect,
-          take: 201,
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        });
-        if (payments.length > 200)
-          throw invoiceConflict("This document requires an account review");
-        const receipts = payments.flatMap((payment) => {
-          const receipt = confirmedReceipt(payment);
-          return receipt
-            ? [
-                {
-                  paymentId: payment.id,
-                  paymentNumber: payment.paymentNumber,
-                  amountKobo: receipt.amountKobo,
-                  confirmedAt: receipt.confirmedAt,
-                  refundedKobo: receipt.refundedKobo,
-                  ...(receipt.serviceStage ? { serviceStage: receipt.serviceStage } : {}),
-                },
-              ]
-            : [];
-        });
-        const document = (
-          staff ? staffInvoiceDocumentSchema : invoiceDocumentSchema
-        ).parse({
+    const read = async (database: Prisma.TransactionClient) => {
+      const guest =
+        buyer.kind === "guest"
+          ? await this.guestOwner(database, buyer.sessionToken)
+          : null;
+      const customer =
+        staff || buyer.kind === "guest"
+          ? null
+          : await database.customerProfile.findUnique({
+              where: { userId: buyer.actor.userId },
+              select: { id: true },
+            });
+      if (!staff && !customer && !guest) throw invoiceNotFound();
+      const invoice = await database.invoice.findFirst({
+        where: {
+          id: invoiceId,
+          ...(staff
+            ? accounts
+              ? {
+                  AND: [
+                    accounts.invoiceScope,
+                    { status: { in: ["ISSUED", "PAID", "VOID"] } },
+                  ],
+                }
+              : {}
+            : {
+                ...(guest
+                  ? {
+                      guestId: guest.guestId,
+                      customerId: null,
+                      order: { guestId: guest.guestId, customerId: null },
+                    }
+                  : { customerId: customer!.id, guestId: null }),
+                status: { not: "DRAFT" as const },
+              }),
+        },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          customerId: true,
+          guestId: true,
+          orderId: true,
+          bookingId: true,
+          additionalQuoteId: true,
+          vehicleTransactionId: true,
+          currency: true,
+          status: true,
+          version: true,
+          issuedAt: true,
+          supplyAt: true,
+          supplyEventBasis: true,
+          statutoryInvoiceNumber: true,
+          dueAt: true,
+          paidAt: true,
+          subtotalKobo: true,
+          taxKobo: true,
+          depositCreditKobo: true,
+          totalKobo: true,
+          policySnapshot: true,
+          documentSnapshot: true,
+          createdAt: true,
+          updatedAt: true,
+          voidedAt: true,
+        },
+      });
+      if (!invoice) throw invoiceNotFound();
+      if (
+        staff?.expected &&
+        (invoice.version !== staff.expected.expectedVersion ||
+          invoice.status !== staff.expected.expectedStatus)
+      )
+        throw invoiceStale();
+      const stored =
+        invoice.documentSnapshot === null
+          ? null
+          : invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
+      if (accounts && !stored?.success)
+        throw invoiceConflict("The invoice document needs review");
+      if (stored && !stored.success)
+        throw invoiceConflict("The invoice document needs review");
+      const snapshot = stored?.success
+        ? stored.data
+        : await buildInvoiceSnapshot(database, invoice, true);
+      assertDocumentTotals(snapshot, invoice);
+      const expectedSource =
+        invoice.orderId ??
+        invoice.bookingId ??
+        invoice.additionalQuoteId ??
+        invoice.vehicleTransactionId;
+      const expectedType = invoice.orderId
+        ? "ORDER"
+        : invoice.bookingId
+          ? "BOOKING"
+          : invoice.additionalQuoteId
+            ? "SERVICE_ADDITION"
+            : "VEHICLE_TRANSACTION";
+      if (
+        snapshot.billTo.reference !== (invoice.customerId ?? invoice.guestId) ||
+        snapshot.source.id !== expectedSource ||
+        snapshot.source.type !== expectedType
+      )
+        throw invoiceConflict("The invoice document needs review");
+      const payments = await database.payment.findMany({
+        where: {
+          customerId: invoice.customerId,
+          ...(accounts ? { AND: [accounts.paymentScope] } : {}),
+          ...(invoice.guestId
+            ? { order: { guestId: invoice.guestId, customerId: null } }
+            : {}),
+          OR: [
+            { invoiceId },
+            ...(invoice.orderId
+              ? [{ orderId: invoice.orderId, ...(accounts ? { invoiceId: null } : {}) }]
+              : []),
+            ...(invoice.vehicleTransactionId
+              ? [{ vehicleTransactionId: invoice.vehicleTransactionId }]
+              : []),
+          ],
+        },
+        select: receiptPaymentSelect,
+        take: 201,
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      });
+      if (payments.length > 200)
+        throw invoiceConflict("This document requires an account review");
+      const receipts = payments.flatMap((payment) => {
+        const receipt = confirmedReceipt(payment);
+        return receipt
+          ? [
+              {
+                paymentId: payment.id,
+                paymentNumber: payment.paymentNumber,
+                amountKobo: receipt.amountKobo,
+                confirmedAt: receipt.confirmedAt,
+                refundedKobo: receipt.refundedKobo,
+                ...(receipt.serviceStage ? { serviceStage: receipt.serviceStage } : {}),
+              },
+            ]
+          : [];
+      });
+      const document = (staff ? staffInvoiceDocumentSchema : invoiceDocumentSchema).parse(
+        {
           ...snapshot,
+          ...(accounts
+            ? { source: { ...snapshot.source, originalInvoiceNumber: undefined } }
+            : {}),
           id: invoice.id,
           invoiceNumber: invoice.invoiceNumber,
           currency: invoice.currency,
@@ -295,6 +333,13 @@ export class FinancialDocumentsService {
               }
             : {}),
           issuedAt: invoice.issuedAt?.toISOString() ?? null,
+          ...(invoice.supplyAt
+            ? {
+                supplyAt: invoice.supplyAt.toISOString(),
+                supplyEventBasis: invoice.supplyEventBasis,
+                statutoryInvoiceNumber: invoice.statutoryInvoiceNumber,
+              }
+            : {}),
           dueAt: invoice.dueAt?.toISOString() ?? null,
           paidAt: invoice.paidAt?.toISOString() ?? null,
           subtotalKobo: invoice.subtotalKobo.toString(),
@@ -312,25 +357,27 @@ export class FinancialDocumentsService {
               ? { serviceStage: servicePaymentBinding(payment.policySnapshot)!.stage }
               : {}),
           })),
+        },
+      );
+      if (staff && buyer.kind === "account")
+        await appendAuditEvent(database, {
+          actorUserId: buyer.actor.userId,
+          action: "READ",
+          entityType: "INVOICE",
+          entityId: invoice.id,
+          newValues: {
+            document: "invoice",
+            format: staff.format,
+            version: invoice.version,
+            status: invoice.status,
+          },
+          context: staff.context,
         });
-        if (staff && buyer.kind === "account")
-          await appendAuditEvent(database, {
-            actorUserId: buyer.actor.userId,
-            action: "READ",
-            entityType: "INVOICE",
-            entityId: invoice.id,
-            newValues: {
-              document: "invoice",
-              format: staff.format,
-              version: invoice.version,
-              status: invoice.status,
-            },
-            context: staff.context,
-          });
-        return document;
-      },
-      { isolationLevel: "RepeatableRead" },
-    );
+      return document;
+    };
+    return accounts
+      ? read(accounts.tx)
+      : withTransactionRetry(this.database, read, { isolationLevel: "RepeatableRead" });
   }
 
   async receipt(actor: AuthenticatedActor, paymentId: string): Promise<ReceiptDocument> {

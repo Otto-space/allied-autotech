@@ -5,10 +5,12 @@ import {
 } from "../service-operations/booking-attendance.js";
 import { Router, type Request, type Response } from "express";
 import { workforceSupportLiveRouter } from "../support/support-live.routes.js";
+import { provenanceRouter } from "./provenance.routes.js";
 import { z } from "zod";
 import { prisma } from "../../config/database.js";
 import { authenticate } from "../../common/middleware/authenticate.js";
 import { requireStaff, requireAdministrator } from "../../common/middleware/authorize.js";
+import { privateNoStore } from "../../common/middleware/private-no-store.js";
 import { requireCsrf } from "../../common/middleware/csrf.js";
 import { createSensitiveRateLimit } from "../../common/middleware/rate-limits.js";
 import { validate } from "../../common/middleware/validate.js";
@@ -17,6 +19,11 @@ import { WorkforceAccessService } from "./workforce-access.service.js";
 import { WorkforceDirectoryService } from "./workforce-directory.service.js";
 import { WorkforceWorkService } from "./workforce-work.service.js";
 import { projectWorkforceMutationReceipt } from "./workforce-receipts.js";
+import {
+  accountsCsvQuerySchema,
+  accountsPdfQuerySchema,
+  accountsQuerySchema,
+} from "./accounts-report.schemas.js";
 import * as schemas from "./workforce.schemas.js";
 
 import { TeamAccessService } from "./team-access.service.js";
@@ -292,6 +299,34 @@ export const workforceRouteDefinitions = [
   ],
   [
     "get",
+    "/staff/workforce/finance/summary",
+    "financeSummary",
+    schemas.workforceFinanceSummaryQuerySchema,
+    empty,
+  ],
+  [
+    "get",
+    "/staff/workforce/finance/accounts",
+    "accountsReport",
+    accountsQuerySchema,
+    empty,
+  ],
+  [
+    "get",
+    "/staff/workforce/finance/accounts/csv",
+    "accountsCsv",
+    accountsCsvQuerySchema,
+    empty,
+  ],
+  [
+    "get",
+    "/staff/workforce/finance/accounts/pdf",
+    "accountsPdf",
+    accountsPdfQuerySchema,
+    empty,
+  ],
+  [
+    "get",
     "/staff/workforce/finance/:id",
     "financePayment",
     empty,
@@ -346,11 +381,13 @@ export function createWorkforceRouter(): Router {
     access = new WorkforceAccessService(),
     work = new WorkforceWorkService();
   router.use(workforceSupportLiveRouter());
+  router.use(provenanceRouter());
   for (const [method, path, action, schema, params] of workforceRouteDefinitions) {
     const handler = async (req: Request, res: Response) => {
       if (
         path === "/admin/workforce/accounts" ||
-        path.startsWith("/admin/workforce/accounts/")
+        path.startsWith("/admin/workforce/accounts/") ||
+        path.startsWith("/staff/workforce/finance")
       )
         res.set("Cache-Control", "private, no-store");
       const actor = req.actor!,
@@ -371,6 +408,10 @@ export function createWorkforceRouter(): Router {
                   "complaints",
                   "orders",
                   "finance",
+                  "financeSummary",
+                  "accountsReport",
+                  "accountsCsv",
+                  "accountsPdf",
                   "directory",
                   "aftercare",
                 ].includes(action)
@@ -499,7 +540,10 @@ export function createWorkforceRouter(): Router {
           break;
         case "bookingQuotation":
           res.set("Cache-Control", "private, no-store");
-          data = await new ServiceOperationsService().workforceQuotationBooking(actor, id);
+          data = await new ServiceOperationsService().workforceQuotationBooking(
+            actor,
+            id,
+          );
           break;
         case "bookingAlternativeOptions":
           res.set("Cache-Control", "private, no-store");
@@ -666,6 +710,49 @@ export function createWorkforceRouter(): Router {
             ctx,
           );
           break;
+        case "accountsReport":
+        case "accountsCsv":
+        case "accountsPdf": {
+          const filters =
+            action === "accountsPdf"
+              ? accountsPdfQuerySchema.parse(req.query)
+              : accountsQuerySchema.parse(req.query);
+          const format =
+            action === "accountsCsv"
+              ? "csv"
+              : action === "accountsPdf"
+                ? "pdf"
+                : undefined;
+          const invoice =
+            "invoice" in filters && typeof filters.invoice === "string"
+              ? filters.invoice
+              : undefined;
+          const report = await work.accountsReport(
+            actor,
+            { ...filters, ...(invoice ? { invoice } : format ? { format } : {}) },
+            ctx,
+          );
+          if (report.file !== null && (format || invoice)) {
+            const name = invoice
+              ? `invoice-${invoice.replace(/[^a-z0-9_-]/gi, "-")}.pdf`
+              : `allied-${filters.section}-${filters.from}-${filters.to}.${format}`;
+            res
+              .set("X-Content-Type-Options", "nosniff")
+              .attachment(name)
+              .type(format === "csv" ? "text/csv; charset=utf-8" : "application/pdf")
+              .send(report.file);
+            return;
+          }
+          data = report.result;
+          break;
+        }
+        case "financeSummary":
+          data = await work.financeSummary(
+            actor,
+            schemas.workforceFinanceSummaryQuerySchema.parse(req.query),
+            ctx,
+          );
+          break;
         case "financePayment":
           data = await work.financePayment(actor, id, ctx);
           break;
@@ -726,9 +813,14 @@ export function createWorkforceRouter(): Router {
     };
     router[method](
       path,
+      ...(path.startsWith("/staff/workforce/finance") ? [privateNoStore] : []),
       authenticate(),
       path.startsWith("/admin/") ? requireAdministrator : requireStaff,
-      ...(method === "get" ? [] : [requireCsrf, createSensitiveRateLimit(30)]),
+      ...(method !== "get"
+        ? [requireCsrf, createSensitiveRateLimit(30)]
+        : action === "accountsCsv" || action === "accountsPdf"
+          ? [createSensitiveRateLimit(30)]
+          : []),
       validate({
         params,
         query: method === "get" ? schema : empty,

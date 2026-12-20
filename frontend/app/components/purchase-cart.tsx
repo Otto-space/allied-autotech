@@ -22,7 +22,6 @@ import {
   writePurchaseCart,
   type PurchaseCart as Cart,
 } from "@/lib/purchase/cart";
-import type { RequestBody } from "@/lib/api/contracts";
 import { PurchaseAccess } from "./purchase-access";
 import { usePublicCapabilities } from "./public-capabilities";
 import { Feedback } from "./feedback";
@@ -33,7 +32,17 @@ const branchesSchema = z.object({
   items: z.array(branchRef),
   nextCursor: z.uuid().optional(),
 });
-type Body = RequestBody<"/purchase/orders", "post">;
+// Deferred guest cart model; not part of the active API contract.
+type Body = {
+  branchId: string;
+  fulfillmentMethod: "COLLECTION";
+  promotionCode?: string;
+  contact: {
+    name: string;
+    phone: string;
+  };
+  items: Cart;
+};
 function CartLine({
   line,
   product,

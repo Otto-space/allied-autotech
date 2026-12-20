@@ -5,6 +5,7 @@ on:
     paths:
       [
         "backend/**",
+        "frontend/**",
         "AGENTS.md",
         ".github/workflows/backend-database-safety.yml",
       ]
@@ -183,23 +184,23 @@ jobs:
             -e EMAIL_DELIVERY_ENABLED=false -e SMS_DELIVERY_ENABLED=false \
             node:24.13.0 node node_modules/vitest/vitest.mjs run \
             tests/unit/order-supply-exception.test.ts tests/integration/order-supply-exception.test.ts tests/unit/order-collection-clock.test.ts tests/integration/order-pickup.test.ts tests/unit/order-pickup.test.ts tests/unit/order-timing.test.ts tests/integration/order-timing.test.ts tests/unit/purchase-review.test.ts tests/unit/purchase-offer-view.test.ts tests/unit/fitment-engine.test.ts tests/unit/owner-transaction-retry.test.ts tests/integration/purchase-review.test.ts --maxWorkers=1
-      - name: Verify isolated guest purchase access without customer-account access
+      - name: Verify customer-only purchasing and historical buyer isolation
         env:
-          DB_NAME: allied_purchase_guest_access_ci
-          TEST_DB_NAME: allied_purchase_guest_access_ci
+          DB_NAME: allied_customer_purchase_ci
+          TEST_DB_NAME: allied_customer_purchase_ci
         run: |
-          docker exec "${{ job.services.postgres.id }}" createdb --username=postgres allied_purchase_guest_access_ci
+          docker exec "${{ job.services.postgres.id }}" createdb --username=postgres allied_customer_purchase_ci
           npm run test:migrations
           npm run db:check
           docker run --rm --network "container:${{ job.services.postgres.id }}" \
             --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace \
             -e NODE_ENV=test -e DEPLOYMENT_ENV=local -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
-            -e DB_NAME=allied_purchase_guest_access_ci -e TEST_DB_NAME=allied_purchase_guest_access_ci \
+            -e DB_NAME=allied_customer_purchase_ci -e TEST_DB_NAME=allied_customer_purchase_ci \
             -e DB_USER=postgres -e DB_PASSWORD=isolated-ci-only-password -e DB_SSL_MODE=disable \
             -e CONFIRM_EMPTY_MIGRATION_DATABASE=true -e RUN_DATABASE_TESTS=true \
             -e EMAIL_DELIVERY_ENABLED=false -e SMS_DELIVERY_ENABLED=false \
             node:24.13.0 node node_modules/vitest/vitest.mjs run \
-            tests/integration/purchase-guest-access.test.ts tests/integration/purchase-guest-ownership.test.ts tests/integration/purchase-guest-checkout.test.ts tests/integration/purchase-guest-payments.test.ts tests/integration/purchase-guest-http.test.ts tests/integration/purchase-guest-quotes.test.ts tests/integration/purchase-guest-documents.test.ts tests/integration/purchase-guest-aftercare.test.ts --maxWorkers=1
+            tests/integration/purchase-account-only.test.ts tests/integration/purchase-guest-ownership.test.ts tests/integration/purchase-guest-access.test.ts tests/integration/purchase-guest-http.test.ts tests/integration/purchase-guest-checkout.test.ts tests/integration/purchase-guest-payments.test.ts tests/integration/purchase-guest-documents.test.ts tests/integration/purchase-guest-quotes.test.ts tests/integration/purchase-guest-aftercare.test.ts tests/api/guest-purchasing-retired.test.ts --maxWorkers=1
       - name: Verify administrator vehicle operations on a separate fresh database
         env:
           DB_NAME: allied_vehicle_operator_ci
@@ -238,12 +239,6 @@ jobs:
             tests/integration/workforce-role-transition.test.ts tests/integration/workforce-directory.test.ts \
             tests/integration/workforce-effective-access.test.ts tests/integration/access-history.test.ts \
             tests/integration/workforce-access-reviews.test.ts --maxWorkers=1
-      - name: Prove missing-column protection against isolated PostgreSQL
-        env:
-          TEST_DB_NAME: allied_autotech_schema_ci
-          RUN_DATABASE_TESTS: "true"
-          RUN_DATABASE_SAFETY_TESTS: "true"
-        run: npx --no-install vitest run tests/integration/database-schema-safety.test.ts --maxWorkers=1
       - name: Verify unlisted public parts enquiries against isolated PostgreSQL
         env:
           TEST_DB_NAME: allied_autotech_schema_ci
@@ -294,17 +289,6 @@ jobs:
             tests/integration/refund-processing.test.ts \
             tests/integration/job-suppression.test.ts \
             tests/integration/dispute-workflow.test.ts --maxWorkers=1
-      - name: Verify reconciliation queue, backfill and retries on isolated PostgreSQL
-        run: |
-          docker run --rm --network "container:${{ job.services.postgres.id }}" \
-            --mount "type=bind,source=$PWD,target=/workspace" --workdir /workspace \
-            -e NODE_ENV=test -e DEPLOYMENT_ENV=local -e DB_HOST=127.0.0.1 -e DB_PORT=5432 \
-            -e DB_NAME=allied_autotech_schema_ci -e TEST_DB_NAME=allied_autotech_schema_ci \
-            -e DB_USER=postgres -e DB_PASSWORD=isolated-ci-only-password -e DB_SSL_MODE=disable \
-            -e CONFIRM_EMPTY_MIGRATION_DATABASE=true -e RUN_DATABASE_TESTS=true \
-            -e EMAIL_DELIVERY_ENABLED=false -e SMS_DELIVERY_ENABLED=false \
-            node:24.13.0 node node_modules/vitest/vitest.mjs run \
-            tests/integration/payment-reconciliation.test.ts --maxWorkers=1
       - name: Verify current-session refund requests and approvals
         run: |
           docker run --rm --network "container:${{ job.services.postgres.id }}" \
@@ -408,3 +392,146 @@ jobs:
             tests/unit/allie-role-guidance.test.ts \
             tests/unit/learning-retrieval-coverage.test.ts \
             tests/unit/privacy-learning.test.ts --maxWorkers=1
+
+  financial-fixture-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ephemeral-safety-only
+          POSTGRES_DB: aat_reconciliation_20261218_000000_c1c1c1c1_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NODE_ENV: test
+      DEPLOYMENT_ENV: local
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      TEST_DB_PORT: "5432"
+      DB_NAME: aat_reconciliation_20261218_000000_c1c1c1c1_test
+      TEST_DB_NAME: aat_reconciliation_20261218_000000_c1c1c1c1_test
+      DB_USER: ci_finance_runtime
+      DB_PASSWORD: ephemeral-runtime-only
+      DB_SSL_MODE: disable
+      TEST_DB_ADMIN_USER: ci_finance_schema
+      TEST_DB_ADMIN_PASSWORD: ephemeral-schema-only
+      TEST_DB_SAFETY_USER: postgres
+      TEST_DB_SAFETY_PASSWORD: ephemeral-safety-only
+      RUN_DATABASE_TESTS: "true"
+      RUN_DATABASE_SAFETY_TESTS: "true"
+      EMAIL_DELIVERY_ENABLED: "false"
+      SMS_DELIVERY_ENABLED: "false"
+      PAYSTACK_MODE: disabled
+      PAYSTACK_LIVE_ENABLED: "false"
+      MONNIFY_MODE: disabled
+      MONNIFY_LIVE_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.0"
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run prisma:generate
+      - name: Replay only the new service database and verify its schema
+        env:
+          DB_USER: postgres
+          DB_PASSWORD: ephemeral-safety-only
+          CONFIRM_EMPTY_MIGRATION_DATABASE: "true"
+        run: |
+          npm run test:migrations
+          npm run db:check
+      - name: Provision separate ephemeral runtime and schema roles
+        run: |
+          docker exec -i "${{ job.services.postgres.id }}" psql --username=postgres --dbname="$DB_NAME" -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          DO $$ BEGIN
+            IF current_database() <> 'aat_reconciliation_20261218_000000_c1c1c1c1_test' THEN
+              RAISE EXCEPTION 'Wrong CI service database';
+            END IF;
+          END $$;
+          CREATE ROLE ci_finance_runtime LOGIN PASSWORD 'ephemeral-runtime-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE ci_finance_schema LOGIN PASSWORD 'ephemeral-schema-only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+          GRANT CONNECT ON DATABASE aat_reconciliation_20261218_000000_c1c1c1c1_test TO ci_finance_runtime;
+          GRANT CONNECT, CREATE ON DATABASE aat_reconciliation_20261218_000000_c1c1c1c1_test TO ci_finance_schema;
+          GRANT USAGE ON SCHEMA public TO ci_finance_runtime;
+          GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO ci_finance_runtime;
+          GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO ci_finance_runtime;
+          REVOKE ALL ON TABLE public."_prisma_migrations" FROM ci_finance_runtime;
+          COMMIT;
+          SQL
+      - name: Verify actual restricted runtime and rollback-only schema drift
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/database-runtime-role.test.ts tests/integration/database-schema-safety.test.ts --maxWorkers=1
+      - name: Verify reconciliation with separate transactional schema setup
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/payment-reconciliation.test.ts --maxWorkers=1
+      - name: Verify reporting and fixture configuration guards
+        run: npx --no-install vitest run tests/unit/accounts-report.test.ts tests/unit/accounts-report-access.test.ts tests/api/accounts-report-boundaries.test.ts tests/unit/test-schema-connection.test.ts tests/unit/database-safety-connection.test.ts --maxWorkers=1
+      - name: Verify persistent provenance, evidence and atomic audit on isolated PostgreSQL
+        env:
+          RUN_PROVENANCE_DATABASE_TESTS: "true"
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e RUN_PROVENANCE_DATABASE_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/financial-provenance.test.ts --maxWorkers=1
+      - name: Verify provenance input, evidence, API and publication session boundaries
+        run: npx --no-install vitest run tests/unit/provenance-decision.test.ts tests/unit/provenance-evidence.test.ts tests/api/provenance-boundaries.test.ts tests/unit/finance-policy-session-lock.test.ts --maxWorkers=1

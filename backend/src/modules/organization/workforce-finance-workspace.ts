@@ -1,4 +1,7 @@
 import type { Prisma } from "../../generated/prisma/client.js";
+import type { z } from "zod";
+import type { workforceFinanceQuerySchema } from "./workforce.schemas.js";
+import { verifiedCompanyRecords } from "./financial-reporting-scope.js";
 import { workforceNotFound } from "./workforce.policy.js";
 
 const branch = { select: { id: true, name: true } } as const;
@@ -73,6 +76,35 @@ export function financeSearchFilters(
       ],
     };
   });
+}
+
+export function lagosFinanceDateRange(from: string, to: string) {
+  return {
+    gte: new Date(`${from}T00:00:00+01:00`),
+    lt: new Date(Date.parse(`${to}T00:00:00+01:00`) + 86_400_000),
+  };
+}
+
+export function financeRegisterFilters({
+  from,
+  to,
+  provider,
+  customerId,
+  reportingScope,
+}: Partial<z.infer<typeof workforceFinanceQuerySchema>>): Prisma.PaymentWhereInput {
+  return {
+    ...(from && to ? { createdAt: lagosFinanceDateRange(from, to) } : {}),
+    ...(provider
+      ? {
+          OR: [
+            { settledAttempt: { provider } },
+            { settledAttemptId: null, attempts: { some: { provider } } },
+          ],
+        }
+      : {}),
+    ...(customerId ? { customerId } : {}),
+    ...(reportingScope ? verifiedCompanyRecords : {}),
+  };
 }
 
 type FinanceRecord = Prisma.PaymentGetPayload<{ select: typeof workforceFinanceSelect }>;

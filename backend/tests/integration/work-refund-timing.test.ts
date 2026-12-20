@@ -7,6 +7,7 @@ import { prisma } from "../../src/config/database.js";
 import { env } from "../../src/config/env.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
+import { provisionPolicyWorkspace } from "../helpers/policy-workspace.js";
 import { refundTimingWorkspaceResponse } from "../../src/modules/policies/refund-timing-workspace.js";
 const app = createApp({ checkReadiness: async () => undefined, rateLimit: 10000 }),
   root = "/api/v1/admin/policies",
@@ -94,13 +95,14 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         "Synthetic signed area list and fee approval for isolated verification.",
     });
     beforeAll(async () => {
+      const base = await provisionPolicyWorkspace();
       expect(
         await prisma.$queryRaw`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`,
       ).toEqual([
         {
-          database: "allied_work_staff_workforce_20261019_test",
+          database: env.DB_NAME,
           host: "127.0.0.1",
-          port: 55480,
+          port: env.DB_PORT,
         },
       ]);
       expect(env.NODE_ENV).toBe("test");
@@ -111,9 +113,6 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
         throw Error(
           "Retained bank refund timing fixtures exist. Inspect outcomes before any continuation; do not repeat writes.",
         );
-      const base = JSON.parse(
-        readFileSync(process.env.WORK_STAFF_WORKFORCE_FIXTURES!, "utf8"),
-      );
       owner = base.owner;
       originals.policies = (
         await prisma.businessPolicyVersion.findMany({ select: { id: true } })

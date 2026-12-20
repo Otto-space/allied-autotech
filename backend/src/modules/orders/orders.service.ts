@@ -5,9 +5,10 @@ import { assertSupplyAlternativeAcceptance } from "./order-supply-alternative.js
 import { ensureUnavailableSupplyCase } from "./order-supply-exception.service.js";
 import { hasUnavailableSourcing } from "./order-sourcing-availability.js";
 import { orderTimingBodySchema } from "./order-timing.schemas.js";
-import { createOrderMoneyAllocation } from "./order-money-allocation.js";
+import { createClassifiedOrderMoneyAllocation } from "./order-money-allocation.js";
 import { withTransactionRetry } from "../../common/database/transaction-retry.js";
 import { buildInvoiceSnapshot } from "../billing/document-snapshot.js";
+import { newFinancialReportingScope } from "../organization/financial-reporting-scope.js";
 import { requestFreeCancellationRefund } from "../payments/refund-workflow.js";
 import { requestAftercare } from "./order-aftercare.service.js";
 import { aftercareReceipt } from "./order-aftercare-receipt.js";
@@ -17,7 +18,7 @@ import {
   currentPolicy,
   policySnapshot,
 } from "../policies/policies.service.js";
-import { draftTotals } from "../policies/policy-money.js";
+import { calculateSupplyTax } from "../policies/vat-calculator.js";
 import { randomUUID } from "node:crypto";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
@@ -102,6 +103,15 @@ type CheckoutBuyer =
       contact: GuestCheckoutInput["contact"];
       items: GuestCheckoutInput["items"];
     };
+
+function assertPurchasingAccount(kind: CheckoutBuyer["kind"]): void {
+  if (kind === "guest")
+    throw new AppError({
+      code: "FORBIDDEN",
+      statusCode: 410,
+      message: "Guest purchasing has been retired. Sign in to purchase.",
+    });
+}
 
 export class OrdersService {
   private readonly repository: OrdersRepository;
@@ -282,6 +292,7 @@ export class OrdersService {
     context: RequestSecurityContext,
     partsQuote?: { id: string; revision: number; alternativeAgreementVersion?: string },
   ) {
+    assertPurchasingAccount(buyer.kind);
     if (!productPurchasesEnabled(env))
       throw orderConflict(
         "Online purchasing is not available. Contact the team about an enquiry.",
@@ -496,6 +507,7 @@ export class OrdersService {
                 unitPriceKobo: quote.unitPriceKobo,
                 quantity: quote.quantity,
                 subtotalKobo: quote.subtotalKobo,
+                taxCategory: quote.taxCategory,
               },
             ]
           : inventories.map((inventory) => {
@@ -507,6 +519,7 @@ export class OrdersService {
                 unitPriceKobo: inventory.product.priceKobo,
                 quantity,
                 subtotalKobo: inventory.product.priceKobo * BigInt(quantity),
+                taxCategory: inventory.product.taxCategory,
               };
             });
         if (items.some((item) => item.subtotalKobo > MAX_MONEY_KOBO))
@@ -527,32 +540,54 @@ export class OrdersService {
         const timing = await currentPolicy(transaction, "order-payment");
         const discountAmountKobo = evaluation?.discountAmountKobo ?? 0n;
         const deliveryFeeKobo = 0n;
-        const taxableDeliveryKobo = 0n;
+        if (items.some((item) => item.taxCategory === "UNCLASSIFIED"))
+          throw orderConflict(
+            "Every product must have an Accounts-reviewed VAT classification before checkout",
+          );
         const deliverySnapshot: Prisma.InputJsonObject = {
           method: "COLLECTION",
           address:
             "133 Stadium Road, beside Kilimanjaro Pizza Jungle Restaurant, Port Harcourt, Rivers State, Nigeria",
         };
-        const { taxKobo } = draftTotals(
-          subtotalKobo + taxableDeliveryKobo,
+        const orderId = randomUUID();
+        // Match the persisted item order used by order and invoice readers.
+        const orderItemInputs = items
+          .map((item) => ({ ...item, id: randomUUID() }))
+          .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+        const taxCalculation = calculateSupplyTax(
+          orderItemInputs.map((item) => ({
+            id: item.id,
+            quantity: item.quantity,
+            unitPriceKobo: item.unitPriceKobo,
+            subtotalKobo: item.subtotalKobo,
+            taxCategory: item.taxCategory,
+          })),
           discountAmountKobo,
         );
-        const totalKobo = subtotalKobo - discountAmountKobo + deliveryFeeKobo + taxKobo;
+        const taxKobo = taxCalculation.taxKobo;
+        const totalKobo = taxCalculation.totalKobo + deliveryFeeKobo;
         if (quote && (totalKobo !== quote.totalKobo || taxKobo !== quote.taxKobo))
           throw orderConflict(
             "The quotation needs revision before checkout because its financial terms changed",
           );
         if (totalKobo > MAX_MONEY_KOBO)
           throw orderConflict("Order amount exceeds the supported limit");
-        const orderId = randomUUID();
-        // Match the persisted item order used by order and invoice readers.
-        const orderItems = items
-          .map((item) => ({ ...item, id: randomUUID() }))
-          .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-        const monetaryAllocation = createOrderMoneyAllocation(
-          orderItems,
+        const taxLines = new Map(taxCalculation.lines.map((line) => [line.id, line]));
+        const orderItems = orderItemInputs.map((item) => {
+          const taxLine = taxLines.get(item.id);
+          if (!taxLine) throw orderConflict("Order tax allocation is incomplete");
+          return {
+            ...item,
+            taxRateBasisPoints: taxLine.taxRateBasisPoints,
+            discountAllocationKobo: taxLine.discountAllocationKobo,
+            taxableBaseKobo: taxLine.taxableBaseKobo,
+            taxKobo: taxLine.taxKobo,
+            grossKobo: taxLine.grossKobo,
+          };
+        });
+        const monetaryAllocation = createClassifiedOrderMoneyAllocation(
+          orderItemInputs,
           discountAmountKobo,
-          taxKobo,
         );
         const monetaryPolicySnapshot: Prisma.InputJsonObject = {
           ...policySnapshot(finance),
@@ -612,6 +647,7 @@ export class OrdersService {
           await this.promotions.repository.createUsage(evaluation, orderId, transaction);
         await transaction.invoice.create({
           data: {
+            reportingScope: newFinancialReportingScope(env.DEPLOYMENT_ENV),
             invoiceNumber: reference("INV"),
             ...owner,
             orderId,

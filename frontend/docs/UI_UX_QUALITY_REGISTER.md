@@ -14364,3 +14364,56 @@ recovery, verification and invitation walkthroughs and stop waiting for
 authentication frontend and exact staging-commit CI in this work cycle. Those
 checks remain unverified; move to the dashboard roadmap. Production release
 requirements continue to be governed by the project's release process.
+
+### 2026-12-17 Accounts reporting continuation
+
+The existing managed workforce payment page links to the Accounts workspace.
+FINANCE_READ and current branch scope remain mandatory. Local UI follows the
+approved payment reference with shared dashboard chrome, white filters and
+results, red selected navigation and a horizontally scrollable semantic table
+for narrow reports. The new tabs and summary cards reflect the requested
+reporting tasks. No prototype records are reachable from the UI. The two
+Playwright cases at 320 and 1280 pixels were discovered only. jsdom verifies
+filters, pagination and an export denial. Browser rendering, physical devices
+and hosted acceptance remain open. See [Accounts acceptance](../../backend/docs/accounts-reporting-acceptance.md).
+
+#### 2026-12-17 Accounts browser recheck
+
+The unchanged Accounts Playwright cases passed at 320 and 1280 CSS pixels
+against the local current-source Next.js server. Both verified the populated
+invoice register, record detail, absence of page overflow and CSV download.
+The browser intercepted API responses using the existing metadata fixtures.
+Physical-device, accessibility and authenticated staging acceptance remain open.
+
+### 18 December — unpublished financial provenance review
+
+The Accounts workspace now includes a separate capability-gated record review
+screen, backed by the new default-off authorized API. It provides loading, empty,
+failure/retry, single-record selection, evidence verification/revocation, explicit
+rationale/confirmation, classification-specific actions and paginated history.
+Three jsdom component tests passed for confirmation/stale failure, synthetic QA
+read-only handling and denied access/retry. Focused typing/lint also passed.
+This is component evidence, not a rendered mobile/desktop, keyboard/screen-reader
+or authenticated hosted acceptance claim. The two earlier passing Accounts
+Playwright cases and corrected fixture metadata remain intact and were not rerun.
+New-screen browser/accessibility and hosted storage/API acceptance remain pending;
+publication and reviewer/evidence policy require approval. No real record changed.
+
+### 19 December — guest retirement regression reconciliation in progress
+
+Legacy /purchase pages redirect to login, with account-only cart/quotation entry
+from the existing customer surface. Added purchase-retirement.spec.ts and a named
+runtime project for seven legacy-page redirects plus anonymous/account cart routing.
+The account-cookie case proves routing only, not authentication. The loopback
+capability fixture enables approved synthetic purchasing and is restored afterward.
+These nine browser cases remain unexecuted pending the current frontend check.
+Mixed legacy guest document/aftercare/payment browser tests remain retained for
+coverage migration; do not count them as current passing guest acceptance.
+No hosted or production acceptance is claimed.
+
+Retirement validation continuation: full frontend check passed (1,709 unit tests
+passed, 12 visual-audit skips; optimized build passed). Nine loopback HTTP redirect
+cases emitted passing assertions. Runner teardown was interrupted after it failed
+to finish, so this is not an accepted completed E2E run. The shared HTTPS fixture
+failed to start its local OpenSSL process. Authenticated invoice/aftercare browser
+regressions remain selected but unexecuted here; no hosted acceptance is claimed.

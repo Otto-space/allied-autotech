@@ -3,11 +3,16 @@ import {
   assertSupplementalInvoiceCurrent,
   lockServiceInvoiceBooking,
 } from "./service-invoice-context.js";
-import { assertFinanceGate, policySnapshot } from "../policies/policies.service.js";
-import { randomUUID } from "node:crypto";
+import {
+  assertFinanceGate,
+  assertStatutoryInvoiceGate,
+  policySnapshot,
+} from "../policies/policies.service.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
 import { prisma } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import { invoiceSnapshotSchema } from "./document.schemas.js";
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { appendAuditEvent } from "../audit/audit.service.js";
 import {
@@ -27,11 +32,49 @@ import type {
   InvoiceSourceListQuery,
 } from "./billing.schemas.js";
 import { invoiceJsonSafe, invoicePage } from "./billing.types.js";
-import { buildInvoiceSnapshot } from "./document-snapshot.js";
+import {
+  assertIssuableInvoiceSnapshot,
+  buildInvoiceSnapshot,
+} from "./document-snapshot.js";
 import { bookingDepositCredit } from "./booking-deposit-credit.js";
 
-const number = () =>
-  `INV-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomUUID().replaceAll("-", "").slice(0, 16).toUpperCase()}`;
+const invoiceSeriesPrefix = "INV-S-";
+const invoiceSeriesWidth = 16;
+
+async function allocateInvoiceNumber(transaction: Prisma.TransactionClient) {
+  // Allocate after validation. The transaction retains this lock through insert
+  // and audit, so a rollback does not consume the next reference.
+  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"invoice-series:INV-S"}, 0))`;
+  const latest = await transaction.invoice.findFirst({
+    where: { invoiceNumber: { startsWith: invoiceSeriesPrefix } },
+    orderBy: { invoiceNumber: "desc" },
+    select: { invoiceNumber: true },
+  });
+  const suffix = latest?.invoiceNumber.slice(invoiceSeriesPrefix.length);
+  if (suffix !== undefined && !/^\d{16}$/.test(suffix))
+    throw invoiceConflict("Invoice number series requires review");
+  const next = ((suffix === undefined ? 0n : BigInt(suffix)) + 1n).toString();
+  if (next.length > invoiceSeriesWidth)
+    throw invoiceConflict("Invoice number series requires review");
+  return invoiceSeriesPrefix + next.padStart(invoiceSeriesWidth, "0");
+}
+async function allocateStatutoryInvoiceNumber(transaction: Prisma.TransactionClient) {
+  await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"statutory-invoice-sequence:NG-TAX"}, 0))`;
+  const current = await transaction.statutoryInvoiceSequence.findUnique({
+    where: { key: "NG-TAX" },
+    select: { lastNumber: true },
+  });
+  if (current && (current.lastNumber < 0n || current.lastNumber >= 9_999_999_999n))
+    throw invoiceConflict("Statutory invoice number series requires review");
+  const sequence = await transaction.statutoryInvoiceSequence.upsert({
+    where: { key: "NG-TAX" },
+    create: { key: "NG-TAX", lastNumber: 1n, updatedAt: new Date() },
+    update: { lastNumber: { increment: 1n } },
+    select: { lastNumber: true },
+  });
+  return `INV-TAX-${sequence.lastNumber.toString().padStart(10, "0")}`;
+}
+
 export class BillingService {
   private readonly repository: BillingRepository;
   constructor(private readonly database: PrismaClient = prisma) {
@@ -128,7 +171,7 @@ export class BillingService {
     return this.database.$transaction(async (transaction) => {
       await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invoice-source:${input.sourceType}:${input.sourceId}`}, 0))`;
       const finance = await assertFinanceGate(transaction);
-      let data: Prisma.InvoiceUncheckedCreateInput;
+      let data: Omit<Prisma.InvoiceUncheckedCreateInput, "invoiceNumber">;
       let branchId: string | null;
       if (input.sourceType === "ORDER") {
         const source = await this.repository.orderSource(input.sourceId, transaction);
@@ -137,7 +180,6 @@ export class BillingService {
           throw invoiceConflict("An invoice already exists for this source");
         branchId = source.branchId;
         data = {
-          invoiceNumber: number(),
           customerId: source.customerId,
           guestId: source.guestId,
           orderId: source.id,
@@ -175,7 +217,6 @@ export class BillingService {
           throw invoiceConflict("An invoice already exists for this accepted addition");
         branchId = quote.booking.branchId;
         data = {
-          invoiceNumber: number(),
           customerId: quote.booking.customerId,
           additionalQuoteId: quote.id,
           currency: quote.currency,
@@ -234,7 +275,6 @@ export class BillingService {
         }
         branchId = source.branchId;
         data = {
-          invoiceNumber: number(),
           customerId: source.customerId,
           bookingId: source.id,
           currency: quote.currency,
@@ -259,7 +299,6 @@ export class BillingService {
           throw invoiceConflict("An invoice already exists for this source");
         branchId = source.vehicleListing.branchId;
         data = {
-          invoiceNumber: number(),
           customerId: source.customerId,
           vehicleTransactionId: source.id,
           currency: source.currency,
@@ -284,7 +323,11 @@ export class BillingService {
         totalKobo: BigInt(data.totalKobo),
         policySnapshot: data.policySnapshot,
       });
-      const invoice = await this.repository.create(data, transaction);
+      const invoiceNumber = await allocateInvoiceNumber(transaction);
+      const invoice = await this.repository.create(
+        { ...data, invoiceNumber },
+        transaction,
+      );
       if (data.additionalQuoteId)
         await assertSupplementalInvoiceCurrent(transaction, invoice.id);
       await appendAuditEvent(transaction, {
@@ -328,7 +371,10 @@ export class BillingService {
   ) {
     assertInvoiceOperator(actor);
     return this.database.$transaction(async (transaction) => {
-      if (target === "ISSUED") await assertFinanceGate(transaction);
+      if (target === "ISSUED") {
+        await assertFinanceGate(transaction);
+        await assertStatutoryInvoiceGate(transaction);
+      }
       await lockServiceInvoiceBooking(transaction, id);
       const invoice = await this.repository.lockInvoice(id, transaction);
       if (invoice === null) throw invoiceNotFound();
@@ -342,13 +388,42 @@ export class BillingService {
           invoice.payments.some((payment) => payment.status === "SUCCEEDED"))
       )
         throw invalidInvoiceTransition();
+      const snapshot = invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
+      if (target === "ISSUED") {
+        if (!snapshot.success)
+          throw invoiceConflict("Invoice document details are incomplete");
+        assertIssuableInvoiceSnapshot(snapshot.data, {
+          ...invoice,
+          bookingId: invoice.booking?.id ?? null,
+          additionalQuoteId: invoice.additionalQuote?.id ?? null,
+        });
+      }
       const now = new Date();
+      const statutoryNumber =
+        target === "ISSUED" && env.DEPLOYMENT_ENV === "production"
+          ? await allocateStatutoryInvoiceNumber(transaction)
+          : null;
+      const supplyEventBasis =
+        target === "ISSUED"
+          ? env.DEPLOYMENT_ENV === "staging"
+            ? "STAGING_OPERATIONAL_ISSUE_PENDING_TAX_POINT"
+            : statutoryNumber
+              ? "VERIFIED_INVOICE_ISSUE_TAX_POINT"
+              : "LOCAL_OPERATIONAL_ISSUE_PENDING_TAX_POINT"
+          : null;
       const result = await this.repository.transition(
         id,
         input.expectedVersion,
         from,
         target === "ISSUED"
-          ? { status: target, issuedAt: now }
+          ? {
+              status: target,
+              issuedAt: now,
+              supplyAt: now,
+              supplyEventBasis,
+              statutoryInvoiceNumber: statutoryNumber,
+              statutorySequenceAllocatedAt: statutoryNumber ? now : null,
+            }
           : { status: target, voidedAt: now },
         transaction,
       );
@@ -361,7 +436,13 @@ export class BillingService {
         entityType: "INVOICE",
         entityId: id,
         oldValues: { status: invoice.status, version: invoice.version },
-        newValues: { status: updated.status, version: updated.version },
+        newValues: {
+          status: updated.status,
+          version: updated.version,
+          supplyAt: updated.supplyAt?.toISOString() ?? null,
+          supplyEventBasis: updated.supplyEventBasis,
+          statutoryInvoiceNumber: updated.statutoryInvoiceNumber,
+        },
         context,
       });
       return invoiceJsonSafe(updated);

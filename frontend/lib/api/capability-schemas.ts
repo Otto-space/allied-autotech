@@ -9,6 +9,7 @@ export const capabilityLabels = {
   REFUND_TRANSFER: "Record refund transfers",
   REFUND_CHECK: "Independently check refunds",
   FINANCE_POLICY_APPROVE: "Approve financial policy",
+  FINANCIAL_PROVENANCE_REVIEW: "Review financial record provenance",
   PRIVACY_REVIEW: "Review privacy requests",
   DISPUTE_MANAGE: "Manage payment disputes",
 } as const;
@@ -20,6 +21,7 @@ export const capabilitySchema = z.enum([
   "REFUND_TRANSFER",
   "REFUND_CHECK",
   "FINANCE_POLICY_APPROVE",
+  "FINANCIAL_PROVENANCE_REVIEW",
   "PRIVACY_REVIEW",
   "DISPUTE_MANAGE",
 ]);

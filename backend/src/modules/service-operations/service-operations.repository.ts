@@ -850,7 +850,7 @@ export class ServiceOperationsRepository {
   products(ids: string[], client: DatabaseClient) {
     return client.product.findMany({
       where: { id: { in: ids }, isActive: true },
-      select: { id: true, name: true, priceKobo: true },
+      select: { id: true, name: true, priceKobo: true, taxCategory: true },
     });
   }
 

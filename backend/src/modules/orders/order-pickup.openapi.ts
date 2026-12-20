@@ -18,7 +18,7 @@ export function registerPickupOpenApi(registry: OpenAPIRegistry) {
     data: z.unknown().optional(),
     meta: z.object({ requestId: z.string() }),
   });
-  for (const prefix of ["/customers/orders", "/purchase/orders", "/staff/orders"]) {
+  for (const prefix of ["/customers/orders", "/staff/orders"]) {
     const staff = prefix.startsWith("/staff"),
       guest = prefix.startsWith("/purchase");
     const writes: (readonly [string, z.ZodType, string])[] = staff

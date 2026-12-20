@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import PDFDocument from "pdfkit";
 import type { Prisma, PrismaClient } from "../../src/generated/prisma/client.js";
 import type { AuthenticatedActor } from "../../src/common/contracts/actor.js";
 import {
@@ -9,6 +10,7 @@ import {
 import {
   approvedIssuer,
   assertDocumentTotals,
+  assertIssuableInvoiceSnapshot,
   buildInvoiceSnapshot,
   issuerFromPolicy,
 } from "../../src/modules/billing/document-snapshot.js";
@@ -73,6 +75,33 @@ export const snapshot: InvoiceSnapshot = {
   deliveryKobo: "0",
   detailBasis: "SNAPSHOT",
 };
+it("requires classified and reconciled tax amounts before issuing a draft", () => {
+  expect(() => assertIssuableInvoiceSnapshot(snapshot, invoice)).toThrow(
+    /classification/,
+  );
+  const classified: InvoiceSnapshot = {
+    ...snapshot,
+    lines: snapshot.lines.map((item) => {
+      const base = BigInt(item.subtotalKobo);
+      const vat = (base * 750n) / 10_000n;
+      return {
+        ...item,
+        taxCategory: "STANDARD_7_5",
+        taxRateBasisPoints: 750,
+        discountAllocationKobo: "0",
+        taxableBaseKobo: base.toString(),
+        taxKobo: vat.toString(),
+        grossKobo: (base + vat).toString(),
+      };
+    }),
+  };
+  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).not.toThrow();
+  classified.lines[0]!.taxableBaseKobo = "0";
+  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).toThrow(
+    /inconsistent/,
+  );
+});
+
 const document: InvoiceDocument = {
   ...snapshot,
   id,
@@ -336,6 +365,12 @@ describe("financial document authority", () => {
             type: "LABOUR",
             unitPriceKobo: BigInt(item.unitPriceKobo),
             subtotalKobo: BigInt(item.subtotalKobo),
+            taxCategory: "STANDARD_7_5",
+            taxRateBasisPoints: 750,
+            discountAllocationKobo: 0n,
+            taxableBaseKobo: BigInt(item.subtotalKobo),
+            taxKobo: (BigInt(item.subtotalKobo) * 750n) / 10_000n,
+            grossKobo: (BigInt(item.subtotalKobo) * 10_750n) / 10_000n,
           })),
         }),
       },
@@ -378,6 +413,38 @@ describe("financial document authority", () => {
     expect(documentFilename("invoice", '../INV\r\n"bad')).toBe(
       "invoice----INV---bad.pdf",
     );
+  });
+  it("renders gross before deposit credit and the remaining invoice total separately", async () => {
+    const text = vi.spyOn(PDFDocument.prototype, "text");
+    try {
+      const pdf = await renderFinancialPdf({
+        ...document,
+        lines: [
+          {
+            description: "Synthetic service",
+            quantity: 1,
+            unitPriceKobo: "1000000",
+            subtotalKobo: "1000000",
+          },
+        ],
+        subtotalKobo: "1000000",
+        taxKobo: "75000",
+        depositCreditKobo: "215000",
+        totalKobo: "860000",
+      });
+      const renderedText = text.mock.calls
+        .map(([value]) => (typeof value === "string" ? value : ""))
+        .join("\n");
+      expect(renderedText).toContain("Gross total before deposit credit");
+      expect(renderedText).toContain("NGN 10,750.00");
+      expect(renderedText).toContain("Deposit credit applied");
+      expect(renderedText).toContain("NGN 2,150.00");
+      expect(renderedText).toContain("Invoice total");
+      expect(renderedText).toContain("NGN 8,600.00");
+      expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+    } finally {
+      text.mockRestore();
+    }
   });
   it("renders a real bounded PDF with bundled font, including multi-page lines", async () => {
     const pdf = await renderFinancialPdf({

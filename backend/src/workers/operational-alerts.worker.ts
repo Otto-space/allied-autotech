@@ -16,26 +16,70 @@ import {
 export class OperationalAlertsWorker {
   constructor(private readonly database = prisma) {}
   async runOnce() {
+    const accountScan = await readOperationalScan(
+      this.database,
+      "account-cancellation-refunds",
+    );
     const cancelledPaid = await this.database.order.findMany({
       where: {
+        AND: operationalScanBoundary(accountScan),
         status: "CANCELLED",
         customerId: { not: null },
         confirmedAt: null,
         paidAt: { not: null },
         payments: {
-          some: { attempts: { some: { status: "SUCCESSFUL", refunds: { none: {} } } } },
+          some: {
+            attempts: {
+              some: {
+                status: "SUCCESSFUL",
+                verificationStatus: "VERIFIED",
+                refunds: { none: {} },
+              },
+            },
+          },
         },
       },
-      select: { id: true, customer: { select: { userId: true } } },
-      take: 100,
+      select: { id: true, createdAt: true, customer: { select: { userId: true } } },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      take: operationalScanLimit,
     });
     for (const order of cancelledPaid) {
       const requesterId = order.customer?.userId;
-      if (requesterId)
-        await this.database.$transaction((tx) =>
+      if (!requesterId) continue;
+      let recovered: boolean;
+      try {
+        recovered = await this.database.$transaction((tx) =>
           requestFreeCancellationRefund(tx, order.id, requesterId),
         );
+      } catch (error) {
+        // The database guard is authoritative for affected supply refunds.
+        // Its known rejection rolls back the attempted request. Escalate it,
+        // rather than blocking unrelated alerts or catching arbitrary failures.
+        if (
+          !(error instanceof Error) ||
+          !("code" in error) ||
+          error.code !== "P2039" ||
+          !error.message.includes(
+            "Bind the affected supply remedy or review the actual full pre-confirmation buyer cancellation",
+          )
+        )
+          throw error;
+        recovered = false;
+      }
+      if (!recovered)
+        await this.database.operationalAlert.upsert({
+          where: { key: `account-cancellation-refund:${order.id}` },
+          update: {},
+          create: {
+            key: `account-cancellation-refund:${order.id}`,
+            category: "ACCOUNT_ORDER_REFUND_REVIEW",
+            resourceId: order.id,
+            message:
+              "A cancelled account order has a verified payment but automatic buyer-cancellation recovery is not established. Review the original cancellation, any supply remedy and captured funds. No refund is automatically authorised.",
+          },
+        });
     }
+    await advanceOperationalScan(this.database, accountScan, cancelledPaid);
     const guestScan = await readOperationalScan(
       this.database,
       "guest-cancellation-refunds",
@@ -291,13 +335,23 @@ export class OperationalAlertsWorker {
         },
       });
     await advanceOperationalScan(this.database, vehicleScan, paidHoldPending);
+    // Reopen automatically resolved account review alerts when a committed
+    // refund later fails or is cancelled and verified funds are uncovered again.
+    await this.database.$executeRaw`
+      UPDATE "OperationalAlert" a SET "resolvedAt" = NULL
+      WHERE a."category" = 'ACCOUNT_ORDER_REFUND_REVIEW'
+        AND a."resolvedAt" IS NOT NULL AND a."resolvedByUserId" IS NULL
+        AND EXISTS (SELECT 1 FROM "Payment" p JOIN "PaymentAttempt" pa ON pa."paymentId" = p."id"
+          WHERE p."orderId" = a."resourceId" AND pa."status" = 'SUCCESSFUL' AND pa."verificationStatus" = 'VERIFIED'
+          AND pa."amountKobo" > COALESCE((SELECT SUM(r."amountKobo") FROM "Refund" r
+            WHERE r."paymentAttemptId" = pa."id" AND r."status" NOT IN ('FAILED','CANCELLED')),0))`;
     // Close derived alerts only when their underlying recorded condition is resolved.
     await this.database.$executeRaw`
       UPDATE "OperationalAlert" a SET "resolvedAt" = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')
       WHERE a."resolvedAt" IS NULL AND (
         (a."category" = 'URGENT_COMPLAINT_OVERDUE' AND EXISTS (SELECT 1 FROM "Complaint" c WHERE c."id" = a."resourceId" AND c."acknowledgedAt" IS NOT NULL))
         OR (a."category" = 'REFUND_RECONCILIATION' AND EXISTS (SELECT 1 FROM "Refund" r WHERE r."id" = a."resourceId" AND r."status" IN ('SUCCEEDED','CANCELLED')))
-        OR (a."category" = 'GUEST_ORDER_REFUND_REVIEW'
+        OR (a."category" IN ('GUEST_ORDER_REFUND_REVIEW', 'ACCOUNT_ORDER_REFUND_REVIEW')
           AND EXISTS (SELECT 1 FROM "Payment" p JOIN "PaymentAttempt" pa ON pa."paymentId" = p."id"
             WHERE p."orderId" = a."resourceId" AND pa."status" = 'SUCCESSFUL' AND pa."verificationStatus" = 'VERIFIED')
           AND NOT EXISTS (SELECT 1 FROM "Payment" p JOIN "PaymentAttempt" pa ON pa."paymentId" = p."id"

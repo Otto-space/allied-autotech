@@ -124,25 +124,23 @@ export function partsQuotesRouter(staff = false) {
           quote.enquiry.customer?.userId !== req.actor!.userId
         )
           throw supportNotFound();
-        res
-          .status(201)
-          .json(
-            successResponse(
-              "Quotation accepted; payment is pending",
-              req.id,
-              await ordersService.checkout(
-                req.actor!,
-                { branchId: quote.enquiry.branchId, fulfillmentMethod: "COLLECTION" },
-                headers["idempotency-key"],
-                context(req),
-                {
-                  id,
-                  revision,
-                  ...(alternativeAgreementVersion ? { alternativeAgreementVersion } : {}),
-                },
-              ),
+        res.status(201).json(
+          successResponse(
+            "Quotation accepted; payment is pending",
+            req.id,
+            await ordersService.checkout(
+              req.actor!,
+              { branchId: quote.enquiry.branchId, fulfillmentMethod: "COLLECTION" },
+              headers["idempotency-key"],
+              context(req),
+              {
+                id,
+                revision,
+                ...(alternativeAgreementVersion ? { alternativeAgreementVersion } : {}),
+              },
             ),
-          );
+          ),
+        );
       },
     );
   }

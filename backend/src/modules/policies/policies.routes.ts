@@ -36,6 +36,15 @@ import { readDeliveryPolicy } from "./delivery-policy-workspace.js";
 import { capacityBranchParams, readCapacityPolicy } from "./capacity-policy-workspace.js";
 import { readDisputePolicy } from "./dispute-policy-workspace.js";
 import { readComplaintPolicy } from "./complaint-policy-workspace.js";
+import {
+  taxClassificationEmptyQuerySchema,
+  taxClassificationParamsSchema,
+  taxClassificationUpdateSchema,
+} from "./tax-classification.schemas.js";
+import {
+  readTaxClassificationWorkspace,
+  updateTaxClassification,
+} from "./tax-classification-workspace.js";
 
 export function createPoliciesRouter() {
   const router = Router();
@@ -384,6 +393,49 @@ export function createPoliciesRouter() {
       res
         .status(201)
         .json(successResponse("Approved policy version recorded", req.id, result));
+    },
+  );
+  router.get(
+    "/staff/finance/tax-classifications",
+    authenticate(),
+    requireStaff,
+    validate({ query: taxClassificationEmptyQuerySchema }),
+    async (req, res) => {
+      res.set("Cache-Control", "private, no-store");
+      const result = await readTaxClassificationWorkspace(req.actor!, {
+        requestId: String(req.id),
+        ipAddress: req.ip ?? null,
+        userAgent: req.get("user-agent") ?? null,
+      });
+      res.json(successResponse("Accounts tax-classification workspace", req.id, result));
+    },
+  );
+  router.post(
+    "/staff/finance/tax-classifications/:kind/:id",
+    authenticate(),
+    requireStaff,
+    requireCsrf,
+    validate({
+      params: taxClassificationParamsSchema,
+      query: taxClassificationEmptyQuerySchema,
+      body: taxClassificationUpdateSchema,
+    }),
+    async (req, res) => {
+      res.set("Cache-Control", "private, no-store");
+      const params = taxClassificationParamsSchema.parse(req.params);
+      const body = taxClassificationUpdateSchema.parse(req.body);
+      const result = await updateTaxClassification(
+        req.actor!,
+        params.kind,
+        params.id,
+        body,
+        {
+          requestId: String(req.id),
+          ipAddress: req.ip ?? null,
+          userAgent: req.get("user-agent") ?? null,
+        },
+      );
+      res.json(successResponse("Tax classification recorded", req.id, result));
     },
   );
   return router;

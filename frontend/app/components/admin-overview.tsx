@@ -214,7 +214,8 @@ function OperationsOverview() {
                       </time>
                     </div>
                     <p>{alert.message}</p>
-                    {alert.category === "GUEST_ORDER_REFUND_REVIEW" &&
+                    {(alert.category === "GUEST_ORDER_REFUND_REVIEW" ||
+                      alert.category === "ACCOUNT_ORDER_REFUND_REVIEW") &&
                       alert.resourceId && (
                         <Link
                           className="text-link"

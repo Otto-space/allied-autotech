@@ -17455,6 +17455,125 @@ Success: HTTP 200.
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
 
+### GET `/staff/finance/tax-classifications`
+
+- Operation ID: `getStaffFinanceTaxClassifications`
+- Purpose: Required duty: FINANCE_POLICY_APPROVE. Capability is checked against the current active verified account on every action. Read the Accounts VAT classification workspace. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Read the Accounts VAT classification workspace",
+  "data": {
+    "generatedAt": "2030-01-15T10:00:00.000Z",
+    "policy": {
+      "categories": [
+        "STANDARD_7_5"
+      ],
+      "standardRateBasisPoints": 750,
+      "pricesIncludeVat": false
+    },
+    "products": {
+      "activeCount": 0,
+      "classifiedCount": 0,
+      "unclassifiedCount": 0,
+      "truncated": true,
+      "items": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "synthetic-name",
+          "taxCategory": "UNCLASSIFIED",
+          "updatedAt": "2030-01-15T10:00:00.000Z",
+          "sku": "synthetic-sku"
+        }
+      ]
+    },
+    "services": {
+      "activeCount": 0,
+      "classifiedCount": 0,
+      "unclassifiedCount": 0,
+      "truncated": true,
+      "items": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "synthetic-name",
+          "taxCategory": "UNCLASSIFIED",
+          "updatedAt": "2030-01-15T10:00:00.000Z",
+          "slug": "synthetic-slug"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### POST `/staff/finance/tax-classifications/{kind}/{id}`
+
+- Operation ID: `postStaffFinanceTaxClassificationsByKindById`
+- Purpose: Required duty: FINANCE_POLICY_APPROVE. Capability is checked against the current active verified account on every action. Record an Accounts-reviewed VAT classification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `kind` | path | products / services | Yes | Identifier selecting the kind resource. |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `category` | STANDARD_7_5 / ZERO_RATED_0 / EXEMPT / UNCLASSIFIED | Yes | Category validated by this operation's strict request contract. |
+| `expectedUpdatedAt` | string (date-time) | Yes | ISO 8601 timestamp interpreted and validated by the server. |
+
+Synthetic request example:
+
+```json
+{
+  "category": "STANDARD_7_5",
+  "expectedUpdatedAt": "2030-01-15T10:00:00.000Z"
+}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Record an Accounts-reviewed VAT classification",
+  "data": {
+    "kind": "products",
+    "id": "00000000-0000-4000-8000-000000000001",
+    "name": "synthetic-name",
+    "reference": "synthetic-reference",
+    "previousCategory": "STANDARD_7_5",
+    "category": "STANDARD_7_5",
+    "reviewedAt": "2030-01-15T10:00:00.000Z"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
 ### GET `/staff/privacy-requests`
 
 - Operation ID: `getStaffPrivacyRequests`
@@ -22825,6 +22944,11 @@ Parameters:
 | `q` | query | string | No | Q used to constrain this request. |
 | `status` | query | REQUIRES_PAYMENT / PROCESSING / REQUIRES_REVIEW / SUCCEEDED / CANCELLED / EXPIRED | No | Status used to constrain this request. |
 | `purpose` | query | ORDER_PAYMENT / SERVICE_INVOICE / BOOKING_DEPOSIT / VEHICLE_RESERVATION / VEHICLE_PARTIAL_PAYMENT / VEHICLE_BALANCE_PAYMENT / VEHICLE_FULL_PAYMENT | No | Purpose used to constrain this request. |
+| `from` | query | string (date) | No | First payment creation day in Africa/Lagos |
+| `to` | query | string (date) | No | Last payment creation day in Africa/Lagos |
+| `provider` | query | PAYSTACK / MONNIFY / MANUAL | No | Provider of the settled attempt, or any attempt before settlement |
+| `customerId` | query | string (uuid) | No | Customer Id used to constrain this request. |
+| `reportingScope` | query | VERIFIED_COMPANY | No | Exclude synthetic and unclassified financial records |
 
 Success: HTTP 200.
 
@@ -22908,6 +23032,170 @@ Success: HTTP 200.
   }
 }
 ```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/summary`
+
+- Operation ID: `getStaffWorkforceFinanceSummary`
+- Purpose: Explicit enrollment required for operational queues. Current assignments, branch, field projections and state are enforced in a transaction. Access changes require MFA, current password, target/version review and an owner-configured delegation envelope. No financial execution, exports or collection release authority is conferred by a title. Responsibility-based workspace: financeSummary. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `from` | query | string (date) | Yes | From used to constrain this request. |
+| `to` | query | string (date) | Yes | To used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Responsibility-based workspace: financeSummary",
+  "data": {
+    "generatedAt": "2030-01-15T10:00:00.000Z",
+    "reportingScope": "VERIFIED_COMPANY",
+    "bankSettlement": "UNAVAILABLE",
+    "verifiedCaptures": [
+      {
+        "currency": "NGN",
+        "count": 0,
+        "amountKobo": "300000"
+      }
+    ]
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/accounts`
+
+- Operation ID: `getStaffWorkforceFinanceAccounts`
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsReport. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `section` | query | overview / transactions / invoices / payments / outstanding / refunds / tax / statement | Yes | Section used to constrain this request. |
+| `from` | query | string (date) | Yes | From used to constrain this request. |
+| `to` | query | string (date) | Yes | To used to constrain this request. |
+| `q` | query | string | No | Q used to constrain this request. |
+| `status` | query | string | No | Status used to constrain this request. |
+| `provider` | query | PAYSTACK / MONNIFY / MANUAL | No | Provider used to constrain this request. |
+| `page` | query | integer | No | Page used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Responsibility-based workspace: accountsReport",
+  "data": {
+    "title": "synthetic-title",
+    "generatedAt": "2030-01-15T10:00:00.000Z",
+    "columns": [
+      {
+        "key": "synthetic-key",
+        "label": "synthetic-label",
+        "money": true
+      }
+    ],
+    "rows": [
+      {}
+    ],
+    "totals": [
+      {}
+    ],
+    "count": 1,
+    "exclusions": [
+      "synthetic-exclusions-item"
+    ]
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/accounts/csv`
+
+- Operation ID: `getStaffWorkforceFinanceAccountsCsv`
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsCsv. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `section` | query | overview / transactions / invoices / payments / outstanding / refunds / tax / statement | Yes | Section used to constrain this request. |
+| `from` | query | string (date) | Yes | From used to constrain this request. |
+| `to` | query | string (date) | Yes | To used to constrain this request. |
+| `q` | query | string | No | Q used to constrain this request. |
+| `status` | query | string | No | Status used to constrain this request. |
+| `provider` | query | PAYSTACK / MONNIFY / MANUAL | No | Provider used to constrain this request. |
+| `page` | query | integer | No | Page used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Responsibility-based workspace: accountsCsv",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "synthetic-status"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/accounts/pdf`
+
+- Operation ID: `getStaffWorkforceFinanceAccountsPdf`
+- Purpose: Enrolled workforce with verified MFA, FINANCE_READ and current permitted branches only. Requires verified company provenance. Dates use Africa/Lagos. Excludes bank settlement where evidence is unavailable. Private and audited. No financial execution. Responsibility-based workspace: accountsPdf. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `section` | query | overview / transactions / invoices / payments / outstanding / refunds / tax / statement | Yes | Section used to constrain this request. |
+| `from` | query | string (date) | Yes | From used to constrain this request. |
+| `to` | query | string (date) | Yes | To used to constrain this request. |
+| `q` | query | string | No | Q used to constrain this request. |
+| `status` | query | string | No | Status used to constrain this request. |
+| `provider` | query | PAYSTACK / MONNIFY / MANUAL | No | Provider used to constrain this request. |
+| `page` | query | integer | No | Page used to constrain this request. |
+| `invoice` | query | string | No | Invoice used to constrain this request. |
+
+Success: HTTP 200.
+Binary application/pdf bytes (no JSON envelope).
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
 
@@ -23009,6 +23297,412 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 Current access does not permit this request; 404 Record unavailable in permitted scope; 409 Stale version or invalid state; 422 Invalid fields; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
+
+### GET `/staff/workforce/finance/provenance/records`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceRecords`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. List scoped records with provenance exclusion reasons. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `recordType` | query | PAYMENT / INVOICE | Yes | Record Type used to constrain this request. |
+| `scope` | query | UNCLASSIFIED / SYNTHETIC_QA / VERIFIED_COMPANY | No | Scope used to constrain this request. |
+| `page` | query | integer | No | Page used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "List scoped records with provenance exclusion reasons",
+  "data": {
+    "items": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "reference": "synthetic-reference",
+        "reportingScope": "UNCLASSIFIED",
+        "status": "synthetic-status",
+        "exclusionReason": "synthetic-exclusionreason"
+      }
+    ],
+    "page": 1,
+    "hasMore": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### GET `/staff/workforce/finance/provenance/records/{kind}/{id}`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceRecordsByKindById`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Read classification, private evidence metadata and paginated decision history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `kind` | path | PAYMENT / INVOICE | Yes | Identifier selecting the kind resource. |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `page` | query | integer | No | Page used to constrain this request. |
+| `decision` | query | VERIFY / REJECT / REVERSE | No | Decision used to constrain this request. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Read classification, private evidence metadata and paginated decision history",
+  "data": {
+    "record": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "reference": "synthetic-reference",
+      "reportingScope": "UNCLASSIFIED",
+      "status": "synthetic-status"
+    },
+    "exclusionReason": "synthetic-exclusionreason",
+    "latestDecisionId": "00000000-0000-4000-8000-000000000001",
+    "recordVersion": 1,
+    "history": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "recordType": "PAYMENT",
+        "recordId": "00000000-0000-4000-8000-000000000001",
+        "recordVersion": 1,
+        "previousScope": "UNCLASSIFIED",
+        "newScope": "UNCLASSIFIED",
+        "decision": "VERIFY",
+        "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+        "reviewerEmail": "customer@example.test",
+        "createdAt": "2030-01-15T10:00:00.000Z",
+        "evidenceId": "00000000-0000-4000-8000-000000000001",
+        "evidenceSha256": "synthetic-evidencesha256",
+        "rationale": "synthetic-rationale",
+        "commandId": "00000000-0000-4000-8000-000000000001",
+        "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+        "auditId": "00000000-0000-4000-8000-000000000001",
+        "requestId": "synthetic-requestid"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "recordType": "PAYMENT",
+        "recordId": "00000000-0000-4000-8000-000000000001",
+        "ownerUserId": "00000000-0000-4000-8000-000000000001",
+        "checksumSha256": "synthetic-checksumsha256",
+        "sizeBytes": 1,
+        "mimeType": "synthetic-mimetype",
+        "createdAt": "2030-01-15T10:00:00.000Z",
+        "expiresAt": "2030-01-15T10:00:00.000Z",
+        "verifiedAt": "2030-01-15T10:00:00.000Z",
+        "revokedAt": "2030-01-15T10:00:00.000Z"
+      }
+    ],
+    "page": 1,
+    "hasMore": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidence`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Register a private evidence upload for one financial record. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
+| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
+| `checksumSha256` | string | Yes | Checksum Sha256 validated by this operation's strict request contract. |
+| `sizeBytes` | integer | Yes | Size Bytes validated by this operation's strict request contract. |
+| `mimeType` | application/pdf / image/png / image/jpeg | Yes | Mime Type validated by this operation's strict request contract. |
+
+Synthetic request example:
+
+```json
+{
+  "recordType": "PAYMENT",
+  "recordId": "00000000-0000-4000-8000-000000000001",
+  "checksumSha256": "synthetic-checksumsha256",
+  "sizeBytes": 1,
+  "mimeType": "application/pdf"
+}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Register a private evidence upload for one financial record",
+  "data": {
+    "evidence": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "recordType": "PAYMENT",
+      "recordId": "00000000-0000-4000-8000-000000000001",
+      "ownerUserId": "00000000-0000-4000-8000-000000000001",
+      "checksumSha256": "synthetic-checksumsha256",
+      "sizeBytes": 1,
+      "mimeType": "synthetic-mimetype",
+      "createdAt": "2030-01-15T10:00:00.000Z",
+      "expiresAt": "2030-01-15T10:00:00.000Z",
+      "verifiedAt": "2030-01-15T10:00:00.000Z",
+      "revokedAt": "2030-01-15T10:00:00.000Z"
+    },
+    "upload": {
+      "method": "PUT",
+      "url": "https://example.test/continue",
+      "expiresAt": "2030-01-15T10:00:00.000Z",
+      "headers": {}
+    }
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence/{id}/confirm`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidenceByIdConfirm`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Verify actual uploaded bytes and seal evidence. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+
+Synthetic request example:
+
+```json
+{}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Verify actual uploaded bytes and seal evidence",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "recordType": "PAYMENT",
+    "recordId": "00000000-0000-4000-8000-000000000001",
+    "ownerUserId": "00000000-0000-4000-8000-000000000001",
+    "checksumSha256": "synthetic-checksumsha256",
+    "sizeBytes": 1,
+    "mimeType": "synthetic-mimetype",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "expiresAt": "2030-01-15T10:00:00.000Z",
+    "verifiedAt": "2030-01-15T10:00:00.000Z",
+    "revokedAt": "2030-01-15T10:00:00.000Z"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/evidence/{id}/revoke`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceEvidenceByIdRevoke`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Revoke evidence while retaining history. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+
+Synthetic request example:
+
+```json
+{}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Revoke evidence while retaining history",
+  "data": {
+    "revoked": true
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### GET `/staff/workforce/finance/provenance/evidence/{id}/content`
+
+- Operation ID: `getStaffWorkforceFinanceProvenanceEvidenceByIdContent`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Download private evidence through current authorization and digest verification. Access boundary: mfa-verified-staff. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Not required
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | Yes | Identifier selecting the id resource. |
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Download private evidence through current authorization and digest verification",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "status": "synthetic-status"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
+
+### POST `/staff/workforce/finance/provenance/decisions`
+
+- Operation ID: `postStaffWorkforceFinanceProvenanceDecisions`
+- Purpose: Default-off publication gate. Session/MFA and FINANCE_READ branch scope are required. Evidence submitters cannot approve or reject their own evidence. Verification and rejection require FINANCIAL_PROVENANCE_REVIEW; reversals and evidence revocation require the separately granted FINANCIAL_PROVENANCE_REVERSE capability and a reviewer different from the original decision-maker. Evidence retention must be explicitly configured from an approved company policy. Evidence is private; server seals and hashes actual bytes. Synthetic QA cannot be promoted. Expected decision identity prevents stale updates. A command UUID replays only for the same reviewer and identical request. Atomically verify, reject or reverse one record with audit. Access boundary: mfa-verified-staff. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Roles: STAFF, ADMIN, SUPER_ADMIN
+- Authentication: Opaque session cookie
+- CSRF: Required in `X-CSRF-Token`
+- Idempotency: Not required
+
+Parameters:
+
+| Parameter | Location | Type | Required | Purpose |
+| --- | --- | --- | --- | --- |
+| `x-csrf-token` | header | string | Yes | Session-bound CSRF token obtained from POST /auth/csrf; keep it in memory only. |
+
+JSON request fields:
+
+| Field | Type | Required | Purpose |
+| --- | --- | --- | --- |
+| `recordType` | PAYMENT / INVOICE | Yes | Record Type validated by this operation's strict request contract. |
+| `recordId` | string (uuid) | Yes | Identifier of the record resource; ownership is resolved server-side. |
+| `commandId` | string (uuid) | Yes | Identifier of the command resource; ownership is resolved server-side. |
+| `expectedDecisionId` | string / null | Yes | Identifier of the expected decision resource; ownership is resolved server-side. |
+| `expectedScope` | UNCLASSIFIED / VERIFIED_COMPANY | Yes | Expected Scope validated by this operation's strict request contract. |
+| `decision` | VERIFY / REJECT / REVERSE | Yes | Decision validated by this operation's strict request contract. |
+| `evidenceReference` | string (uuid) | Yes | Evidence Reference validated by this operation's strict request contract. |
+| `evidenceSha256` | string | Yes | Evidence Sha256 validated by this operation's strict request contract. |
+| `rationale` | string | Yes | Rationale validated by this operation's strict request contract. |
+
+Synthetic request example:
+
+```json
+{
+  "recordType": "PAYMENT",
+  "recordId": "00000000-0000-4000-8000-000000000001",
+  "commandId": "00000000-0000-4000-8000-000000000001",
+  "expectedDecisionId": "00000000-0000-4000-8000-000000000001",
+  "expectedScope": "UNCLASSIFIED",
+  "decision": "VERIFY",
+  "evidenceReference": "00000000-0000-4000-8000-000000000001",
+  "evidenceSha256": "synthetic-evidencesha256",
+  "rationale": "synthetic-rationale"
+}
+```
+
+Success: HTTP 200.
+
+```json
+{
+  "success": true,
+  "message": "Atomically verify, reject or reverse one record with audit",
+  "data": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "recordType": "PAYMENT",
+    "recordId": "00000000-0000-4000-8000-000000000001",
+    "recordVersion": 1,
+    "previousScope": "UNCLASSIFIED",
+    "newScope": "UNCLASSIFIED",
+    "decision": "VERIFY",
+    "reviewerUserId": "00000000-0000-4000-8000-000000000001",
+    "reviewerEmail": "customer@example.test",
+    "createdAt": "2030-01-15T10:00:00.000Z",
+    "evidenceId": "00000000-0000-4000-8000-000000000001",
+    "evidenceSha256": "synthetic-evidencesha256",
+    "rationale": "synthetic-rationale",
+    "commandId": "00000000-0000-4000-8000-000000000001",
+    "previousDecisionId": "00000000-0000-4000-8000-000000000001",
+    "auditId": "00000000-0000-4000-8000-000000000001",
+    "requestId": "synthetic-requestid"
+  },
+  "meta": {
+    "requestId": "req_0000000000000001"
+  }
+}
+```
+
+Relevant errors: 400 The request is malformed.; 401 Authentication required; 403 MFA, duty, branch or evidence access denied; 404 Unpublished feature or unavailable resource; 409 Stale state, command conflict, invalid transition, expired/revoked/mismatched evidence; 422 Input validation failed; 429 Sensitive review request limit exceeded; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 Private storage unavailable
 
 
 ## Administration
@@ -29015,7 +29709,7 @@ JSON request fields:
 | Field | Type | Required | Purpose |
 | --- | --- | --- | --- |
 | `userId` | string (uuid) | Yes | Identifier of the user resource; ownership is resolved server-side. |
-| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / BOOKING_CONFIRM / QUOTATION_PREPARE / QUOTATION_APPROVE / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
+| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / FINANCIAL_PROVENANCE_REVIEW / FINANCIAL_PROVENANCE_REVERSE / BOOKING_CONFIRM / QUOTATION_PREPARE / QUOTATION_APPROVE / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
 
 Synthetic request example:
 
@@ -30572,1272 +31266,3 @@ Success: HTTP 200.
 ```
 
 Relevant errors: 400 The request is malformed.; 401 Current session required; 403 Current assurance/access unavailable; 404 Disabled, unpublished or unavailable; no restricted existence disclosure; 422 Invalid query or definition ID; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/{orderId}/pickup`
-
-- Operation ID: `getPurchaseOrdersByOrderIdPickup`
-- Purpose: Private/no-store and sensitive-rate-limited. Current principal/branch checks are authoritative. Raw pickupCode stays in authenticated response/request memory, never in a URL or stored history. No public order reference is collection authority. Issue/handover use body UUID replay keys; an issuance replay cannot redisplay a secret. Payment, allocation, actual readiness, partial handover and holding deadlines remain separate. Engineering security expiry is not an owner-approved holding deadline. This operation moves no money. Guest mutations require trusted Origin plus the purchase-session CSRF header; account mutations use their current session CSRF protection. Read authorised collection quantities and safe history without secret or financial proof disclosure. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read authorised collection quantities and safe history without secret or financial proof disclosure",
-  "data": {
-    "items": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "status": "synthetic-status"
-      }
-    ],
-    "nextCursor": "00000000-0000-4000-8000-000000000001"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/pickup`
-
-- Operation ID: `postPurchaseOrdersByOrderIdPickup`
-- Purpose: Private/no-store and sensitive-rate-limited. Current principal/branch checks are authoritative. Raw pickupCode stays in authenticated response/request memory, never in a URL or stored history. No public order reference is collection authority. Issue/handover use body UUID replay keys; an issuance replay cannot redisplay a secret. Payment, allocation, actual readiness, partial handover and holding deadlines remain separate. Engineering security expiry is not an owner-approved holding deadline. This operation moves no money. Guest mutations require trusted Origin plus the purchase-session CSRF header; account mutations use their current session CSRF protection. Issue or replace an owned ready order's private one-time pickup authorisation. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `idempotencyKey` | string (uuid) | Yes | Retry key that must be reused only with an identical logical request. |
-| `lines` | array<object> | Yes | Lines validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "expectedVersion": 0,
-  "idempotencyKey": "00000000-0000-4000-8000-000000000001",
-  "lines": [
-    {
-      "orderItemId": "00000000-0000-4000-8000-000000000001",
-      "quantity": 1
-    }
-  ]
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Issue or replace an owned ready order's private one-time pickup authorisation",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/pickup/revoke`
-
-- Operation ID: `postPurchaseOrdersByOrderIdPickupRevoke`
-- Purpose: Private/no-store and sensitive-rate-limited. Current principal/branch checks are authoritative. Raw pickupCode stays in authenticated response/request memory, never in a URL or stored history. No public order reference is collection authority. Issue/handover use body UUID replay keys; an issuance replay cannot redisplay a secret. Payment, allocation, actual readiness, partial handover and holding deadlines remain separate. Engineering security expiry is not an owner-approved holding deadline. This operation moves no money. Guest mutations require trusted Origin plus the purchase-session CSRF header; account mutations use their current session CSRF protection. Revoke an owned unused pickup authorisation without altering payment or goods. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `authorisationId` | string (uuid) | Yes | Identifier of the authorisation resource; ownership is resolved server-side. |
-| `reason` | string | Yes | Plain-text business context; HTML is not accepted or rendered as trusted markup. |
-
-Synthetic request example:
-
-```json
-{
-  "expectedVersion": 0,
-  "authorisationId": "00000000-0000-4000-8000-000000000001",
-  "reason": "synthetic-reason"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Revoke an owned unused pickup authorisation without altering payment or goods",
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/{orderId}/supply-exceptions`
-
-- Operation ID: `getPurchaseOrdersByOrderIdSupplyExceptions`
-- Purpose: Private/no-store. Actual current account/guest ownership or staff MFA and branch access is rechecked. Raw administrator notes, request hashes, replay keys and operator/session identities are omitted from buyer projections. A concern and monetary basis are review evidence, not technical approval, refund approval or successful settlement. A used/installed/diagnosis report requires technical assessment; general returns and warranty remain unresolved. Read current owned/scoped supply concerns and safe Care references. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read current owned/scoped supply concerns and safe Care references",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/supply-exceptions/choice`
-
-- Operation ID: `postPurchaseOrdersByOrderIdSupplyExceptionsChoice`
-- Purpose: Current owned account/guest session, CSRF and exact order version are independently rechecked under locks. Immutable history and UUID replay; changed choices retain earlier entries. Refund review is not refund approval or money returned. Asking for an alternative is not accepting a product, price, credit or new payment. Used/installed/disputed goods require technical assessment. Existing Care recipients are alerted; collection/payment holds remain. No general return policy or new financial permission is approved. Record the actual customer's remedy preference without approving money or a substitute. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `idempotencyKey` | string (uuid) | Yes | Retry key that must be reused only with an identical logical request. |
-| `supplyExceptionId` | string (uuid) | Yes | Identifier of the supply exception resource; ownership is resolved server-side. |
-| `choice` | REFUND_REVIEW / SUITABLE_ALTERNATIVE_REVIEW / TECHNICAL_REVIEW | Yes | Choice validated by this operation's strict request contract. |
-| `customerNote` | string | No | Plain-text business context; HTML is not accepted or rendered as trusted markup. |
-| `statementVersion` | SUPPLY_CHOICE_20261110_V1 | Yes | Statement Version validated by this operation's strict request contract. |
-| `choiceConfirmed` | true | Yes | Choice Confirmed validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "expectedVersion": 0,
-  "idempotencyKey": "00000000-0000-4000-8000-000000000001",
-  "supplyExceptionId": "00000000-0000-4000-8000-000000000001",
-  "choice": "REFUND_REVIEW",
-  "customerNote": "synthetic-customernote",
-  "statementVersion": "SUPPLY_CHOICE_20261110_V1",
-  "choiceConfirmed": true
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Record the actual customer's remedy preference without approving money or a substitute",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/purchase-review`
-
-- Operation ID: `postPurchaseOrdersByOrderIdPurchaseReview`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Submit specifications for an owned guest order without creating an account. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `lines` | array<object> | Yes | Lines validated by this operation's strict request contract. |
-| `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `expectedRevision` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `reason` | string | Yes | Plain-text business context; HTML is not accepted or rendered as trusted markup. |
-
-Synthetic request example:
-
-```json
-{
-  "lines": [
-    {
-      "orderItemId": "00000000-0000-4000-8000-000000000001",
-      "selection": {
-        "vehicleModelId": "00000000-0000-4000-8000-000000000001",
-        "year": 1886
-      }
-    }
-  ],
-  "expectedVersion": 0,
-  "expectedRevision": 0,
-  "reason": "synthetic-reason"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Submit specifications for an owned guest order without creating an account",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/{orderId}/aftercare/original-request`
-
-- Operation ID: `getPurchaseOrdersByOrderIdAftercareOriginalRequest`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Recover an owned guest cancellation or aftercare action without resubmitting private request details. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `operation` | query | cancel / aftercare | Yes | Operation used to constrain this request. |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Recover an owned guest cancellation or aftercare action without resubmitting private request details",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/{orderId}/aftercare`
-
-- Operation ID: `getPurchaseOrdersByOrderIdAftercare`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read only the verified guest's customer-visible order requests. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read only the verified guest's customer-visible order requests",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/aftercare`
-
-- Operation ID: `postPurchaseOrdersByOrderIdAftercare`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Request scoped guest return or cancellation review without changing money or stock. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `reason` | string | Yes | Plain-text business context; HTML is not accepted or rendered as trusted markup. |
-| `kind` | RETURN / CANCELLATION | Yes | Kind validated by this operation's strict request contract. |
-| `items` | array<object> | Yes | Items validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "reason": "synthetic-reason",
-  "kind": "RETURN",
-  "items": [
-    {
-      "orderItemId": "00000000-0000-4000-8000-000000000001",
-      "quantity": 1
-    }
-  ]
-}
-```
-
-Success: HTTP 201.
-
-```json
-{
-  "success": true,
-  "message": "Request scoped guest return or cancellation review without changing money or stock",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders/{orderId}/cancel`
-
-- Operation ID: `postPurchaseOrdersByOrderIdCancel`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Cancel an owned pending guest order with a version check; paid cancellations require separate human refund review. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `expectedVersion` | integer | Yes | Last server version observed by the client; stale writes are rejected. |
-| `reason` | string | Yes | Plain-text business context; HTML is not accepted or rendered as trusted markup. |
-
-Synthetic request example:
-
-```json
-{
-  "expectedVersion": 0,
-  "reason": "synthetic-reason"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Cancel an owned pending guest order with a version check; paid cancellations require separate human refund review",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/invoices/{invoiceId}/document`
-
-- Operation ID: `getPurchaseInvoicesByInvoiceIdDocument`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned issued guest invoice as a document. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `invoiceId` | path | string (uuid) | Yes | Identifier selecting the invoice resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read an owned issued guest invoice as a document",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/payments/{paymentId}/receipt/document`
-
-- Operation ID: `getPurchasePaymentsByPaymentIdReceiptDocument`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned verified settled guest payment receipt as a document. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `paymentId` | path | string (uuid) | Yes | Identifier selecting the payment resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read an owned verified settled guest payment receipt as a document",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### GET `/purchase/invoices/{invoiceId}/download`
-
-- Operation ID: `getPurchaseInvoicesByInvoiceIdDownload`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned issued guest invoice as a private PDF. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `invoiceId` | path | string (uuid) | Yes | Identifier selecting the invoice resource. |
-
-Success: HTTP 200.
-Binary application/pdf bytes (no JSON envelope).
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/payments/{paymentId}/receipt/download`
-
-- Operation ID: `getPurchasePaymentsByPaymentIdReceiptDownload`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned verified settled guest payment receipt as a private PDF. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `paymentId` | path | string (uuid) | Yes | Identifier selecting the payment resource. |
-
-Success: HTTP 200.
-Binary application/pdf bytes (no JSON envelope).
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### GET `/purchase/parts-quotes`
-
-- Operation ID: `getPurchasePartsQuotes`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. List only explicit guest-directed quotations for the verified purchase recipient. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `cursor` | query | string (uuid) | No | Opaque cursor returned by the preceding page. |
-| `limit` | query | integer | No | Maximum number of records to return, bounded by the API. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "List only explicit guest-directed quotations for the verified purchase recipient",
-  "data": {
-    "items": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "status": "synthetic-status"
-      }
-    ],
-    "nextCursor": "00000000-0000-4000-8000-000000000001"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/parts-quotes/{quoteId}/decline`
-
-- Operation ID: `postPurchasePartsQuotesByQuoteIdDecline`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Decline an owned current guest quotation. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `quoteId` | path | string (uuid) | Yes | Identifier selecting the quote resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `revision` | integer | Yes | Revision validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "revision": 1
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Decline an owned current guest quotation",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/parts-quotes/{quoteId}/accept`
-
-- Operation ID: `postPurchasePartsQuotesByQuoteIdAccept`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Accept a guest quotation through the shared exact-price collection checkout without creating an account. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `quoteId` | path | string (uuid) | Yes | Identifier selecting the quote resource. |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `revision` | integer | Yes | Revision validated by this operation's strict request contract. |
-| `contact` | object | Yes | Contact validated by this operation's strict request contract. |
-| `alternativeAgreementVersion` | SUPPLY_ALTERNATIVE_20261110_V1 | No | Alternative Agreement Version validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "revision": 1,
-  "contact": {
-    "name": "synthetic-name",
-    "phone": "+2348000000000"
-  },
-  "alternativeAgreementVersion": "SUPPLY_ALTERNATIVE_20261110_V1"
-}
-```
-
-Success: HTTP 201.
-
-```json
-{
-  "success": true,
-  "message": "Accept a guest quotation through the shared exact-price collection checkout without creating an account",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/access/request`
-
-- Operation ID: `postPurchaseAccessRequest`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Request a browser-bound private purchase-access link without creating an account. Access boundary: public-purchase-proof. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PUBLIC
-- Authentication: None
-- CSRF: Not required
-- Idempotency: Not required
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `email` | string (email) | Yes | Normalized account email address. |
-
-Synthetic request example:
-
-```json
-{
-  "email": "customer@example.test"
-}
-```
-
-Success: HTTP 202.
-
-```json
-{
-  "success": true,
-  "message": "Request a browser-bound private purchase-access link without creating an account",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/access/verify`
-
-- Operation ID: `postPurchaseAccessVerify`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Consume a single-use purchase proof in its requesting browser. Access boundary: public-purchase-proof. Does not accept browser bearer tokens. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PUBLIC
-- Authentication: None
-- CSRF: Not required
-- Idempotency: Not required
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `token` | string | Yes | Sensitive single-purpose value; submit once and never log or persist it in browser storage. |
-
-Synthetic request example:
-
-```json
-{
-  "token": "synthetic-token-value-not-a-real-secret"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Consume a single-use purchase proof in its requesting browser",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/access`
-
-- Operation ID: `getPurchaseAccess`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read the current verified purchase access. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read the current verified purchase access",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### DELETE `/purchase/access`
-
-- Operation ID: `deletePurchaseAccess`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. End this purchase access or revoke all purchase sessions for its verified buyer. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `allSessions` | boolean | No | All Sessions validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "allSessions": true
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "End this purchase access or revoke all purchase sessions for its verified buyer",
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/access/csrf`
-
-- Operation ID: `postPurchaseAccessCsrf`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Rotate the purchase CSRF token using a current guest cookie and trusted origin. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-
-Synthetic request example:
-
-```json
-{}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Rotate the purchase CSRF token using a current guest cookie and trusted origin",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/original-request`
-
-- Operation ID: `getPurchaseOrdersOriginalRequest`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Recover an owned checkout receipt using its original retry key; absence is not proof of failure. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Recover an owned checkout receipt using its original retry key; absence is not proof of failure",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders`
-
-- Operation ID: `getPurchaseOrders`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. List only this verified guest's orders. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `cursor` | query | string (uuid) | No | Opaque cursor returned by the preceding page. |
-| `limit` | query | integer | No | Maximum number of records to return, bounded by the API. |
-| `status` | query | PENDING / CONFIRMED / PROCESSING / READY / COMPLETED / CANCELLED | No | Status used to constrain this request. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "List only this verified guest's orders",
-  "data": {
-    "items": [
-      {
-        "id": "00000000-0000-4000-8000-000000000001",
-        "status": "synthetic-status"
-      }
-    ],
-    "nextCursor": "00000000-0000-4000-8000-000000000001"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/orders`
-
-- Operation ID: `postPurchaseOrders`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Save a server-priced guest collection order without creating an account or charging it. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `branchId` | string (uuid) | Yes | Identifier of the branch resource; ownership is resolved server-side. |
-| `fulfillmentMethod` | COLLECTION | No | Fulfillment Method validated by this operation's strict request contract. |
-| `promotionCode` | string | No | Sensitive single-purpose value; submit once and never log or persist it in browser storage. |
-| `contact` | object | Yes | Contact validated by this operation's strict request contract. |
-| `items` | array<object> | Yes | Items validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "branchId": "00000000-0000-4000-8000-000000000001",
-  "fulfillmentMethod": "COLLECTION",
-  "promotionCode": "synthetic-promotioncode",
-  "contact": {
-    "name": "synthetic-name",
-    "phone": "+2348000000000"
-  },
-  "items": [
-    {
-      "productId": "00000000-0000-4000-8000-000000000001",
-      "quantity": 1,
-      "vehicleSelection": {
-        "vehicleModelId": "00000000-0000-4000-8000-000000000001",
-        "year": 1886
-      }
-    }
-  ]
-}
-```
-
-Success: HTTP 201.
-
-```json
-{
-  "success": true,
-  "message": "Save a server-priced guest collection order without creating an account or charging it",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### GET `/purchase/orders/{orderId}`
-
-- Operation ID: `getPurchaseOrdersByOrderId`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned guest order. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `orderId` | path | string (uuid) | Yes | Identifier selecting the order resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read an owned guest order",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required database is temporarily unavailable. Check current state before retrying a mutation.
-
-### POST `/purchase/payments`
-
-- Operation ID: `postPurchasePayments`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Prepare an exact payment for an owned guest order. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `orderId` | string (uuid) | Yes | Identifier of the order resource; ownership is resolved server-side. |
-| `acceptedReview` | object | No | Displayed checked offer. Required for a new order payment; omission only recovers an existing original-key receipt. |
-
-Synthetic request example:
-
-```json
-{
-  "orderId": "00000000-0000-4000-8000-000000000001",
-  "acceptedReview": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "revision": 1
-  }
-}
-```
-
-Success: HTTP 201.
-
-```json
-{
-  "success": true,
-  "message": "Prepare an exact payment for an owned guest order",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### GET `/purchase/payments/{paymentId}`
-
-- Operation ID: `getPurchasePaymentsByPaymentId`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Read an owned guest payment without treating a callback as proof of payment. Access boundary: verified-purchase-guest. Requires the opaque session cookie. No CSRF token is required. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Not required
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `paymentId` | path | string (uuid) | Yes | Identifier selecting the payment resource. |
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Read an owned guest payment without treating a callback as proof of payment",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### POST `/purchase/payments/{paymentId}/checkout`
-
-- Operation ID: `postPurchasePaymentsByPaymentIdCheckout`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Initialize or recover a guarded guest gateway checkout. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Required in `Idempotency-Key`
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `paymentId` | path | string (uuid) | Yes | Identifier selecting the payment resource. |
-| `idempotency-key` | header | string | Yes | Unique retry key for this logical mutation. Reuse it only with the identical request. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-| `provider` | PAYSTACK / MONNIFY | Yes | Provider validated by this operation's strict request contract. |
-
-Synthetic request example:
-
-```json
-{
-  "provider": "PAYSTACK"
-}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Initialize or recover a guarded guest gateway checkout",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.
-
-### POST `/purchase/payments/{paymentId}/attempts/{attemptId}/verify`
-
-- Operation ID: `postPurchasePaymentsByPaymentIdAttemptsByAttemptIdVerify`
-- Purpose: No account session cookie may coexist with purchase access, including an MFA-pending account session. Catalogue mode closes purchase access. Limited releases retain security/recovery, owned reads, cancellation and aftercare review; new checkout/payment mutations remain closed. Tokens stay in HttpOnly cookies or memory; no URL query or browser-storage credentials. Trusted Origin is mandatory for every mutation. Payment, allocation and collection readiness remain distinct. Guests cannot approve returns or refunds or initiate money movement. Verify an owned guest attempt through its configured provider and reconcile capture once. Access boundary: verified-purchase-guest. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
-- Roles: PURCHASE_GUEST
-- Authentication: Opaque session cookie
-- CSRF: Required in `X-CSRF-Token`
-- Idempotency: Not required
-
-Parameters:
-
-| Parameter | Location | Type | Required | Purpose |
-| --- | --- | --- | --- | --- |
-| `paymentId` | path | string (uuid) | Yes | Identifier selecting the payment resource. |
-| `attemptId` | path | string (uuid) | Yes | Identifier selecting the attempt resource. |
-| `x-csrf-token` | header | string | Yes | Current guest CSRF token from POST /purchase/access/csrf; keep in memory only. Grants no account access. |
-
-JSON request fields:
-
-| Field | Type | Required | Purpose |
-| --- | --- | --- | --- |
-
-Synthetic request example:
-
-```json
-{}
-```
-
-Success: HTTP 200.
-
-```json
-{
-  "success": true,
-  "message": "Verify an owned guest attempt through its configured provider and reconcile capture once",
-  "data": {
-    "id": "00000000-0000-4000-8000-000000000001",
-    "status": "synthetic-status"
-  },
-  "meta": {
-    "requestId": "req_0000000000000001"
-  }
-}
-```
-
-Relevant errors: 400 The request is malformed.; 401 A valid session and required assurance are missing.; 403 The actor is not authorized for this resource or action.; 404 The requested resource is not available.; 409 The request conflicts with current state or idempotency.; 422 One or more request fields are invalid.; 429 The route-specific request limit was exceeded.; 500 An unexpected error occurred; no sensitive detail is disclosed.; 503 A required provider or database is temporarily unavailable.

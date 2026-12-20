@@ -2,7 +2,12 @@ import type { PrismaClient, WorkerScanCheckpoint } from "../generated/prisma/cli
 
 export const operationalScanLimit = 100;
 type ScanName =
-  "disputes" | "refunds" | "payments" | "vehicle-holds" | "guest-cancellation-refunds";
+  | "disputes"
+  | "refunds"
+  | "payments"
+  | "vehicle-holds"
+  | "guest-cancellation-refunds"
+  | "account-cancellation-refunds";
 
 export function readOperationalScan(database: PrismaClient, name: ScanName) {
   return database.workerScanCheckpoint.upsert({

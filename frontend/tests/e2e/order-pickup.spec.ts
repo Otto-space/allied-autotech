@@ -1,5 +1,4 @@
 import { ordersFixture, orderRecord } from "../fixtures/customer-orders";
-import { purchaseFixture } from "../fixtures/purchase-guest";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { workOrderDetailFixture, bookingId } from "../fixtures/work-order-detail";
@@ -198,21 +197,20 @@ test("older backend does not expose pickup controls or make unsupported reads", 
   expect(reads).toBe(0);
 });
 
-for (const audience of ["customer", "guest"] as const)
+for (const audience of ["customer"] as const)
   test(`${audience} pickup shows a secret once and keeps it out of refresh and browser storage`, async ({
     page,
   }, info) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    const guest = audience === "guest" ? await purchaseFixture(page) : null;
-    if (!guest) await ordersFixture(page);
+    await ordersFixture(page);
     const record = {
-      ...(guest?.order ?? orderRecord(1, "READY")),
+      ...orderRecord(1, "READY"),
       status: "READY",
       paidAt: "2026-11-09T12:00:00Z",
       pickupCapabilityVersion: 1,
       fulfillmentMethod: "COLLECTION",
     };
-    const prefix = audience === "guest" ? "purchase" : "customers";
+    const prefix = "customers";
     const lines = record.items.map((item) => ({
       orderItemId: item.id,
       quantity: item.quantity,
@@ -277,18 +275,13 @@ for (const audience of ["customer", "guest"] as const)
         route.fulfill({
           json: {
             success: true,
-            message: "Synthetic CSRF response",
             data: { csrfToken: "c".repeat(43) },
             message: "Synthetic current-session CSRF",
             meta: { requestId: "synthetic-csrf" },
           },
         }),
       );
-    await page.goto(
-      audience === "guest"
-        ? `/purchase/orders/${record.id}`
-        : `/dashboard/orders/${record.id}`,
-    );
+    await page.goto(`/dashboard/orders/${record.id}`);
     const panel = page.getByRole("region", { name: "Collect your parts", exact: true });
     await expect(panel).toBeVisible();
     await panel.getByRole("spinbutton").first().fill("1");

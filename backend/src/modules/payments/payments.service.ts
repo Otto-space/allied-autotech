@@ -1,4 +1,5 @@
 import { databaseClock } from "../../common/database/clock.js";
+import { AppError } from "../../common/errors/app-error.js";
 import { recordPaymentAttemptObservation } from "./payment-attempt-observation.js";
 import {
   assertSupplyRefundBinding,
@@ -65,10 +66,7 @@ import {
   approvedQuoteDeposit,
   approvedQuoteDepositReady,
 } from "../service-operations/booking-deposit-policy.js";
-import {
-  productPurchasesEnabled,
-  vehicleTransactionsEnabled,
-} from "../../common/contracts/public-release.js";
+import { vehicleTransactionsEnabled } from "../../common/contracts/public-release.js";
 import { PurchaseGuestAccessService } from "../orders/purchase-guest-access.service.js";
 import { trustedPurchaseOrigin } from "../../common/security/purchase-origin.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -2699,7 +2697,6 @@ export class PaymentsService {
           status: true,
           paymentDueAt: true,
           paidAt: true,
-          invoice: { select: { id: true, status: true } },
         },
       });
       if (order.paidAt !== null) {
@@ -2738,20 +2735,10 @@ export class PaymentsService {
         where: { id: payment.orderId },
         data: { paidAt: occurredAt },
       });
-      if (
-        order.invoice &&
-        order.invoice.status !== "PAID" &&
-        order.invoice.status !== "VOID"
-      )
-        await tx.invoice.update({
-          where: { id: order.invoice.id },
-          data: {
-            status: "PAID",
-            issuedAt: occurredAt,
-            paidAt: occurredAt,
-            version: { increment: 1 },
-          },
-        });
+      await tx.invoice.updateMany({
+        where: { orderId: payment.orderId, status: "ISSUED", issuedAt: { not: null } },
+        data: { status: "PAID", paidAt: occurredAt, version: { increment: 1 } },
+      });
     }
     if (payment.invoiceId) {
       const source = await tx.invoice.findUniqueOrThrow({
@@ -3009,10 +2996,12 @@ export class PaymentsService {
   }
 
   private assertGuestPurchasing() {
-    if (!productPurchasesEnabled(env))
-      throw paymentConflict(
-        "Online purchasing is not available. Contact the team about an enquiry.",
-      );
+    throw new AppError({
+      code: "FORBIDDEN",
+      statusCode: 410,
+      message:
+        "Guest purchasing has been retired. Contact support about an existing guest payment.",
+    });
   }
 
   private async lockPaymentBuyer(

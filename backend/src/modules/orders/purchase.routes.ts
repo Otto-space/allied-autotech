@@ -92,6 +92,19 @@ export function createPurchaseRouter(
   aftercare = new OrderAftercareService(),
 ): Router {
   const router = Router();
+  // Retired public surface. Keep deferred source and historical obligations,
+  // but never dispatch guest access, purchase, payment or aftercare handlers.
+  router.use((_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next(
+      new AppError({
+        code: "FORBIDDEN",
+        statusCode: 410,
+        message:
+          "Guest purchasing has been retired. Sign in to your customer account. Contact support about an existing guest purchase.",
+      }),
+    );
+  });
   router.use((req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     if (req.cookies?.[sessionCookieName]) {

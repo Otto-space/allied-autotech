@@ -382,6 +382,13 @@ enum InvoiceStatus {
   VOID
 }
 
+enum SupplyTaxCategory {
+  STANDARD_7_5
+  ZERO_RATED_0
+  EXEMPT
+  UNCLASSIFIED
+}
+
 enum NotificationType {
   BOOKING
   QUOTATION
@@ -576,7 +583,7 @@ enum OutboxStatus {
 }
 
 model User {
-  supplyClosures OrderSupplyClosure[]
+  supplyClosures               OrderSupplyClosure[]
   supplyResolutions            OrderSupplyResolution[]
   supplyRemedyChoices          OrderSupplyRemedyChoice[]
   pickupClaims                 OrderPickupClaim[]               @relation("PickupClaimant")
@@ -688,7 +695,7 @@ model User {
 }
 
 model Session {
-  supplyClosures OrderSupplyClosure[]
+  supplyClosures      OrderSupplyClosure[]
   supplyResolutions   OrderSupplyResolution[]
   supplyRemedyChoices OrderSupplyRemedyChoice[]
   pickupClaims        OrderPickupClaim[]
@@ -817,17 +824,18 @@ model AuthenticationThrottle {
 }
 
 model AuditLog {
-  id         String          @id @default(uuid()) @db.Uuid
-  userId     String?         @db.Uuid
-  action     AuditAction
-  entityType AuditEntityType
-  entityId   String?
-  requestId  String?         @db.VarChar(100)
-  oldValues  Json?
-  newValues  Json?
-  ipAddress  String?         @db.Inet
-  userAgent  String?         @db.Text
-  createdAt  DateTime        @default(now())
+  provenanceDecision FinancialProvenanceDecision?
+  id                 String                       @id @default(uuid()) @db.Uuid
+  userId             String?                      @db.Uuid
+  action             AuditAction
+  entityType         AuditEntityType
+  entityId           String?
+  requestId          String?                      @db.VarChar(100)
+  oldValues          Json?
+  newValues          Json?
+  ipAddress          String?                      @db.Inet
+  userAgent          String?                      @db.Text
+  createdAt          DateTime                     @default(now())
 
   user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
 
@@ -836,6 +844,53 @@ model AuditLog {
   @@index([action])
   @@index([requestId])
   @@index([createdAt])
+}
+
+model FinancialProvenanceEvidence {
+  id              String                        @id @default(uuid()) @db.Uuid
+  recordType      String                        @db.VarChar(10)
+  recordId        String                        @db.Uuid
+  ownerUserId     String                        @db.Uuid
+  uploadObjectKey String                        @unique
+  sealedObjectKey String                        @unique
+  checksumSha256  String                        @db.Char(64)
+  sizeBytes       Int
+  mimeType        String                        @db.VarChar(100)
+  createdAt       DateTime                      @default(now())
+  uploadExpiresAt DateTime
+  expiresAt       DateTime
+  verifiedAt      DateTime?
+  revokedAt       DateTime?
+  decisions       FinancialProvenanceDecision[]
+
+  @@index([recordType, recordId, createdAt])
+}
+
+model FinancialProvenanceDecision {
+  transactionId      BigInt                      @default(dbgenerated("txid_current()"))
+  id                 String                      @id @default(uuid()) @db.Uuid
+  recordType         String                      @db.VarChar(10)
+  recordId           String                      @db.Uuid
+  recordVersion      Int
+  previousScope      FinancialReportingScope
+  newScope           FinancialReportingScope
+  decision           String                      @db.VarChar(10)
+  reviewerUserId     String                      @db.Uuid
+  reviewerEmail      String                      @db.VarChar(320)
+  createdAt          DateTime                    @default(now())
+  evidenceId         String                      @db.Uuid
+  evidenceSha256     String                      @db.Char(64)
+  rationale          String                      @db.VarChar(1000)
+  commandId          String                      @unique @db.Uuid
+  fingerprint        String                      @db.Char(64)
+  previousDecisionId String?                     @db.Uuid
+  auditId            String                      @unique @db.Uuid
+  requestId          String                      @db.VarChar(100)
+  evidence           FinancialProvenanceEvidence @relation(fields: [evidenceId], references: [id], onDelete: Restrict)
+  audit              AuditLog                    @relation(fields: [auditId], references: [id], onDelete: Restrict)
+
+  @@unique([recordType, recordId, recordVersion], map: "FinancialProvenanceDecision_recordType_recordId_recordVersion_k")
+  @@index([recordType, recordId, createdAt])
 }
 
 model StaffProfile {
@@ -1037,6 +1092,8 @@ model Service {
   shortDescription    String?
   pricingType         ServicePricingType          @default(FIXED)
   priceKobo           BigInt?
+  taxCategory         SupplyTaxCategory           @default(UNCLASSIFIED)
+  taxReviewedAt       DateTime?
   currency            String                      @default("NGN") @db.Char(3)
   timingVersion       Int                         @default(0)
   preparationMinutes  Int?
@@ -1053,6 +1110,7 @@ model Service {
   enquiries    Enquiry[]
 
   @@index([isActive])
+  @@index([taxCategory])
   @@index([pricingType, isActive])
   @@index([isActive, name, id])
   @@index([isActive, createdAt(sort: Desc), id(sort: Desc)])
@@ -1239,15 +1297,21 @@ model ServiceQuote {
 }
 
 model QuoteItem {
-  id             String       @id @default(uuid()) @db.Uuid
-  serviceQuoteId String       @db.Uuid
-  productId      String?      @db.Uuid
-  type           LineItemType
-  description    String
-  quantity       Int
-  unitPriceKobo  BigInt
-  subtotalKobo   BigInt
-  createdAt      DateTime     @default(now())
+  id                     String            @id @default(uuid()) @db.Uuid
+  serviceQuoteId         String            @db.Uuid
+  productId              String?           @db.Uuid
+  type                   LineItemType
+  description            String
+  quantity               Int
+  unitPriceKobo          BigInt
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
+  createdAt              DateTime          @default(now())
 
   serviceQuote ServiceQuote @relation(fields: [serviceQuoteId], references: [id], onDelete: Cascade)
   product      Product?     @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1281,16 +1345,22 @@ model WorkOrder {
 }
 
 model WorkOrderItem {
-  id            String       @id @default(uuid()) @db.Uuid
-  workOrderId   String       @db.Uuid
-  productId     String?      @db.Uuid
-  type          LineItemType
-  description   String
-  quantity      Int
-  unitPriceKobo BigInt
-  subtotalKobo  BigInt
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+  id                     String            @id @default(uuid()) @db.Uuid
+  workOrderId            String            @db.Uuid
+  productId              String?           @db.Uuid
+  type                   LineItemType
+  description            String
+  quantity               Int
+  unitPriceKobo          BigInt
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
 
   workOrder WorkOrder @relation(fields: [workOrderId], references: [id], onDelete: Cascade)
   product   Product?  @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1350,6 +1420,8 @@ model Product {
   description            String?
   priceKobo              BigInt
   compareAtPriceKobo     BigInt?
+  taxCategory            SupplyTaxCategory      @default(UNCLASSIFIED)
+  taxReviewedAt          DateTime?
   currency               String                 @default("NGN") @db.Char(3)
   isActive               Boolean                @default(true)
   featured               Boolean                @default(false)
@@ -1368,6 +1440,7 @@ model Product {
   reviews         Review[]
   compatibilities ProductCompatibility[]
 
+  @@index([taxCategory])
   @@index([condition, classification])
   @@index([family, isActive])
   @@index([brandKey, categoryId], map: "Product_brand_key_category_idx")
@@ -1608,7 +1681,7 @@ model CartItem {
 }
 
 model Order {
-  supplyClosures OrderSupplyClosure[]
+  supplyClosures               OrderSupplyClosure[]
   supplyResolutions            OrderSupplyResolution[]
   supplyRemedyChoices          OrderSupplyRemedyChoice[]
   pickupClaims                 OrderPickupClaim[]
@@ -1702,14 +1775,20 @@ model OrderPurchaseReview {
 }
 
 model OrderItem {
-  id            String @id @default(uuid()) @db.Uuid
-  orderId       String @db.Uuid
-  productId     String @db.Uuid
-  productName   String
-  sku           String
-  unitPriceKobo BigInt
-  quantity      Int
-  subtotalKobo  BigInt
+  id                     String            @id @default(uuid()) @db.Uuid
+  orderId                String            @db.Uuid
+  productId              String            @db.Uuid
+  productName            String
+  sku                    String
+  unitPriceKobo          BigInt
+  quantity               Int
+  subtotalKobo           BigInt
+  taxCategory            SupplyTaxCategory @default(UNCLASSIFIED)
+  taxRateBasisPoints     Int               @default(0)
+  discountAllocationKobo BigInt            @default(0)
+  taxableBaseKobo        BigInt            @default(0)
+  taxKobo                BigInt            @default(0)
+  grossKobo              BigInt            @default(0)
 
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Restrict)
   product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
@@ -1722,28 +1801,41 @@ model OrderItem {
 // A Payment is a server-created request for an exact amount and payable target.
 // Gateway/manual retries are PaymentAttempt rows. Only a verified attempt may be
 // selected as settledAttempt; duplicate successful charges remain recordable.
+model StatutoryInvoiceSequence {
+  key        String   @id @db.VarChar(40)
+  lastNumber BigInt   @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+enum FinancialReportingScope {
+  UNCLASSIFIED
+  SYNTHETIC_QA
+  VERIFIED_COMPANY
+}
+
 model Payment {
+  reportingScope       FinancialReportingScope @default(UNCLASSIFIED)
   policySnapshot       Json?
-  id                   String              @id @default(uuid()) @db.Uuid
-  customerId           String?             @db.Uuid
-  orderId              String?             @db.Uuid
-  invoiceId            String?             @db.Uuid
-  vehicleTransactionId String?             @db.Uuid
-  bookingId            String?             @unique @db.Uuid
-  paymentNumber        String              @unique @db.VarChar(50)
+  id                   String                  @id @default(uuid()) @db.Uuid
+  customerId           String?                 @db.Uuid
+  orderId              String?                 @db.Uuid
+  invoiceId            String?                 @db.Uuid
+  vehicleTransactionId String?                 @db.Uuid
+  bookingId            String?                 @unique @db.Uuid
+  paymentNumber        String                  @unique @db.VarChar(50)
   purpose              PaymentPurpose
   amountKobo           BigInt
-  currency             String              @default("NGN") @db.Char(3)
-  status               PaymentIntentStatus @default(REQUIRES_PAYMENT)
-  idempotencyKeyHash   String              @unique @db.Char(64)
-  settledAttemptId     String?             @unique @db.Uuid
+  currency             String                  @default("NGN") @db.Char(3)
+  status               PaymentIntentStatus     @default(REQUIRES_PAYMENT)
+  idempotencyKeyHash   String                  @unique @db.Char(64)
+  settledAttemptId     String?                 @unique @db.Uuid
   description          String?
   expiresAt            DateTime?
   succeededAt          DateTime?
   cancelledAt          DateTime?
   expiredAt            DateTime?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
 
   customer           CustomerProfile?    @relation(fields: [customerId], references: [id], onDelete: Restrict)
   order              Order?              @relation(fields: [orderId], references: [id], onDelete: Restrict)
@@ -2739,31 +2831,36 @@ model PromotionUsage {
 }
 
 model Invoice {
-  additionalQuoteId    String?        @unique @db.Uuid
-  additionalQuote      ServiceQuote?  @relation("SupplementalInvoice", fields: [additionalQuoteId], references: [id], onDelete: Restrict)
-  additionalWorkQuotes ServiceQuote[] @relation("AdditionalServiceQuotes")
-  policySnapshot       Json?
-  documentSnapshot     Json?
-  id                   String         @id @default(uuid()) @db.Uuid
-  invoiceNumber        String         @unique @db.VarChar(50)
-  customerId           String?        @db.Uuid
-  guestId              String?        @db.Uuid
-  orderId              String?        @unique @db.Uuid
-  bookingId            String?        @unique @db.Uuid
-  vehicleTransactionId String?        @unique @db.Uuid
-  currency             String         @default("NGN") @db.Char(3)
-  subtotalKobo         BigInt
-  taxKobo              BigInt         @default(0)
-  depositCreditKobo    BigInt         @default(0)
-  totalKobo            BigInt
-  status               InvoiceStatus  @default(DRAFT)
-  version              Int            @default(0)
-  issuedAt             DateTime?
-  dueAt                DateTime?
-  paidAt               DateTime?
-  voidedAt             DateTime?
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
+  reportingScope               FinancialReportingScope @default(UNCLASSIFIED)
+  additionalQuoteId            String?                 @unique @db.Uuid
+  additionalQuote              ServiceQuote?           @relation("SupplementalInvoice", fields: [additionalQuoteId], references: [id], onDelete: Restrict)
+  additionalWorkQuotes         ServiceQuote[]          @relation("AdditionalServiceQuotes")
+  policySnapshot               Json?
+  documentSnapshot             Json?
+  id                           String                  @id @default(uuid()) @db.Uuid
+  invoiceNumber                String                  @unique @db.VarChar(50)
+  statutoryInvoiceNumber       String?                 @unique @db.VarChar(50)
+  statutorySequenceAllocatedAt DateTime?
+  supplyAt                     DateTime?
+  supplyEventBasis             String?                 @db.VarChar(80)
+  customerId                   String?                 @db.Uuid
+  guestId                      String?                 @db.Uuid
+  orderId                      String?                 @unique @db.Uuid
+  bookingId                    String?                 @unique @db.Uuid
+  vehicleTransactionId         String?                 @unique @db.Uuid
+  currency                     String                  @default("NGN") @db.Char(3)
+  subtotalKobo                 BigInt
+  taxKobo                      BigInt                  @default(0)
+  depositCreditKobo            BigInt                  @default(0)
+  totalKobo                    BigInt
+  status                       InvoiceStatus           @default(DRAFT)
+  version                      Int                     @default(0)
+  issuedAt                     DateTime?
+  dueAt                        DateTime?
+  paidAt                       DateTime?
+  voidedAt                     DateTime?
+  createdAt                    DateTime                @default(now())
+  updatedAt                    DateTime                @updatedAt
 
   customer           CustomerProfile?    @relation(fields: [customerId], references: [id], onDelete: Restrict)
   guest              PurchaseGuest?      @relation(fields: [guestId], references: [id], onDelete: Restrict)
@@ -2775,6 +2872,7 @@ model Invoice {
   @@index([guestId, createdAt])
   @@index([customerId, createdAt])
   @@index([status])
+  @@index([supplyAt])
 }
 
 model Notification {
@@ -3357,6 +3455,8 @@ model PartsQuote {
   subtotalKobo         BigInt
   taxKobo              BigInt
   totalKobo            BigInt
+  taxCategory          SupplyTaxCategory        @default(UNCLASSIFIED)
+  taxRateBasisPoints   Int                      @default(0)
   currency             String                   @default("NGN") @db.Char(3)
   notes                String
   expiresAt            DateTime
@@ -3740,22 +3840,22 @@ model OrderSupplyResolution {
 
 // Financial closure of actual resolved supply obligations; never a physical handover.
 model OrderSupplyClosure {
-  id String @id @default(uuid()) @db.Uuid
-  orderId String @db.Uuid
-  recordedByUserId String @db.Uuid
-  sessionId String @db.Uuid
-  orderVersion Int
-  originalStatus OrderStatus
-  resultingStatus OrderStatus
-  financialSnapshot Json
-  financialReviewHash String @db.Char(64)
-  reason String @db.VarChar(1000)
-  idempotencyKey String @unique @db.Uuid
-  requestHash String @db.Char(64)
-  createdAt DateTime @default(now())
-  order Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
-  recordedBy User @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
-  session Session @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  id                  String      @id @default(uuid()) @db.Uuid
+  orderId             String      @db.Uuid
+  recordedByUserId    String      @db.Uuid
+  sessionId           String      @db.Uuid
+  orderVersion        Int
+  originalStatus      OrderStatus
+  resultingStatus     OrderStatus
+  financialSnapshot   Json
+  financialReviewHash String      @db.Char(64)
+  reason              String      @db.VarChar(1000)
+  idempotencyKey      String      @unique @db.Uuid
+  requestHash         String      @db.Char(64)
+  createdAt           DateTime    @default(now())
+  order               Order       @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  recordedBy          User        @relation(fields: [recordedByUserId], references: [id], onDelete: Restrict)
+  session             Session     @relation(fields: [sessionId], references: [id], onDelete: Restrict)
 
   @@unique([orderId, orderVersion])
   @@unique([orderId, financialReviewHash])
@@ -3763,13 +3863,13 @@ model OrderSupplyClosure {
 
 // Encrypted, deduplicated provider intake; never a canonical vehicle record.
 model VehicleIntakeMessage {
-  id                 String   @id @default(uuid()) @db.Uuid
-  providerKeyHash    String   @unique @db.Char(64)
-  payloadFingerprint String   @db.Char(64)
-  fingerprintKeyId   String   @db.VarChar(120)
-  kind               String   @db.VarChar(16)
+  id                 String    @id @default(uuid()) @db.Uuid
+  providerKeyHash    String    @unique @db.Char(64)
+  payloadFingerprint String    @db.Char(64)
+  fingerprintKeyId   String    @db.VarChar(120)
+  kind               String    @db.VarChar(16)
   encryptedPayload   Json
-  receivedAt         DateTime @default(now())
+  receivedAt         DateTime  @default(now())
   purgedAt           DateTime?
 
   @@index([receivedAt])

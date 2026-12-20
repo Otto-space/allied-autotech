@@ -1,4 +1,5 @@
 import PDFDocument from "pdfkit";
+import { env } from "../../config/env.js";
 import { fileURLToPath } from "node:url";
 import type {
   InvoiceDocument,
@@ -42,6 +43,7 @@ export function documentFilename(kind: "invoice" | "receipt", reference: string)
 /** Deterministic local assets only. No HTML, remote URLs or user-supplied PDF commands. */
 export function renderFinancialPdf(
   document: InvoiceDocument | StaffInvoiceDocument | ReceiptDocument,
+  options?: { omitInternalReferences?: boolean },
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const invoice = "invoiceNumber" in document;
@@ -170,6 +172,10 @@ export function renderFinancialPdf(
         22,
         ink,
       );
+      if (env.DEPLOYMENT_ENV === "staging") {
+        paragraph("STAGING — SYNTHETIC DATA — DO NOT POST TO COMPANY LEDGER", 10, red);
+        if (invoice) paragraph("STAGING — NOT A TAX INVOICE", 12, red);
+      }
       if (invoice) {
         paragraph(
           `${reference} | ${document.status === "DRAFT" ? "Draft - not issued" : document.status === "PAID" ? "Paid" : document.status === "VOID" ? "Void" : "Issued"}`,
@@ -180,10 +186,24 @@ export function renderFinancialPdf(
           `${document.status === "DRAFT" ? "Not issued" : `Issued: ${date(document.issuedAt)}`}${document.dueAt ? `    Due: ${date(document.dueAt)}` : ""}`,
           10,
         );
+        if (document.supplyAt)
+          paragraph(`Operational supply timestamp: ${date(document.supplyAt)}`, 9);
+        if (document.statutoryInvoiceNumber)
+          paragraph(
+            `Statutory invoice number: ${document.statutoryInvoiceNumber}`,
+            10,
+            ink,
+          );
         paragraph(`Bill to: ${document.billTo.name}`, 11, ink);
         if (document.billTo.address) paragraph(document.billTo.address);
-        paragraph(`Account reference: ${document.billTo.reference}`, 9);
-        paragraph(`${document.source.description}: ${document.source.reference}`, 10);
+        if (!options?.omitInternalReferences)
+          paragraph(`Account reference: ${document.billTo.reference}`, 9);
+        const sourceReference =
+          options?.omitInternalReferences &&
+          document.source.reference === document.source.id
+            ? document.source.description
+            : `${document.source.description}: ${document.source.reference}`;
+        paragraph(sourceReference, 10);
         if (document.source.originalInvoiceNumber)
           paragraph(`Original invoice: ${document.source.originalInvoiceNumber}`, 10);
         if (document.source.amendmentReason)
@@ -206,7 +226,22 @@ export function renderFinancialPdf(
         tableHeader();
         for (const item of document.lines) {
           const detail = `${item.quantity} x ${documentMoney(item.unitPriceKobo)}`;
-          const h = height(item.description, 320, 10) + height(detail, 320, 9) + 23;
+          const taxDetail = item.taxCategory
+            ? `VAT: ${item.taxCategory.replaceAll("_", " ")} · ${(item.taxRateBasisPoints ?? 0) / 100}%`
+            : "Tax classification pending";
+          const taxAmounts =
+            item.taxableBaseKobo !== undefined &&
+            item.discountAllocationKobo !== undefined &&
+            item.taxKobo !== undefined &&
+            item.grossKobo !== undefined
+              ? `Taxable base ${documentMoney(item.taxableBaseKobo)} | Discount ${documentMoney(item.discountAllocationKobo)}\nVAT ${documentMoney(item.taxKobo)} | Gross ${documentMoney(item.grossKobo)}`
+              : null;
+          const taxText = taxAmounts ? `${taxDetail}\n${taxAmounts}` : taxDetail;
+          const h =
+            height(item.description, 320, 10) +
+            height(detail, 320, 9) +
+            height(taxText, 320, 8) +
+            26;
           if (y + h > 758) {
             newPage();
             tableHeader();
@@ -220,6 +255,14 @@ export function renderFinancialPdf(
             9,
             muted,
           );
+          text(
+            taxText,
+            left + 10,
+            y + height(item.description, 320, 10) + height(detail, 320, 9) + 9,
+            320,
+            8,
+            muted,
+          );
           text(documentMoney(item.subtotalKobo), 384, y, 159, 10, ink, "right");
           y += h;
           rule(y - 9);
@@ -231,7 +274,37 @@ export function renderFinancialPdf(
         if (BigInt(document.deliveryKobo) > 0n)
           pair("Delivery", documentMoney(document.deliveryKobo));
         pair("Subtotal", documentMoney(document.subtotalKobo));
-        pair("Tax", documentMoney(document.taxKobo));
+        const taxClassified = document.lines.every(
+          (line) => line.taxCategory && line.taxCategory !== "UNCLASSIFIED",
+        );
+        if (taxClassified) {
+          const standard = document.lines
+            .filter((line) => line.taxCategory === "STANDARD_7_5")
+            .reduce((sum, line) => sum + BigInt(line.taxableBaseKobo ?? "0"), 0n);
+          const zero = document.lines
+            .filter((line) => line.taxCategory === "ZERO_RATED_0")
+            .reduce((sum, line) => sum + BigInt(line.taxableBaseKobo ?? "0"), 0n);
+          const exempt = document.lines
+            .filter((line) => line.taxCategory === "EXEMPT")
+            .reduce(
+              (sum, line) =>
+                sum +
+                BigInt(line.subtotalKobo) -
+                BigInt(line.discountAllocationKobo ?? "0"),
+              0n,
+            );
+          pair("Standard-rated supplies (7.5%)", documentMoney(standard.toString()));
+          pair("Zero-rated supplies (0%)", documentMoney(zero.toString()));
+          pair("Exempt supplies", documentMoney(exempt.toString()));
+        }
+        pair("VAT on standard-rated supplies", documentMoney(document.taxKobo));
+        const depositCredit = BigInt(document.depositCreditKobo);
+        if (depositCredit > 0n) {
+          pair(
+            "Gross total before deposit credit",
+            documentMoney((BigInt(document.totalKobo) + depositCredit).toString()),
+          );
+        }
         pair("Deposit credit applied", documentMoney(document.depositCreditKobo));
         pair("Invoice total", documentMoney(document.totalKobo), true);
         if (document.servicePaymentPlan) {

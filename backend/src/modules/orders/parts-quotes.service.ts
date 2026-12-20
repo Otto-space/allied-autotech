@@ -19,11 +19,9 @@ import {
   supportStale,
 } from "../support/support.errors.js";
 import { assertFinanceGate, policySnapshot } from "../policies/policies.service.js";
-import { draftTotals } from "../policies/policy-money.js";
+import { calculateSupplyTax } from "../policies/vat-calculator.js";
 import { quotationTerms } from "../policies/quotation-terms.js";
-import { normalizeEmail } from "../../common/security/email.js";
 import { lockAccessActor } from "../organization/team-access-security.js";
-import { enqueueSupportCustomerUpdate } from "../support/customer-email.js";
 import { PurchaseGuestAccessService } from "./purchase-guest-access.service.js";
 import { env } from "../../config/env.js";
 import { productPurchasesEnabled } from "../../common/contracts/public-release.js";
@@ -145,11 +143,9 @@ export class PartsQuotesService {
         throw supportConflict(
           "A quotation needs an open parts request and an active collection branch",
         );
-      const guestEmail =
-        enquiry.customerId === null ? normalizeEmail(enquiry.email ?? "") : null;
-      if (guestEmail !== null && !z.email().max(254).safeParse(guestEmail).success)
+      if (enquiry.customerId === null || !enquiry.customer)
         throw supportConflict(
-          "Add a valid recipient email to this parts request before issuing a guest quotation",
+          "An authenticated customer account is required before issuing a purchase quotation.",
         );
       const latest = await tx.partsQuote.findFirst({
         where: { enquiryId },
@@ -179,8 +175,24 @@ export class PartsQuotesService {
           "Select the actual active catalogue product identified during assessment",
         );
       const finance = await assertFinanceGate(tx);
+      if (product.taxCategory === "UNCLASSIFIED")
+        throw supportConflict(
+          "Accounts must classify this product before a taxable quotation can be issued",
+        );
       const subtotalKobo = BigInt(input.unitPriceKobo) * BigInt(input.quantity);
-      const { taxKobo } = draftTotals(subtotalKobo, 0n);
+      const taxCalculation = calculateSupplyTax(
+        [
+          {
+            id: product.id,
+            quantity: input.quantity,
+            unitPriceKobo: BigInt(input.unitPriceKobo),
+            subtotalKobo,
+            taxCategory: product.taxCategory,
+          },
+        ],
+        0n,
+      );
+      const taxKobo = taxCalculation.taxKobo;
       await tx.partsQuote.updateMany({
         where: { enquiryId, status: "ISSUED" },
         data: { status: "VOID", decidedAt: new Date() },
@@ -189,7 +201,7 @@ export class PartsQuotesService {
         data: {
           enquiryId,
           supplyRemedyChoiceId: alternativeChoice?.id ?? null,
-          guestEmail,
+          guestEmail: null,
           productId: product.id,
           createdByUserId: actor.userId,
           revision: input.expectedRevision + 1,
@@ -199,7 +211,9 @@ export class PartsQuotesService {
           unitPriceKobo: BigInt(input.unitPriceKobo),
           subtotalKobo,
           taxKobo,
-          totalKobo: subtotalKobo + taxKobo,
+          totalKobo: taxCalculation.totalKobo,
+          taxCategory: product.taxCategory,
+          taxRateBasisPoints: taxCalculation.lines[0]!.taxRateBasisPoints,
           notes: input.notes,
           createdAt: terms.issuedAt,
           expiresAt: terms.expiresAt,
@@ -248,17 +262,6 @@ export class PartsQuotesService {
           resourceId: enquiryId,
           deduplicationKey: `parts-quote:${quote.id}:issued`,
           channels: ["EMAIL"],
-        });
-      else
-        await enqueueSupportCustomerUpdate(tx, {
-          kind: "enquiry",
-          record: { id: enquiry.id, email: guestEmail, customer: null },
-          messageId: null,
-          notice: {
-            title: "Your parts quotation is ready",
-            summary: "The team has prepared a parts quotation for your request.",
-          },
-          response: `Quotation revision ${quote.revision}: ${quote.productName}. Quantity: ${quote.quantity}. Total: NGN ${(quote.totalKobo / 100n).toString()}.${(quote.totalKobo % 100n).toString().padStart(2, "0")}. Valid until ${quote.expiresAt.toISOString()}.\n\n${quote.notes}\n\nReview your quotation using private purchase access: ${new URL("/purchase", env.FRONTEND_VERIFY_EMAIL_URL).toString()}\nAn account is optional. Accepting creates an unpaid order. Suitability and availability must be checked before payment. An alternative to affected original goods requires separate verified financial resolution; acceptance does not transfer the original payment or confirm a refund. Collection readiness remains separate.`,
         });
       return partsQuoteView(quote);
     });

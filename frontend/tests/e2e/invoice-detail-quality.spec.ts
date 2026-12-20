@@ -1,3 +1,4 @@
+import { publicCapabilitiesFixture } from "../fixtures/public-capabilities";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import type { InvoiceDocument } from "../../lib/api/document-schemas";
@@ -79,6 +80,8 @@ async function fixture(page: Page) {
   };
   await page.route("**/api/v1/**", async (route) => {
     const endpoint = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (endpoint === "/public/capabilities")
+      return reply(route, publicCapabilitiesFixture("full"));
     if (endpoint === "/auth/session")
       return state.signedIn
         ? reply(route, {

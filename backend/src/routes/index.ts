@@ -2,7 +2,7 @@ import { createWhatsAppWebhookRouter } from "../providers/messaging/whatsapp-web
 import { storeVerifiedWhatsAppIntake } from "../providers/messaging/whatsapp-intake-store.js";
 import { prisma } from "../config/database.js";
 import { partsQuotesRouter } from "../modules/orders/parts-quotes.routes.js";
-import { createPurchaseRouter } from "../modules/orders/purchase.routes.js";
+import { createRetiredPurchaseRouter } from "../modules/orders/purchase-retired.routes.js";
 import { createCategoryMediaRouter } from "../modules/service-operations/category-media.routes.js";
 import { createFitmentRouter } from "../modules/fitment/fitment.routes.js";
 import { createLearningRouter } from "../modules/learning/learning.routes.js";
@@ -112,6 +112,7 @@ import { createDisputesRouter } from "../modules/payments/disputes.routes.js";
 
 export function createApiRouter(options: ApiRouterOptions): Router {
   const apiRouter = Router();
+  apiRouter.use("/purchase", createRetiredPurchaseRouter());
   apiRouter.use(
     publicLaunch(env.PUBLIC_LAUNCH_MODE, {
       bookingRequestsEnabled: env.BOOKING_REQUESTS_ENABLED,
@@ -120,7 +121,6 @@ export function createApiRouter(options: ApiRouterOptions): Router {
       whatsappVehicleIntakeEnabled: env.WHATSAPP_VEHICLE_INTAKE_ENABLED,
     }),
   );
-  apiRouter.use("/purchase", createPurchaseRouter());
   apiRouter.use(createLearningRouter());
   apiRouter.use(createWorkforceRouter());
   apiRouter.use(createPoliciesRouter());

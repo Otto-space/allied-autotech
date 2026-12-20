@@ -72,7 +72,31 @@ export async function requestFreeCancellationRefund(
   tx: Prisma.TransactionClient,
   orderId: string,
   requesterId: string,
-) {
+): Promise<boolean> {
+  // Account ownership alone does not prove the customer cancelled the order.
+  // Enforce this in the shared helper, including direct API retries.
+  const order = await tx.order.findFirst({
+    where: {
+      id: orderId,
+      status: "CANCELLED",
+      confirmedAt: null,
+      guestId: null,
+      customer: { is: { userId: requesterId } },
+    },
+    select: { id: true },
+  });
+  if (!order) return false;
+  const cancellation = await tx.auditLog.findFirst({
+    where: {
+      entityType: "ORDER",
+      entityId: orderId,
+      userId: requesterId,
+      action: "STATUS_CHANGE",
+      newValues: { path: ["status"], equals: "CANCELLED" },
+    },
+    select: { id: true },
+  });
+  if (!cancellation) return false;
   const attempts = await tx.paymentAttempt.findMany({
     where: { payment: { orderId }, status: "SUCCESSFUL", verificationStatus: "VERIFIED" },
     orderBy: { id: "asc" },
@@ -119,6 +143,7 @@ export async function requestFreeCancellationRefund(
       },
     });
   }
+  return true;
 }
 
 /** Bookings cancelled at least 48 hours ahead request full remaining deposit review.
@@ -141,7 +166,10 @@ export async function requestEarlyBookingDepositRefundReview(
   const policy = await currentPolicy(tx, "cancellation");
   for (const attempt of attempts) {
     await tx.$queryRaw`SELECT "id" FROM "PaymentAttempt" WHERE "id" = ${attempt.id}::uuid FOR UPDATE`;
-    const key = hashToken("refund-idempotency", `booking-early-cancellation:${attempt.id}`);
+    const key = hashToken(
+      "refund-idempotency",
+      `booking-early-cancellation:${attempt.id}`,
+    );
     if (await tx.refund.findUnique({ where: { idempotencyKeyHash: key } })) continue;
     const committed =
       (

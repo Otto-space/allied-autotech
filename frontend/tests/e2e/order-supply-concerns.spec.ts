@@ -2,7 +2,6 @@ import { test, expect, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { workOrderDetailFixture } from "../fixtures/work-order-detail";
 import { ordersFixture, orderRecord } from "../fixtures/customer-orders";
-import { purchaseFixture } from "../fixtures/purchase-guest";
 import {
   supplySummary,
   supplyChoiceRecord,
@@ -20,13 +19,8 @@ const ok = (route: Route, data: unknown) =>
       meta: { requestId: "supply-review-synthetic" },
     },
   });
-async function setup(
-  page: Page,
-  audience: "staff" | "customer" | "guest",
-  empty = false,
-) {
+async function setup(page: Page, audience: "staff" | "customer", empty = false) {
   const staff = audience === "staff" ? await workOrderDetailFixture(page) : null;
-  const guest = audience === "guest" ? await purchaseFixture(page) : null;
   if (audience === "customer") {
     await ordersFixture(page);
     // The shared order fixture deliberately delegates release policy to its caller.
@@ -35,7 +29,7 @@ async function setup(
       ok(route, publicCapabilitiesFixture("browse_enquiries")),
     );
   }
-  const record = staff?.detail.record ?? guest?.order ?? orderRecord(1, "PROCESSING");
+  const record = staff?.detail.record ?? orderRecord(1, "PROCESSING");
   Object.assign(record, {
     version: 1,
     status: "PROCESSING",
@@ -74,8 +68,7 @@ async function setup(
       interruptClosureResponse: false,
     };
   if (empty) state.summary.items = [];
-  const prefix =
-    audience === "staff" ? "staff" : audience === "guest" ? "purchase" : "customers";
+  const prefix = audience === "staff" ? "staff" : "customers";
   await page.route(`**/api/v1/${prefix}/orders/${record.id}**`, async (route) => {
     const request = route.request(),
       url = new URL(request.url());
@@ -182,9 +175,7 @@ async function setup(
   const url =
     audience === "staff"
       ? `/admin/orders/${record.id}`
-      : audience === "guest"
-        ? `/purchase/orders/${record.id}`
-        : `/dashboard/orders/${record.id}`;
+      : `/dashboard/orders/${record.id}`;
   return { record, state, url };
 }
 function cancelledRecord(
@@ -213,7 +204,7 @@ function cancelledRecord(
           ],
   });
 }
-function consoleCapture(page: Page, guest = false, interruptedClosurePath?: string) {
+function consoleCapture(page: Page, interruptedClosurePath?: string) {
   const errors: string[] = [],
     warnings: string[] = [];
   const expectedClosureConsole: string[] = [],
@@ -226,26 +217,10 @@ function consoleCapture(page: Page, guest = false, interruptedClosurePath?: stri
     )
       closureRequestFailures.push(request.failure()?.errorText ?? "unknown");
   });
-  const guestSessionResponses: number[] = [],
-    guestSessionConsole: string[] = [];
-  page.on("response", (response) => {
-    if (guest && new URL(response.url()).pathname === "/api/v1/auth/session")
-      guestSessionResponses.push(response.status());
-  });
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") {
-      // A private purchase guest intentionally has no account session. Verify that
-      // exact endpoint/status separately; no other 401 or console error is allowed.
       if (
-        guest &&
-        message.location().url &&
-        new URL(message.location().url).pathname === "/api/v1/auth/session" &&
-        message.text() ===
-          "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
-      )
-        guestSessionConsole.push(message.text());
-      else if (
         interruptedClosurePath &&
         message.location().url &&
         new URL(message.location().url).pathname === interruptedClosurePath &&
@@ -259,19 +234,17 @@ function consoleCapture(page: Page, guest = false, interruptedClosurePath?: stri
   return {
     errors,
     warnings,
-    guestSessionResponses,
-    guestSessionConsole,
     expectedClosureConsole,
     closureRequestFailures,
   };
 }
-for (const audience of ["customer", "guest"] as const)
+for (const audience of ["customer"] as const)
   for (const width of [320, 1440])
     test(`${audience} supply request is explicit, retained and private at ${width}px`, async ({
       page,
     }, info) => {
       await page.setViewportSize({ width, height: 900 });
-      const logs = consoleCapture(page, audience === "guest"),
+      const logs = consoleCapture(page),
         f = await setup(page, audience);
       await page.goto(f.url);
       const panel = page.locator("[data-order-supply-concerns]");
@@ -329,10 +302,7 @@ for (const audience of ["customer", "guest"] as const)
         path: info.outputPath(`supply-${audience}-${width}.png`),
         fullPage: true,
       });
-      if (audience === "guest") {
-        expect(logs.guestSessionResponses).toEqual([401, 401]);
-        expect(logs.guestSessionConsole).toHaveLength(2);
-      }
+
       await verifyConsole(page, logs.errors, logs.warnings);
     });
 for (const width of [320, 1440])
@@ -584,7 +554,6 @@ for (const width of [320, 768, 1440])
       const interrupted = width === 320 && handed === 1;
       const logs = consoleCapture(
         page,
-        false,
         interrupted
           ? `/api/v1/staff/orders/${f.record.id}/supply-exceptions/close`
           : undefined,
@@ -697,13 +666,13 @@ for (const width of [320, 768, 1440])
       await verifyConsole(page, logs.errors, logs.warnings);
     });
 
-for (const audience of ["customer", "guest"] as const)
+for (const audience of ["customer"] as const)
   for (const width of [320, 1440])
     test(`${audience} reads safe recorded closure without administrator controls at ${width}px`, async ({
       page,
     }, info) => {
       await page.setViewportSize({ width, height: 900 });
-      const logs = consoleCapture(page, audience === "guest"),
+      const logs = consoleCapture(page),
         f = await setup(page, audience);
       f.record.version = 2;
       f.record.status = "CANCELLED";
@@ -769,10 +738,7 @@ for (const audience of ["customer", "guest"] as const)
         path: info.outputPath(`safe-supply-closure-${audience}-${width}.png`),
         fullPage: true,
       });
-      if (audience === "guest") {
-        expect(logs.guestSessionResponses).toEqual([401, 401]);
-        expect(logs.guestSessionConsole).toHaveLength(2);
-      }
+
       await verifyConsole(page, logs.errors, logs.warnings);
     });
 
@@ -786,7 +752,6 @@ for (const width of [320, 768, 1440])
         interrupted = width === 320 && outcome === "NO_CAPTURE_RECORDED";
       const logs = consoleCapture(
         page,
-        false,
         interrupted
           ? `/api/v1/staff/orders/${f.record.id}/supply-exceptions/close`
           : undefined,
@@ -869,7 +834,7 @@ for (const width of [320, 768, 1440])
       expect(logs.closureRequestFailures).toEqual(interrupted ? ["net::ERR_FAILED"] : []);
       await verifyConsole(page, logs.errors, logs.warnings);
     });
-for (const audience of ["customer", "guest"] as const)
+for (const audience of ["customer"] as const)
   for (const width of [320, 1440])
     for (const outcome of ["NO_CAPTURE_RECORDED", "CAPTURED_FUNDS_RETURNED"] as const)
       test(`${audience} reads private-safe cancelled original ${outcome} at ${width}px`, async ({
@@ -877,7 +842,7 @@ for (const audience of ["customer", "guest"] as const)
       }) => {
         await page.setViewportSize({ width, height: 900 });
         const f = await setup(page, audience),
-          logs = consoleCapture(page, audience === "guest");
+          logs = consoleCapture(page);
         cancelledRecord(f.record, outcome);
         f.record.version = 3;
         f.state.summary.orderVersion = 3;
@@ -928,9 +893,6 @@ for (const audience of ["customer", "guest"] as const)
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
         ).toBe(false);
-        if (audience === "guest") {
-          expect(logs.guestSessionResponses).toEqual([401, 401]);
-          expect(logs.guestSessionConsole).toHaveLength(2);
-        }
+
         await verifyConsole(page, logs.errors, logs.warnings);
       });

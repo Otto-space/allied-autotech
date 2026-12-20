@@ -18,8 +18,13 @@ const historical = {
   paymentTerms: "Synthetic terms for testing only",
   applicability: "ALL_PRODUCTS_AND_SERVICES",
 };
-const verified = {
+const stagingApproval = {
   ...historical,
+  applicability: "LINE_LEVEL",
+  statutoryInvoiceReady: false,
+};
+const verified = {
+  ...stagingApproval,
   invoiceTaxId: "TEST-TAX-001",
   invoiceCacNumber: "TEST-CAC-001",
 };
@@ -32,11 +37,19 @@ const publication = (settings: unknown) => ({
   settings,
 });
 describe("verified invoice identifiers", () => {
-  it("reads historical settings but rejects a new approval without verified identifiers", () => {
+  it("reads historical settings and enforces v1.2.2 staging approval constraints", () => {
     expect(financeSettingsSchema.parse(historical)).toEqual(historical);
+
     expect(publishPolicyBodySchema.safeParse(publication(historical)).success).toBe(
       false,
     );
+
+    // Staging approval must not fabricate Tax ID or CAC.
+    expect(publishPolicyBodySchema.parse(publication(stagingApproval))).toEqual(
+      publication(stagingApproval),
+    );
+
+    // Genuine identifiers remain supported when supplied.
     expect(publishPolicyBodySchema.parse(publication(verified))).toEqual(
       publication(verified),
     );
@@ -84,7 +97,7 @@ describe("verified invoice identifiers", () => {
       (entry) => entry.id === "financial-policy-work",
     )!;
     expect(article.gate).toBe("financial-policy");
-    expect(article.version).toBe(9);
+    expect(article.version).toBe(11);
     expect(article.steps.join(" ")).toContain("never substitute placeholders");
   });
 });

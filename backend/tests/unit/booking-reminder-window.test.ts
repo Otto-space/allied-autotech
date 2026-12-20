@@ -52,12 +52,10 @@ it("reads the saved appointment approval and preserves deduplication", async () 
   vi.useFakeTimers();
   vi.setSystemTime(now);
   const createMany = vi.fn().mockResolvedValue({ count: 1 });
-  const findPolicy = vi
-    .fn()
-    .mockResolvedValue({
-      approvalStatus: "APPROVED",
-      settings: { reminderMinutes: [90, 5] },
-    });
+  const findPolicy = vi.fn().mockResolvedValue({
+    approvalStatus: "APPROVED",
+    settings: { reminderMinutes: [90, 5] },
+  });
   const tx = {
     booking: {
       findUniqueOrThrow: vi

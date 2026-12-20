@@ -1,6 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Client as PgClient } from "pg";
+import { connectTestSchemaSetup } from "../helpers/test-schema-connection.js";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../src/config/database.js";
 import type { Prisma } from "../../src/generated/prisma/client.js";
@@ -902,23 +903,17 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
     });
 
     it("backfills unseen, recurring and terminal attempts from existing immutable observations", async () => {
-      const connection = new PgClient({
-        host: process.env.DB_HOST,
-        port: Number(process.env.DB_PORT),
-        database: process.env.TEST_DB_NAME,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        ssl: false,
-      });
       const schema = `aat_due_backfill_${randomUUID().replaceAll("-", "")}`;
       const ids = Array.from({ length: 4 }, () => randomUUID());
       const runId = randomUUID();
       const failedRunId = randomUUID();
       const completedAt = new Date("2026-01-02T00:00:00.000Z");
       const initiatedAt = new Date("2026-01-01T00:00:00.000Z");
-      await connection.connect();
+      const connection = await connectTestSchemaSetup();
+      let transactionStarted = false;
       try {
         await connection.query("BEGIN");
+        transactionStarted = true;
         await connection.query(`CREATE SCHEMA "${schema}"`);
         await connection.query(`SET LOCAL search_path TO "${schema}"`);
         await connection.query(
@@ -1010,8 +1005,11 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         );
         expect(reopened.rows[0]?.nextDueAt).toEqual(completedAt);
       } finally {
-        await connection.query("ROLLBACK");
-        await connection.end();
+        try {
+          if (transactionStarted) await connection.query("ROLLBACK");
+        } finally {
+          await connection.end();
+        }
       }
     });
   },

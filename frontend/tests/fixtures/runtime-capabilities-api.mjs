@@ -353,6 +353,10 @@ export function createRuntimeCapabilityApi() {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const server = createRuntimeCapabilityApi();
   server.listen(5024, "127.0.0.1", () => console.log("Loopback fixture ready on 5024"));
-  process.on("SIGTERM", () => server.close());
-  process.on("SIGINT", () => server.close());
+  const shutdown = () => {
+    server.close();
+    server.closeAllConnections();
+  };
+  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", shutdown);
 }

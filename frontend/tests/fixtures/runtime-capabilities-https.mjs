@@ -8,7 +8,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 let openssl = "openssl";
-if (process.platform === "win32") {
+let opensslEnv = process.env;
+if (process.env.AAT_TEST_OPENSSL_PATH) {
+  const configured = process.env.AAT_TEST_OPENSSL_PATH;
+  if (!path.isAbsolute(configured) || !existsSync(configured))
+    throw new Error(
+      "AAT_TEST_OPENSSL_PATH must identify an existing absolute local executable",
+    );
+  openssl = configured;
+} else if (process.platform === "win32") {
   // Git for Windows already ships OpenSSL; reuse it without changing PATH or
   // requiring a second installation for the existing local test workflow.
   const gitDirectory = execFileSync("git", ["--exec-path"], {
@@ -16,7 +24,16 @@ if (process.platform === "win32") {
     windowsHide: true,
   }).trim();
   const bundled = path.resolve(gitDirectory, "../../../usr/bin/openssl.exe");
-  if (existsSync(bundled)) openssl = bundled;
+  if (existsSync(bundled)) {
+    openssl = bundled;
+    // Git for Windows may require adjacent DLLs when launched outside Git Bash.
+    const pathKey =
+      Object.keys(process.env).find((key) => key.toLowerCase() === "path") ?? "Path";
+    opensslEnv = {
+      ...process.env,
+      [pathKey]: `${path.dirname(bundled)}${path.delimiter}${process.env[pathKey] ?? ""}`,
+    };
+  }
 }
 const directory = mkdtempSync(path.join(tmpdir(), "allied-runtime-tls-"));
 const keyPath = path.join(directory, "key.pem");
@@ -42,7 +59,12 @@ try {
       "-out",
       certPath,
     ],
-    { stdio: "ignore", timeout: 15_000, windowsHide: true },
+    {
+      stdio: ["ignore", "ignore", "pipe"],
+      env: opensslEnv,
+      timeout: 15_000,
+      windowsHide: true,
+    },
   );
   server = https.createServer(
     { key: readFileSync(keyPath), cert: readFileSync(certPath) },

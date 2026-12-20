@@ -96,6 +96,9 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           sku: suffix,
           categoryId: category.id,
           priceKobo: 101n,
+          // Synthetic Accounts classification for isolated tests only.
+          taxCategory: "STANDARD_7_5",
+          taxReviewedAt: new Date(),
         },
       });
       const item = {
@@ -962,6 +965,27 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       expect(await prisma.refund.count({ where: { paymentAttemptId: attempt.id } })).toBe(
         0,
       );
+      // The owning account retry must not invent cancellation authority either.
+      await cancelOriginal(f);
+      expect(await prisma.refund.count({ where: { paymentAttemptId: attempt.id } })).toBe(
+        0,
+      );
+      // The global worker must not infer buyer authority from account ownership.
+      const { OperationalAlertsWorker } =
+        await import("../../src/workers/operational-alerts.worker.js");
+      await new OperationalAlertsWorker().runOnce();
+      expect(await prisma.refund.count({ where: { paymentAttemptId: attempt.id } })).toBe(
+        0,
+      );
+      expect(
+        await prisma.operationalAlert.findUnique({
+          where: { key: `account-cancellation-refund:${f.order.id}` },
+        }),
+      ).toMatchObject({
+        category: "ACCOUNT_ORDER_REFUND_REVIEW",
+        resourceId: f.order.id,
+        resolvedAt: null,
+      });
     });
     it("reconciles the full actual unbound legacy cancellation refund after separate approval and bank checking", async () => {
       const f = await fixture(false, { legacy: true });
@@ -1179,9 +1203,56 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       };
     }
     it.each([false, true])(
-      "binds an actual %s guest alternative to its customer choice and explicit accepted unpaid order",
+      "preserves account alternative acceptance and rejects new guest quotations (guest=%s)",
       async (guest) => {
-        const f = await alternativeFixture(guest);
+        if (guest) {
+          const historical = await fixture(true);
+          const concern = (
+            await historical.service.raise(
+              historical.actor,
+              historical.order.id,
+              historical.body,
+              context,
+            )
+          ).items[0]!;
+
+          await historical.service.choose(
+            {
+              kind: "guest",
+              sessionToken: historical.access!.sessionToken,
+              csrfToken: historical.access!.csrfToken,
+            },
+            historical.order.id,
+            { ...choiceInput(concern.id), choice: "SUITABLE_ALTERNATIVE_REVIEW" },
+            context,
+          );
+
+          await expect(
+            new PartsQuotesService().issue(
+              historical.actor,
+              concern.enquiryId,
+              {
+                expectedRevision: 0,
+                productId: historical.order.items[0]!.productId,
+                quantity: 2,
+                unitPriceKobo: "200",
+                notes: "Synthetic historical guest alternative requiring review.",
+              },
+              randomUUID(),
+              context,
+            ),
+          ).rejects.toMatchObject({ statusCode: 409 });
+
+          expect(
+            await prisma.partsQuote.count({
+              where: { enquiryId: concern.enquiryId },
+            }),
+          ).toBe(0);
+
+          return;
+        }
+
+        const f = await alternativeFixture();
         expect(f.offered.supplyRemedyChoiceId).toBe(f.choice.id);
         expect(
           (
@@ -1744,7 +1815,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         }),
       ).rejects.toThrow(/technical assessment/);
     });
-    it("requires account and guest HTTP origin/CSRF, rejects mixed cookies and returns a safe no-store choice receipt", async () => {
+    it("enforces account CSRF and rejects retired guest requests without creating choices", async () => {
       const app = createApp({ checkReadiness: async () => undefined, rateLimit: 10000 });
       for (const guest of [false, true]) {
         const f = await fixture(guest);
@@ -1755,6 +1826,28 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         const cookie = guest
           ? `${purchaseCookieName}=${f.access!.sessionToken}`
           : f.buyer.cookie;
+
+        if (guest) {
+          for (const guestCookie of [cookie, `${cookie}; ${f.buyer.cookie}`]) {
+            const response = await request(app)
+              .post(path)
+              .set("Cookie", guestCookie)
+              .set("Origin", env.FRONTEND_URL[0]!)
+              .set("x-csrf-token", f.access!.csrfToken)
+              .send(input);
+
+            expect(response.status).toBe(410);
+            expect(response.headers["cache-control"]).toContain("no-store");
+          }
+
+          expect(
+            await prisma.orderSupplyRemedyChoice.count({
+              where: { orderId: f.order.id },
+            }),
+          ).toBe(0);
+
+          continue;
+        }
         expect(
           (
             await request(app)
@@ -1765,22 +1858,12 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
               .send(input)
           ).status,
         ).toBe(403);
-        if (guest)
-          expect(
-            (
-              await request(app)
-                .post(path)
-                .set("Cookie", `${cookie}; ${f.buyer.cookie}`)
-                .set("Origin", env.FRONTEND_URL[0]!)
-                .set("x-csrf-token", f.access!.csrfToken)
-                .send(input)
-            ).status,
-          ).toBe(409);
+
         const result = await request(app)
           .post(path)
           .set("Cookie", cookie)
           .set("Origin", env.FRONTEND_URL[0]!)
-          .set("x-csrf-token", guest ? f.access!.csrfToken : f.buyer.csrf)
+          .set("x-csrf-token", f.buyer.csrf)
           .send(input);
         expect(result.status, JSON.stringify(result.body)).toBe(200);
         expect(result.headers["cache-control"]).toContain("no-store");
@@ -2692,7 +2775,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           transfer,
           saved.refund.id,
           {
-            bankReference: "synthetic-affected-bank-reference",
+            bankReference: `synthetic-affected-${randomUUID()}`,
             transferredAt: (
               await prisma.$transaction((tx) => databaseClock(tx))
             ).toISOString(),
@@ -2856,7 +2939,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         });
 
         expect(JSON.stringify(proof)).not.toMatch(
-          /synthetic-affected-bank|Synthetic bank|accountNumber|evidenceObjectKey/,
+          /synthetic-affected-|Synthetic bank|accountNumber|evidenceObjectKey/,
         );
         await expect(
           prisma.$transaction((tx) => assertReviewedPurchasePayable(tx, f.order.id)),
@@ -3533,8 +3616,8 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       const guestDetail = await request(app)
         .get(`/api/v1/purchase/orders/${g.order.id}`)
         .set("Cookie", `${purchaseCookieName}=${g.access!.sessionToken}`);
-      expect(guestDetail.status, JSON.stringify(guestDetail.body)).toBe(200);
-      expect(guestDetail.body.data.supplyConcernCapabilityVersion).toBe(1);
+      expect(guestDetail.status, JSON.stringify(guestDetail.body)).toBe(410);
+      expect(guestDetail.headers["cache-control"]).toContain("no-store");
     });
   },
 );

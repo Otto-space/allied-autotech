@@ -1,5 +1,7 @@
 import { additionalInvoiceQuoteSelect } from "./service-invoice-context.js";
 import { prisma } from "../../config/database.js";
+import { env } from "../../config/env.js";
+import { newFinancialReportingScope } from "../organization/financial-reporting-scope.js";
 import { z } from "zod";
 import { servicePaymentReadSelect } from "./service-payment-summary.js";
 import { Prisma, type PrismaClient } from "../../generated/prisma/client.js";
@@ -23,6 +25,10 @@ export const invoiceSelect = {
   additionalQuote: { select: additionalInvoiceQuoteSelect },
   id: true,
   invoiceNumber: true,
+  statutoryInvoiceNumber: true,
+  statutorySequenceAllocatedAt: true,
+  supplyAt: true,
+  supplyEventBasis: true,
   currency: true,
   subtotalKobo: true,
   taxKobo: true,
@@ -352,7 +358,10 @@ export class BillingRepository {
     });
   }
   create(data: Prisma.InvoiceUncheckedCreateInput, client: DatabaseClient) {
-    return client.invoice.create({ data, select: invoiceSelect });
+    return client.invoice.create({
+      data: { ...data, reportingScope: newFinancialReportingScope(env.DEPLOYMENT_ENV) },
+      select: invoiceSelect,
+    });
   }
   transition(
     id: string,

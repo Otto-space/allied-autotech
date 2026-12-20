@@ -1,4 +1,8 @@
-import { testBranchCapacity, testCapability } from "../helpers/owner-policy.js";
+import {
+  testBranchCapacity,
+  testBranchResources,
+  testCapability,
+} from "../helpers/owner-policy.js";
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, describe, expect, it } from "vitest";
@@ -133,10 +137,16 @@ describe.skipIf(!runDatabaseTests)("Phase 5 service operations", () => {
         pricingType: "QUOTE_REQUIRED",
         priceKobo: null,
         durationMinutes: 60,
+        preparationMinutes: 0,
+        cleanupMinutes: 0,
       });
     expect(serviceResponse.status).toBe(201);
     expect(serviceResponse.body.data.priceKobo).toBeNull();
     const serviceId = serviceResponse.body.data.id as string;
+    await prisma.service.update({
+      where: { id: serviceId },
+      data: { taxCategory: "STANDARD_7_5", taxReviewedAt: new Date() },
+    });
 
     const publicService = await request(app).get(`/api/v1/public/services/${serviceId}`);
     expect(publicService.status).toBe(200);
@@ -150,6 +160,7 @@ describe.skipIf(!runDatabaseTests)("Phase 5 service operations", () => {
     });
     await testCapability(staff.id, "BOOKING_CONFIRM");
     await testBranchCapacity(branch.id, admin.id);
+    await testBranchResources(branch.id, admin.id, [serviceId], [staff.staffProfile!.id]);
     const appointment = new Date(Date.now() + 48 * 3_600_000);
     appointment.setUTCHours(10, 0, 0, 0);
     const scheduledAt = appointment.toISOString();
@@ -202,7 +213,7 @@ describe.skipIf(!runDatabaseTests)("Phase 5 service operations", () => {
         expectedVersion: 1,
         staffNotes: "Bay 2",
       });
-    expect(confirmed.status).toBe(200);
+    expect(confirmed.status, confirmed.body.error?.message).toBe(200);
     expect(confirmed.body.data.confirmedAt).toBeTruthy();
     expect(confirmed.body.data).not.toHaveProperty("depositPayment");
 
@@ -236,6 +247,8 @@ describe.skipIf(!runDatabaseTests)("Phase 5 service operations", () => {
         slug: `sensor-${randomUUID().slice(0, 8)}`,
         sku: `P5-${randomUUID().slice(0, 8)}`,
         priceKobo: 125_000n,
+        taxCategory: "STANDARD_7_5",
+        taxReviewedAt: new Date(),
       },
     });
     const quoteDraft = await request(app)
@@ -299,9 +312,14 @@ describe.skipIf(!runDatabaseTests)("Phase 5 service operations", () => {
     expect(revisedCustomerList.body.data.items).toEqual([
       expect.objectContaining({ id: bookingId, quotes: [] }),
     ]);
-    const issued = await request(app)
+    const selfApproval = await request(app)
       .post(`/api/v1/staff/bookings/${bookingId}/quotes/${quoteId}/issue`)
       .set(mutation(staffSession))
+      .send({ expectedRevision: 0 });
+    expect(selfApproval.status).toBe(403);
+    const issued = await request(app)
+      .post(`/api/v1/staff/bookings/${bookingId}/quotes/${quoteId}/issue`)
+      .set(mutation(adminSession))
       .send({ expectedRevision: 0 });
     expect(issued.status).toBe(200);
     expect(issued.body.data.status).toBe("ISSUED");

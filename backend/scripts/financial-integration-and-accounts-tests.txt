@@ -1,0 +1,36 @@
+# Recovered from the V3 Financial-Integration-And-Accounts-Tests execution's
+# Vitest-Results.json, 18 December 2026. Keep existing per-file opt-in gates.
+tests/api/accounts-report-boundaries.test.ts
+tests/integration/database-runtime-role.test.ts
+tests/integration/database-schema-safety.test.ts
+tests/integration/finance-access.test.ts
+tests/integration/owner-booking-policy.test.ts
+tests/integration/owner-refund-controls.test.ts
+tests/integration/parts-quotation-journey.test.ts
+tests/integration/payment-attempt-exclusivity.test.ts
+tests/integration/payment-capture-accounting.test.ts
+tests/integration/payment-initialization-race.test.ts
+tests/integration/payment-reconciliation.test.ts
+tests/integration/payment-target-concurrency.test.ts
+tests/integration/refund-dispatch-boundary.test.ts
+tests/integration/refund-observation-integrity.test.ts
+tests/integration/refund-poll-ownership.test.ts
+tests/integration/refund-processing.test.ts
+tests/integration/refund-timing-policy.test.ts
+tests/integration/service-payment-stages.test.ts
+tests/integration/webhook-financial-ownership.test.ts
+tests/integration/work-finance-policy.test.ts
+tests/integration/work-invoice-detail.test.ts
+tests/integration/work-invoices.test.ts
+tests/integration/work-payment-exceptions.test.ts
+tests/integration/work-payments.test.ts
+tests/integration/work-refund-timing.test.ts
+tests/integration/work-refunds.test.ts
+tests/integration/workforce-finance.test.ts
+tests/unit/accounts-report-access.test.ts
+tests/unit/accounts-report.test.ts
+tests/unit/customer-booking-invoices.test.ts
+tests/unit/financial-documents.test.ts
+tests/unit/invoice-identifiers.test.ts
+tests/unit/vat-calculator.test.ts
+tests/unit/workforce-finance-filters.test.ts

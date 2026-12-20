@@ -97,6 +97,9 @@ export async function fixture() {
       slug: randomUUID(),
       sku: randomUUID(),
       priceKobo: 10000n,
+      // Synthetic Accounts classification for isolated tests only.
+      taxCategory: "STANDARD_7_5",
+      taxReviewedAt: new Date(),
     },
   });
   const inventory = await prisma.inventory.create({

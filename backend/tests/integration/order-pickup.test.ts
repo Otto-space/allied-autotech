@@ -683,7 +683,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       });
       await expect(f.issue()).rejects.toMatchObject({ statusCode: 403 });
     });
-    it("keeps guest collection access private and separate from customer accounts", async () => {
+    it("retires guest collection access and preserves customer account isolation", async () => {
       const f = await fixture(true),
         secret = await f.issue();
       const app = createApp({ checkReadiness: async () => undefined, rateLimit: 10000 });
@@ -691,7 +691,8 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       const read = await request(app)
         .get(`/api/v1/purchase/orders/${f.order.id}/pickup`)
         .set("Cookie", `${purchaseCookieName}=${f.access!.sessionToken}`);
-      expect(read.status, JSON.stringify(read.body)).toBe(200);
+      expect(read.status, JSON.stringify(read.body)).toBe(410);
+      expect(read.headers["cache-control"]).toContain("no-store");
       expect(JSON.stringify(read.body)).not.toContain(secret.pickupCode!);
       const account = await request(app)
         .get(`/api/v1/customers/orders/${f.order.id}/pickup`)
@@ -703,7 +704,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           "Cookie",
           `${purchaseCookieName}=${f.access!.sessionToken}; ${f.customer.cookie}`,
         );
-      expect(mixed.status).toBe(409);
+      expect(mixed.status).toBe(410);
     });
     it("enforces HTTP CSRF/current MFA and explicit physical-handover acknowledgement", async () => {
       const f = await fixture(),

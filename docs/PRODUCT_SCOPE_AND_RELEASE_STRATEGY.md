@@ -35,6 +35,17 @@ Mobile companion application, paid vehicle reservations, online vehicle transact
 
 ## Engineering priorities
 
+### Account-only purchasing decision — 19 December 2026
+
+New parts purchases and purchasing quotations require an authenticated customer
+account and server-verified ownership. Guest purchase entry points are retired,
+including direct guest API calls. Public browsing, vehicle enquiries and service
+enquiries remain available under their existing release gates. Preserve historical
+guest financial records, audit and internal settlement/refund/reconciliation;
+retirement is not authority to delete records or abandon existing obligations.
+Deferred source is not an active product entitlement. This decision does not
+activate checkout, live providers or external accounting integration.
+
 P1 production readiness; P2 shared design and Premium Midnight dashboards; P3 public experience; P4 customer experience; P5 internal operations; P6 workflow simplification; P7 engineering optimization. These are backlog categories, not a mandate to finish all possible work before release. Complete only Scope 2 blockers and essential refinements for the initial release. Preserve approved Midnight design: charcoal rail, midnight header and overlay, 60px header, 80px desktop rail, 288px overlay, 1024px breakpoint, visible label Admin rather than Administration. Preserve routes and permissions.
 
 ## Scope register and acceptance
