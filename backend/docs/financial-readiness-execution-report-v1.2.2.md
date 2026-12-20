@@ -126,3 +126,78 @@ The previous working-tree provenance, invoice and VAT changes and new files
 remain part of the candidate. No commit, push, merge, release, staging or
 production modification, provider activation, refund execution, financial posting
 or external accounting integration took place.
+
+## 19 December — account-only retirement validation continuation
+
+Backend unit/API: 1365 passed, zero failed/skipped, 153 files. Lint and typing
+passed. New guest payment service guard closes alternate callers before persistence
+or providers. Shared synthetic aftercare products carry Accounts tax classification;
+historical financial amounts and applied migrations remain untouched. OpenAPI
+465 paths, route coverage 545 operations, secret guard 4242 files passed.
+Frontend types/inventory regenerated. Full frontend pipeline, browser regression
+and isolated database/legacy-suite reconciliation remain unfinished. No signed
+candidate submitted, no new CI run, no merge/deployment or live activation.
+Baseline financial-fixture-contract succeeded in run 50493598444; database-contract
+failed there. Baseline success does not accept the uncommitted candidate.
+See the latest site completion tracker checkpoint. Production remains NO-GO.
+
+## 20 December 2026 — local regression and pre-signing source review
+
+Evidence from the isolated local candidate before this review's additional
+corrections: 171/171 purchasing and supply regression tests (11 files, no
+skips); restricted runtime/schema safety 2/2, reconciliation 28/28 and
+persistent provenance 30/30 on the earlier dedicated reconciliation target.
+Backend unit/API 1,365/1,365 (153 files), schema and migration history,
+secret guard, typechecks, lint, OpenAPI, route coverage and compilation
+passed. Frontend 1,709 passed (252 files); 12 opt-in visual audit tests
+were skipped by configuration, not counted as passed; lint, typecheck and
+production build passed. Completed focused HTTP retirement browser run:
+11/11; ten selected authenticated browser regression cases passed across
+two runs after fixture repair. Full TLS/cross-browser and hosted staging
+acceptance remain separate. Git diff whitespace passed. Whole-candidate
+validation passed 15 of 17 commands; backend formatting reported 45
+files (10 already changed, 35 unchanged from baseline), frontend formatting
+reported two generated documentation files. Final formatting is open.
+
+Source review of archive SHA256
+1edc0e69a755c2b5a8183ef27b73b9e2a442d7cc36dce046d5259e96d27ce75e
+at baseline bda3c4c78d2720ac225b41d48ce73ddfcd6e2169 identified a second
+cancellation refund caller and a CI coverage gap. The proposed closure
+centralizes the buyer-cancellation evidence requirement in the shared
+helper, retains worker manual-review escalation, extends the existing
+negative supply and historical account tests to cover direct retries, and
+restores the six rewritten purchasing suites to isolated CI. The changed
+synthetic reference privacy assertion tracks the new unique prefix.
+
+Five obsolete guest-only browser suites are replaced with explicit
+retirement assertions; the account-cookie routing test and separate
+authenticated payment, invoice, order, quotation, aftercare and supply
+regressions are retained. Both retirement project selections include the
+rewritten suites. These corrections must be compiled and rerun before
+claiming acceptance of the new diff. No test results are carried forward
+as evidence for an unexecuted correction. No migration, policy publication,
+live provider operation or production/staging change is authorized.
+
+Final signed commit, exact-SHA CI, CODEOWNERS/review governance, full
+authenticated staging acceptance and explicit release authorization remain
+pending. Production remains NO-GO.
+
+## 20 December 2026 - local source-closure acceptance
+
+After the shared refund authority check was centralized, the isolated loopback
+purchasing/supply run completed at 19:10 Africa/Lagos: 11 files, 171 tests passed,
+zero failed or skipped (426.84 s). Staff cancellation retry and historical account
+missing-buyer-audit regression cases passed. Secret guard passed for 4,284
+non-ignored files. Earlier same-candidate unit/API run: 1,365/1,365; frontend
+1,709 ordinary tests plus 12 opt-in visual audits passed across runs; expanded
+retirement Playwright project 26/26. Backend and frontend builds passed.
+Whole-candidate formatting, lint, typing and script validation passed after
+formatting cleanup; Git whitespace validation passed. The 34 baseline formatting
+targets were verified against Prettier output from the reviewed HEAD (33 content
+diffs, one normalization-only entry). Earlier isolated financial acceptance:
+runtime/schema safety 2/2, reconciliation 28/28, persistent provenance 30/30.
+
+These are local results across completed runs, not a GitHub CI or hosted staging
+approval. Full TLS/cross-browser, exact signed-commit CI, review governance,
+authenticated staging and separate production authorization remain outstanding.
+Root-generated node_modules caches are excluded. Production remains NO-GO.

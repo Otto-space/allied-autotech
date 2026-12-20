@@ -19,7 +19,11 @@ import { WorkforceAccessService } from "./workforce-access.service.js";
 import { WorkforceDirectoryService } from "./workforce-directory.service.js";
 import { WorkforceWorkService } from "./workforce-work.service.js";
 import { projectWorkforceMutationReceipt } from "./workforce-receipts.js";
-import { accountsCsvQuerySchema, accountsPdfQuerySchema, accountsQuerySchema } from "./accounts-report.schemas.js";
+import {
+  accountsCsvQuerySchema,
+  accountsPdfQuerySchema,
+  accountsQuerySchema,
+} from "./accounts-report.schemas.js";
 import * as schemas from "./workforce.schemas.js";
 
 import { TeamAccessService } from "./team-access.service.js";
@@ -300,9 +304,27 @@ export const workforceRouteDefinitions = [
     schemas.workforceFinanceSummaryQuerySchema,
     empty,
   ],
-  ["get", "/staff/workforce/finance/accounts", "accountsReport", accountsQuerySchema, empty],
-  ["get", "/staff/workforce/finance/accounts/csv", "accountsCsv", accountsCsvQuerySchema, empty],
-  ["get", "/staff/workforce/finance/accounts/pdf", "accountsPdf", accountsPdfQuerySchema, empty],
+  [
+    "get",
+    "/staff/workforce/finance/accounts",
+    "accountsReport",
+    accountsQuerySchema,
+    empty,
+  ],
+  [
+    "get",
+    "/staff/workforce/finance/accounts/csv",
+    "accountsCsv",
+    accountsCsvQuerySchema,
+    empty,
+  ],
+  [
+    "get",
+    "/staff/workforce/finance/accounts/pdf",
+    "accountsPdf",
+    accountsPdfQuerySchema,
+    empty,
+  ],
   [
     "get",
     "/staff/workforce/finance/:id",
@@ -518,7 +540,10 @@ export function createWorkforceRouter(): Router {
           break;
         case "bookingQuotation":
           res.set("Cache-Control", "private, no-store");
-          data = await new ServiceOperationsService().workforceQuotationBooking(actor, id);
+          data = await new ServiceOperationsService().workforceQuotationBooking(
+            actor,
+            id,
+          );
           break;
         case "bookingAlternativeOptions":
           res.set("Cache-Control", "private, no-store");
@@ -688,15 +713,31 @@ export function createWorkforceRouter(): Router {
         case "accountsReport":
         case "accountsCsv":
         case "accountsPdf": {
-          const filters = action === "accountsPdf" ? accountsPdfQuerySchema.parse(req.query) : accountsQuerySchema.parse(req.query);
-          const format = action === "accountsCsv" ? "csv" : action === "accountsPdf" ? "pdf" : undefined;
-          const invoice = "invoice" in filters && typeof filters.invoice === "string" ? filters.invoice : undefined;
-          const report = await work.accountsReport(actor, { ...filters, ...(invoice ? { invoice } : format ? { format } : {}) }, ctx);
+          const filters =
+            action === "accountsPdf"
+              ? accountsPdfQuerySchema.parse(req.query)
+              : accountsQuerySchema.parse(req.query);
+          const format =
+            action === "accountsCsv"
+              ? "csv"
+              : action === "accountsPdf"
+                ? "pdf"
+                : undefined;
+          const invoice =
+            "invoice" in filters && typeof filters.invoice === "string"
+              ? filters.invoice
+              : undefined;
+          const report = await work.accountsReport(
+            actor,
+            { ...filters, ...(invoice ? { invoice } : format ? { format } : {}) },
+            ctx,
+          );
           if (report.file !== null && (format || invoice)) {
             const name = invoice
               ? `invoice-${invoice.replace(/[^a-z0-9_-]/gi, "-")}.pdf`
               : `allied-${filters.section}-${filters.from}-${filters.to}.${format}`;
-            res.set("X-Content-Type-Options", "nosniff")
+            res
+              .set("X-Content-Type-Options", "nosniff")
               .attachment(name)
               .type(format === "csv" ? "text/csv; charset=utf-8" : "application/pdf")
               .send(report.file);
@@ -775,8 +816,11 @@ export function createWorkforceRouter(): Router {
       ...(path.startsWith("/staff/workforce/finance") ? [privateNoStore] : []),
       authenticate(),
       path.startsWith("/admin/") ? requireAdministrator : requireStaff,
-      ...(method !== "get" ? [requireCsrf, createSensitiveRateLimit(30)] :
-        action === "accountsCsv" || action === "accountsPdf" ? [createSensitiveRateLimit(30)] : []),
+      ...(method !== "get"
+        ? [requireCsrf, createSensitiveRateLimit(30)]
+        : action === "accountsCsv" || action === "accountsPdf"
+          ? [createSensitiveRateLimit(30)]
+          : []),
       validate({
         params,
         query: method === "get" ? schema : empty,

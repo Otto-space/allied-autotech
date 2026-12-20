@@ -73,7 +73,10 @@ import type {
   BookingAlternativeInput,
   BookingAlternativeResponseInput,
 } from "./service-operations.schemas.js";
-import { calculateSupplyTax, type SupplyTaxCategory } from "../policies/vat-calculator.js";
+import {
+  calculateSupplyTax,
+  type SupplyTaxCategory,
+} from "../policies/vat-calculator.js";
 import { assessBookingDepositCancellation } from "./booking-cancellation-policy.js";
 import { requestEarlyBookingDepositRefundReview } from "../payments/refund-workflow.js";
 import { bookingReminderMinutes, reminderSchedule } from "./booking-reminder-schedule.js";
@@ -2406,7 +2409,11 @@ export class ServiceOperationsService {
           data: { status: "CANCELLED", cancelledAt: now },
         });
       if (approvedDepositDisposition === "FULL_REFUND_REVIEW")
-        await requestEarlyBookingDepositRefundReview(transaction, booking.id, actor.userId);
+        await requestEarlyBookingDepositRefundReview(
+          transaction,
+          booking.id,
+          actor.userId,
+        );
       await cancelPendingReminders(transaction, id);
       await transaction.bookingRescheduleRequest.updateMany({
         where: { bookingId: id, status: "PENDING" },
@@ -3380,7 +3387,10 @@ export class ServiceOperationsService {
       const staff = await this.repository.staffProfile(actor.userId, transaction);
       if (staff === null) throw serviceOperationForbidden();
       const expiresAt = this.futureExpiry(input.expiresAt);
-      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(
+        booking.serviceId,
+        transaction,
+      );
       const lines = this.taxPricedLines(
         await this.priceLines(input.items, transaction, serviceTaxCategory),
       );
@@ -3424,7 +3434,11 @@ export class ServiceOperationsService {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
       await this.assertManagedQuotationDuty(transaction, actor, "QUOTATION_PREPARE");
-      const booking = await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
+      const booking = await this.lockAuthorizedStaffBooking(
+        actor,
+        bookingId,
+        transaction,
+      );
       const quote = await this.repository.quote(quoteId, bookingId, transaction);
       if (quote === null) throw serviceOperationNotFound();
       if (quote.status !== "DRAFT") throw invalidServiceTransition();
@@ -3435,7 +3449,10 @@ export class ServiceOperationsService {
         );
       const staff = await this.repository.staffProfile(actor.userId, transaction);
       if (staff === null) throw serviceOperationForbidden();
-      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(
+        booking.serviceId,
+        transaction,
+      );
       const lines = this.taxPricedLines(
         await this.priceLines(input.items, transaction, serviceTaxCategory),
       );
@@ -3496,7 +3513,9 @@ export class ServiceOperationsService {
       // were granted. Owner/admin reviewers without staff profiles remain eligible.
       if (actor.role === "STAFF") {
         const reviewer = await this.repository.staffProfile(actor.userId, transaction);
-        if (!isIndependentQuotationReviewer(reviewer?.id ?? null, quote.createdByStaff.id))
+        if (
+          !isIndependentQuotationReviewer(reviewer?.id ?? null, quote.createdByStaff.id)
+        )
           throw serviceOperationForbidden();
       }
       if (
@@ -3625,7 +3644,10 @@ export class ServiceOperationsService {
         throw invalidServiceTransition();
       if (booking.version !== input.expectedBookingVersion) throw staleServiceOperation();
       const agreement = await agreedServiceWork(transaction, bookingId);
-      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(
+        booking.serviceId,
+        transaction,
+      );
       const lines = agreement
         ? priceAgreedWorkInputs(agreement.lines, input.items)
         : await this.priceLines(input.items, transaction, serviceTaxCategory);
@@ -3665,7 +3687,11 @@ export class ServiceOperationsService {
   ) {
     assertPrivilegedActor(actor);
     return this.database.$transaction(async (transaction) => {
-      const booking = await this.lockAuthorizedStaffBooking(actor, bookingId, transaction);
+      const booking = await this.lockAuthorizedStaffBooking(
+        actor,
+        bookingId,
+        transaction,
+      );
       const existing = await this.repository.workOrder(
         workOrderId,
         bookingId,
@@ -3677,7 +3703,10 @@ export class ServiceOperationsService {
       const agreement = input.addItems
         ? await agreedServiceWork(transaction, bookingId)
         : null;
-      const serviceTaxCategory = await this.bookingTaxCategory(booking.serviceId, transaction);
+      const serviceTaxCategory = await this.bookingTaxCategory(
+        booking.serviceId,
+        transaction,
+      );
       const lines =
         input.addItems === undefined
           ? undefined

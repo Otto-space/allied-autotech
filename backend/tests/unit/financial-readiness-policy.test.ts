@@ -11,9 +11,9 @@ const stagingPolicy = {
   discountTreatment: "BEFORE_VAT",
   deliveryTaxable: false,
   invoiceName: "Allied AutoTech",
-  invoiceAddress:
-    "133 Stadium Road, Port Harcourt, Rivers State, Nigeria",
-  paymentTerms: "Payment is due before collection unless a written quote states otherwise.",
+  invoiceAddress: "133 Stadium Road, Port Harcourt, Rivers State, Nigeria",
+  paymentTerms:
+    "Payment is due before collection unless a written quote states otherwise.",
   applicability: "LINE_LEVEL",
   statutoryInvoiceReady: false,
 };

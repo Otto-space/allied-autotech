@@ -96,7 +96,10 @@ test("disabled payments need no provider key and cannot enable reconciliation or
     }
   }
   input.values.PAYSTACK_SECRET_KEY = "sk_live_synthetic";
-  assert.throws(() => renderSpec(template, input, manifest, keys), /empty Paystack credentials/);
+  assert.throws(
+    () => renderSpec(template, input, manifest, keys),
+    /empty Paystack credentials/,
+  );
   input.paystackMode = "live";
   assert.throws(() => renderSpec(template, input, manifest, keys), /disabled or test/);
 });

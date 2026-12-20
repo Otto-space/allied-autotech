@@ -4,7 +4,8 @@ import { calculateSupplyTax } from "../../src/modules/policies/vat-calculator.js
 const line = (
   id: string,
   subtotalKobo: bigint,
-  taxCategory: "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED" = "STANDARD_7_5",
+  taxCategory:
+    "STANDARD_7_5" | "ZERO_RATED_0" | "EXEMPT" | "UNCLASSIFIED" = "STANDARD_7_5",
 ) => ({
   id,
   quantity: 1,
@@ -26,7 +27,9 @@ describe("line-level Nigerian VAT calculation", () => {
       });
       expect(
         calculateSupplyTax(
-          lines.map((item, index) => (index < 6 ? item : { ...item, taxCategory: category })),
+          lines.map((item, index) =>
+            index < 6 ? item : { ...item, taxCategory: category },
+          ),
         ),
       ).toMatchObject({
         standardRatedBaseKobo: 63_850_000n,
@@ -75,9 +78,9 @@ describe("line-level Nigerian VAT calculation", () => {
     expect(result.discountKobo).toBe(500_001n);
     expect(result.netSupplyKobo).toBe(1_000_000n);
     expect(result.taxKobo).toBe(50_000n);
-    expect(result.lines.reduce((sum, item) => sum + item.discountAllocationKobo, 0n)).toBe(
-      500_001n,
-    );
+    expect(
+      result.lines.reduce((sum, item) => sum + item.discountAllocationKobo, 0n),
+    ).toBe(500_001n);
     expect(result.lines.reduce((sum, item) => sum + item.grossKobo, 0n)).toBe(
       result.totalKobo,
     );

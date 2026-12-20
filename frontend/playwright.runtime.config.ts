@@ -7,6 +7,17 @@ export default defineConfig({
   testDir: "./tests/e2e",
   projects: [
     {
+      name: "purchase-retirement",
+      testMatch: [
+        "purchase-retirement.spec.ts",
+        "purchase-guest.spec.ts",
+        "purchase-guest-aftercare.spec.ts",
+        "purchase-guest-documents.spec.ts",
+        "purchase-guest-quotes.spec.ts",
+        "purchase-guest-expiry.spec.ts",
+      ],
+    },
+    {
       name: "brand-palette",
       testMatch: ["colour-states.spec.ts"],
     },
@@ -210,14 +221,14 @@ export default defineConfig({
       testMatch: [
         "customer-garage-quality.spec.ts",
         "work-invoice-detail.spec.ts",
-        "purchase-guest-documents.spec.ts",
+        "invoice-detail-quality.spec.ts",
         "customers-care.spec.ts",
         "product-extras.spec.ts",
         "order-detail-quality.spec.ts",
         "learning-interactions.spec.ts",
         "about-evidence.spec.ts",
       ],
-      grep: /short modal|pending save prevents|download is version-bound|guest invoice download|reviews authoritative|populated gallery|dialog closes with Escape|cancellation in flight|Practice feedback|Allie revalidation|About principles/,
+      grep: /short modal|pending save prevents|download is version-bound|invoice document remains readable|downloads the authenticated invoice PDF|offers private link|native sharing|account changes discard|mismatched invoice identity|sharing remains keyboard accessible|reviews authoritative|populated gallery|dialog closes with Escape|cancellation in flight|Practice feedback|Allie revalidation|About principles/,
     },
     ...(["firefox", "webkit"] as const).map((browserName) => ({
       name: `responsive-${browserName}`,

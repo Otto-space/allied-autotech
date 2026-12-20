@@ -6,6 +6,13 @@ Integrated source, business approval, hosted enablement and acceptance are separ
 
 ## Release register
 
+19 December purchasing decision: new parts purchases and purchasing quotations
+are account-only. Guest API routes and legacy purchase pages are retired; public
+browsing and enquiries remain. Historical guest records and internal financial
+closure are retained. Independent live-payment and policy gates remain unchanged.
+Current uncommitted candidate evidence is recorded in the site completion tracker;
+the historical assessment SHA above is not exact-candidate CI evidence.
+
 | Capability | Scope / disposition | Intended availability | Evidence / control | Remaining gate |
 |---|---|---|---|---|
 | Public site, service/parts/vehicle catalogues | 1 KEEP + IMPROVE | Public | Public launch middleware; historical catalogue release | Exact-candidate responsive and public smoke |

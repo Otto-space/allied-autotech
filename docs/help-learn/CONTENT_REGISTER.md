@@ -1049,3 +1049,13 @@ guide eligibility and publication controls remain unchanged; it does not grant
 the provenance capability or link unauthorized users to a privileged action.
 New workflow API/component evidence and pending database/hosted acceptance are
 recorded in the Batch 2 candidate review and site completion tracker.
+
+### 19 December — account-only purchasing and regression reconciliation
+
+Public parts guidance follows authenticated account purchasing; retired guest
+access must not be presented as a current purchase option. Internal guidance for
+historical guest obligations remains necessary and does not grant guest access.
+Financial-policy-work v11 remains restricted by its existing eligibility gate.
+Three stale unit expectations were updated to v11 while retaining their invoice,
+VAT, agreement and permission assertions; the provenance capability boundary is
+explicitly asserted. No learning feature flag or review permission was enabled.

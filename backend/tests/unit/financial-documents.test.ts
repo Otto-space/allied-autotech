@@ -76,7 +76,9 @@ export const snapshot: InvoiceSnapshot = {
   detailBasis: "SNAPSHOT",
 };
 it("requires classified and reconciled tax amounts before issuing a draft", () => {
-  expect(() => assertIssuableInvoiceSnapshot(snapshot, invoice)).toThrow(/classification/);
+  expect(() => assertIssuableInvoiceSnapshot(snapshot, invoice)).toThrow(
+    /classification/,
+  );
   const classified: InvoiceSnapshot = {
     ...snapshot,
     lines: snapshot.lines.map((item) => {
@@ -95,7 +97,9 @@ it("requires classified and reconciled tax amounts before issuing a draft", () =
   };
   expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).not.toThrow();
   classified.lines[0]!.taxableBaseKobo = "0";
-  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).toThrow(/inconsistent/);
+  expect(() => assertIssuableInvoiceSnapshot(classified, invoice)).toThrow(
+    /inconsistent/,
+  );
 });
 
 const document: InvoiceDocument = {

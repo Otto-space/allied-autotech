@@ -9,7 +9,9 @@ export const documentLineSchema = z.object({
   quantity: z.number().int().min(1).max(1_000_000),
   unitPriceKobo: money,
   subtotalKobo: money,
-  taxCategory: z.enum(["STANDARD_7_5", "ZERO_RATED_0", "EXEMPT", "UNCLASSIFIED"]).optional(),
+  taxCategory: z
+    .enum(["STANDARD_7_5", "ZERO_RATED_0", "EXEMPT", "UNCLASSIFIED"])
+    .optional(),
   taxRateBasisPoints: z.number().int().min(0).max(750).optional(),
   discountAllocationKobo: money.optional(),
   taxableBaseKobo: money.optional(),

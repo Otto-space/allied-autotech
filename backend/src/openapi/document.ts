@@ -31,7 +31,6 @@ import { registerOverviewOpenApi } from "../modules/overview/overview.openapi.js
 import { registerOwnerPolicyOpenApi } from "../modules/policies/policies.openapi.js";
 import { registerWorkforceOpenApi } from "../modules/organization/workforce.openapi.js";
 import { registerProvenanceOpenApi } from "../modules/organization/provenance.openapi.js";
-import { registerPurchaseOpenApi } from "../modules/orders/purchase.openapi.js";
 
 export interface OpenApiDocumentOptions {
   sessionCookieName: string;
@@ -54,7 +53,7 @@ export function createOpenApiDocument(options: OpenApiDocumentOptions) {
   registerServiceOperationsOpenApi(registry);
   registerServiceDiscoveryOpenApi(registry);
   registerOrdersOpenApi(registry);
-  registerPurchaseOpenApi(registry);
+
   registerPromotionsOpenApi(registry);
   registerBillingOpenApi(registry);
   registerVehiclesOpenApi(registry);

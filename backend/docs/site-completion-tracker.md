@@ -16786,3 +16786,172 @@ manual-dispatch and credential-separation assertions passed. actionlint is not
 installed; no dependency installation or GitHub Actions execution was performed.
 No test suite rerun, commit, push, merge or deployment. Exact-candidate CI and
 review governance remain pending; production NO-GO.
+
+### 19 December 2026 — guest transaction surface retired, validation in progress
+
+Owner explicitly requested removal of all guest transaction handling. The guest
+purchase router now returns 410 before dispatching any handler, including access,
+orders, payments, quotations, documents and aftercare. /purchase pages redirect
+to login via the shared layout. The shared checkout service rejects the guest
+principal before creating orders. Deferred implementation and historical database
+records remain preserved; internal settlement/refund/reconciliation workers are
+not disabled. Eight direct guest API rejection cases passed. No migration, data
+deletion, commit, push or deployment occurred. Broader retirement remains in
+progress: obsolete navigation/OpenAPI/learning guidance and positive acceptance
+tests require reconciliation, followed by complete requested local and CI checks.
+Do not describe this checkpoint as full CI completion. Production NO-GO.
+
+### 19 December 2026 — Customer-only purchasing acceptance
+
+Guest purchasing is retired from the active product scope.
+All 30 legacy guest purchase API operations return HTTP 410.
+The active API contract contains 545 documented operations.
+Authenticated customer accounts are required for new purchases
+and newly issued parts quotations.
+
+Local validation:
+- Backend targeted regression tests: 64 passed.
+- Frontend unit tests: 1,709 passed, 12 skipped.
+- Frontend and backend lint/typecheck: passed.
+- Fresh isolated PostgreSQL migration replay: 140 migrations.
+- Database history and Prisma schema comparison: passed.
+- Customer-only purchase integration: 5 passed.
+- Historical guest ownership and isolation: 8 passed.
+- Guest API retirement: 30 passed.
+- Combined isolated acceptance: 43 passed, zero failures.
+
+Isolated acceptance database:
+aat_customer_purchase_20261219_224607_a2990651_test
+
+The hosted CI purchasing step now targets the customer-only
+contract, historical ownership, deferred access lifecycle and
+retired API rejection suites. Independent payment, refund and
+reconciliation checks remain required. The dedicated financial
+fixture contract and its privilege separation are unchanged.
+
+Obsolete positive guest purchasing suites remain preserved
+pending final test reconciliation, including migration of any
+unique historical settlement and security coverage.
+Hosted CI and authenticated staging acceptance remain pending.
+No production authorization, deployment or data deletion.
+Production remains NO-GO.
+
+### 19 December 2026 — regression reconciliation validation blocked
+
+Preserved the existing uncommitted retirement/remediation changes. Added
+frontend/tests/e2e/purchase-retirement.spec.ts: nine explicit redirect/routing
+cases spanning retired guest pages and anonymous/account cart entry. These cases
+are authored, not executed; account-cookie routing is not authenticated acceptance.
+Current inspection found legacy mixed guest E2E/integration suites still requiring
+coverage reconciliation; they have not been removed or skipped. Existing recorded
+43-case isolated acceptance and 1709 frontend passes/12 skips are prior evidence,
+not new results from this checkpoint. OpenAPI validation passed for 465 paths.
+New backend and contract-validation commands were stopped by automatic approval
+review for attempted telemetry to untrusted external endpoints with unknown
+payload, potentially repository/environment metadata. No workaround attempted.
+Complete validation, exact-candidate signing/push and CI remain blocked. No commit,
+push, merge or deployment performed. Production NO-GO.
+
+### 19 December 2026 — telemetry authorized, regression checks resumed
+
+Owner authorized the previously rejected validation telemetry. Backend lint and
+typecheck passed after removing an obsolete release-flag import. The first full
+unit/API run found seven failures (stale guide versions/guest contract and direct
+guest payment calls); these were corrected without removing financial assertions.
+Fresh full unit/API run: 153 files, 1365 passed, zero failed or skipped. JSON:
+backend/.tmp/guest-retirement-unit-api.json, independently read success=true.
+Direct guest payment intent/initialize/verify now reject 410 before DB/provider
+access, proven with a database proxy that throws on access. Retired API/direct
+service coverage totals 33 cases. Shared aftercare product fixtures now have
+explicit synthetic Accounts VAT classification; historical order amounts remain
+unchanged. Current OpenAPI export/validation: 465 paths; route coverage: 545
+operations and four infrastructure routes; secret guard: 4242 files; frontend
+types and operation inventory regenerated. Frontend full pipeline has passed
+formatting/lint/typecheck and is still running tests; its build/E2E are unverified.
+
+Baseline remote SHA still bda3c4c78d2720ac225b41d48ce73ddfcd6e2169. Live baseline
+CI run 50493598444: financial-fixture-contract success, database-contract failure
+at the obsolete guest access step. Secret guard run 50493598446 success. These
+are baseline evidence only, not CI acceptance of current uncommitted source.
+SSH format and ssh-ed25519 public-key algorithm verified. No commit or push.
+
+Local DB_PASSWORD, TEST_DB_ADMIN_PASSWORD and TEST_DB_SAFETY_PASSWORD are absent
+from this session. Await approved local credential setup before database writes.
+Legacy mixed guest suites and financial/browser coverage migration remain open;
+none were indiscriminately deleted or skipped. Production NO-GO.
+
+### 19 December 2026 — resumed validation result
+
+Full backend unit/API: 1365 passed, zero failed/skipped. Full frontend pipeline:
+format/lint/typecheck passed; 1709 unit tests passed, 12 conditional visual-audit
+tests skipped; optimized build and standalone postbuild passed. Nine retirement
+HTTP cases emitted PASS, but Playwright teardown did not complete and the runner
+was interrupted; this is not a completed green E2E gate. Shared full browser
+harness failed before tests because the local OpenSSL TLS helper could not start.
+The focused HTTP config does not remove or pass the retained full TLS gates.
+
+See guest-purchasing-retirement-execution-20261219.md for exact results, baseline
+GitHub run IDs, changed areas and remaining blockers. Legacy mixed-suite migration
+and isolated DB checks still need completion with approved private credentials.
+No candidate commit/push until all local gates pass. Production remains NO-GO.
+
+## 20 December 2026 — local regression and pre-signing source review
+
+Evidence from the isolated local candidate before this review's additional
+corrections: 171/171 purchasing and supply regression tests (11 files, no
+skips); restricted runtime/schema safety 2/2, reconciliation 28/28 and
+persistent provenance 30/30 on the earlier dedicated reconciliation target.
+Backend unit/API 1,365/1,365 (153 files), schema and migration history,
+secret guard, typechecks, lint, OpenAPI, route coverage and compilation
+passed. Frontend 1,709 passed (252 files); 12 opt-in visual audit tests
+were skipped by configuration, not counted as passed; lint, typecheck and
+production build passed. Completed focused HTTP retirement browser run:
+11/11; ten selected authenticated browser regression cases passed across
+two runs after fixture repair. Full TLS/cross-browser and hosted staging
+acceptance remain separate. Git diff whitespace passed. Whole-candidate
+validation passed 15 of 17 commands; backend formatting reported 45
+files (10 already changed, 35 unchanged from baseline), frontend formatting
+reported two generated documentation files. Final formatting is open.
+
+Source review of archive SHA256
+1edc0e69a755c2b5a8183ef27b73b9e2a442d7cc36dce046d5259e96d27ce75e
+at baseline bda3c4c78d2720ac225b41d48ce73ddfcd6e2169 identified a second
+cancellation refund caller and a CI coverage gap. The proposed closure
+centralizes the buyer-cancellation evidence requirement in the shared
+helper, retains worker manual-review escalation, extends the existing
+negative supply and historical account tests to cover direct retries, and
+restores the six rewritten purchasing suites to isolated CI. The changed
+synthetic reference privacy assertion tracks the new unique prefix.
+
+Five obsolete guest-only browser suites are replaced with explicit
+retirement assertions; the account-cookie routing test and separate
+authenticated payment, invoice, order, quotation, aftercare and supply
+regressions are retained. Both retirement project selections include the
+rewritten suites. These corrections must be compiled and rerun before
+claiming acceptance of the new diff. No test results are carried forward
+as evidence for an unexecuted correction. No migration, policy publication,
+live provider operation or production/staging change is authorized.
+
+Final signed commit, exact-SHA CI, CODEOWNERS/review governance, full
+authenticated staging acceptance and explicit release authorization remain
+pending. Production remains NO-GO.
+
+## 20 December 2026 - local source-closure acceptance
+
+After the shared refund authority check was centralized, the isolated loopback
+purchasing/supply run completed at 19:10 Africa/Lagos: 11 files, 171 tests passed,
+zero failed or skipped (426.84 s). Staff cancellation retry and historical account
+missing-buyer-audit regression cases passed. Secret guard passed for 4,284
+non-ignored files. Earlier same-candidate unit/API run: 1,365/1,365; frontend
+1,709 ordinary tests plus 12 opt-in visual audits passed across runs; expanded
+retirement Playwright project 26/26. Backend and frontend builds passed.
+Whole-candidate formatting, lint, typing and script validation passed after
+formatting cleanup; Git whitespace validation passed. The 34 baseline formatting
+targets were verified against Prettier output from the reviewed HEAD (33 content
+diffs, one normalization-only entry). Earlier isolated financial acceptance:
+runtime/schema safety 2/2, reconciliation 28/28, persistent provenance 30/30.
+
+These are local results across completed runs, not a GitHub CI or hosted staging
+approval. Full TLS/cross-browser, exact signed-commit CI, review governance,
+authenticated staging and separate production authorization remain outstanding.
+Root-generated node_modules caches are excluded. Production remains NO-GO.

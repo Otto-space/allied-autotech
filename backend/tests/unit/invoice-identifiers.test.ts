@@ -97,7 +97,7 @@ describe("verified invoice identifiers", () => {
       (entry) => entry.id === "financial-policy-work",
     )!;
     expect(article.gate).toBe("financial-policy");
-    expect(article.version).toBe(10);
+    expect(article.version).toBe(11);
     expect(article.steps.join(" ")).toContain("never substitute placeholders");
   });
 });

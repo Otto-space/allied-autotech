@@ -134,13 +134,25 @@ describe("independent appointment and purchasing release controls", () => {
     });
     for (const decision of ["accept", "reject"]) {
       expect(
-        (await request(enabled).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`)).status,
+        (
+          await request(enabled).post(
+            `/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`,
+          )
+        ).status,
       ).toBe(204);
       expect(
-        (await request(enabled).post(`/api/v1/customers/bookings/${other}/quotes/${quote}/${decision}`)).status,
+        (
+          await request(enabled).post(
+            `/api/v1/customers/bookings/${other}/quotes/${quote}/${decision}`,
+          )
+        ).status,
       ).toBe(403);
       expect(
-        (await request(enabled).patch(`/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`)).status,
+        (
+          await request(enabled).patch(
+            `/api/v1/customers/bookings/${qa}/quotes/${quote}/${decision}`,
+          )
+        ).status,
       ).toBe(403);
     }
     for (const path of [
@@ -149,10 +161,15 @@ describe("independent appointment and purchasing release controls", () => {
       `/customers/bookings/${qa}/quotes/${quote}/accept/extra`,
       "/customers/bookings",
       "/customers/orders/checkout",
-    ]) expect((await request(enabled).post(`/api/v1${path}`)).status).toBe(403);
-    const off = fixture("full", { bookingRequestsEnabled: false, productPurchasesEnabled: false });
+    ])
+      expect((await request(enabled).post(`/api/v1${path}`)).status).toBe(403);
+    const off = fixture("full", {
+      bookingRequestsEnabled: false,
+      productPurchasesEnabled: false,
+    });
     expect(
-      (await request(off).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`)).status,
+      (await request(off).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`))
+        .status,
     ).toBe(403);
     const restricted = fixture("browse_enquiries", {
       bookingRequestsEnabled: false,
@@ -160,7 +177,11 @@ describe("independent appointment and purchasing release controls", () => {
       bookingDepositTestEnabled: true,
     });
     expect(
-      (await request(restricted).post(`/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`)).status,
+      (
+        await request(restricted).post(
+          `/api/v1/customers/bookings/${qa}/quotes/${quote}/accept`,
+        )
+      ).status,
     ).toBe(403);
   });
   it("fails closed if a full-mode router omits explicit module controls", async () => {

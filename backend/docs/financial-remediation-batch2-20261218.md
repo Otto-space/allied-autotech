@@ -73,3 +73,11 @@ contains one isolated local credential-dialog command for that acceptance.
 Batch 2 is not accepted complete until the missing actual DB validation passes.
 Publication remains off; no classification, commit, push or deployment occurred.
 CI, hosted acceptance, company approvals and recovery gates remain outstanding.
+
+## 19 December — guest retirement validation continuation
+
+The original provenance local acceptance remains retained history. Current
+account-only retirement work, fresh 1365-case backend unit/API success, frontend
+1709 passes/12 skips/build success and unresolved browser/database/legacy-suite
+gates are recorded in guest-purchasing-retirement-execution-20261219.md.
+No exact-diff commit/CI acceptance is claimed. Production remains NO-GO.

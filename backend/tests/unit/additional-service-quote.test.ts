@@ -84,7 +84,7 @@ it("keeps versioned guidance truthful and permission gated", () => {
     "public",
     12,
   ]);
-  expect([finance.version, finance.gate]).toEqual([10, "financial-policy"]);
+  expect([finance.version, finance.gate]).toEqual([11, "financial-policy"]);
   expect(customer.steps.join(" ")).toContain(
     "acceptance does not replace an earlier invoice or make a payment",
   );

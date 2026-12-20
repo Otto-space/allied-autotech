@@ -113,7 +113,7 @@ describe("public policy availability summary", () => {
         "synthetic-independent-gates",
         context,
       ),
-    ).rejects.toThrow("Online purchasing is not available");
+    ).rejects.toMatchObject({ statusCode: 410 });
     expect(transaction).not.toHaveBeenCalled();
   });
   it.each([

@@ -112,7 +112,7 @@ it("explains controllable workshop highlights without turning a discovery reques
 it("versions catalogue instructions without changing public guide targets or write permissions", () => {
   const parts = learningArticles.find((item) => item.id === "parts-fitment")!;
   const vehicles = learningArticles.find((item) => item.id === "vehicle-enquiry")!;
-  expect([parts.version, vehicles.version]).toEqual([15, 6]);
+  expect([parts.version, vehicles.version]).toEqual([16, 6]);
   expect(parts.steps.join(" ")).toContain("payment without another staff approval");
   expect(parts.steps.join(" ")).toContain("does not transfer your original payment");
   expect(parts.steps.join(" ")).toContain("changing only quantity retains the vehicle");
@@ -128,8 +128,8 @@ it("versions catalogue instructions without changing public guide targets or wri
   expect(parts.steps.join(" ")).not.toContain(
     "Payment does not confirm final compatibility",
   );
-  expect(parts.steps.join(" ")).toContain("An account is optional");
-  expect(parts.steps.join(" ")).toContain("browser that requested it");
+  expect(parts.steps.join(" ")).toContain("A customer account is required");
+  expect(parts.steps.join(" ")).toContain("historical guest purchases");
   expect(parts.steps.join(" ")).toContain("download or share a verified receipt");
   expect(parts.steps.join(" ")).toContain("forwarding a link does not grant access");
   expect(parts.steps.join(" ")).toContain("Check original action");

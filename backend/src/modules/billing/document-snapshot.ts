@@ -58,7 +58,12 @@ type InvoiceSource = {
 };
 type InvoiceTotalsSource = Pick<
   InvoiceSource,
-  "bookingId" | "additionalQuoteId" | "subtotalKobo" | "taxKobo" | "totalKobo" | "depositCreditKobo"
+  | "bookingId"
+  | "additionalQuoteId"
+  | "subtotalKobo"
+  | "taxKobo"
+  | "totalKobo"
+  | "depositCreditKobo"
 >;
 
 export function assertIssuableInvoiceSnapshot(
@@ -85,7 +90,9 @@ export function assertIssuableInvoiceSnapshot(
       taxKobo === undefined ||
       grossKobo === undefined
     )
-      throw invoiceConflict("Every invoice line requires recorded VAT classification and amounts");
+      throw invoiceConflict(
+        "Every invoice line requires recorded VAT classification and amounts",
+      );
     const net = BigInt(line.subtotalKobo) - BigInt(discountAllocationKobo);
     const standardRated = taxCategory === "STANDARD_7_5";
     if (
@@ -136,14 +143,19 @@ export function assertDocumentTotals(
       0n,
     );
     const lineTax = snapshot.lines.reduce((sum, line) => sum + BigInt(line.taxKobo!), 0n);
-    const lineGross = snapshot.lines.reduce((sum, line) => sum + BigInt(line.grossKobo!), 0n);
+    const lineGross = snapshot.lines.reduce(
+      (sum, line) => sum + BigInt(line.grossKobo!),
+      0n,
+    );
     if (
       lineDiscount !== BigInt(snapshot.discountKobo) ||
       lineTax !== BigInt(invoice.taxKobo) ||
       lineGross + BigInt(snapshot.deliveryKobo) !==
         BigInt(invoice.subtotalKobo) + BigInt(invoice.taxKobo)
     )
-      throw invoiceConflict("Line-level VAT allocation does not reconcile to the invoice");
+      throw invoiceConflict(
+        "Line-level VAT allocation does not reconcile to the invoice",
+      );
   }
   if (
     subtotal - BigInt(snapshot.discountKobo) + BigInt(snapshot.deliveryKobo) !==

@@ -45,7 +45,6 @@ export function SiteFooter() {
             <Link href={catalogueOnly() ? "/login" : "/dashboard"}>
               {catalogueOnly() ? "Staff sign in" : "Your Account"}
             </Link>
-            {!catalogueOnly() && <Link href="/purchase">Guest purchases</Link>}
           </nav>
         </div>
         <div>

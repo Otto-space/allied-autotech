@@ -500,18 +500,14 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         expect(invoiceNumber).toMatch(/^INV-S-\d{16}$/);
         numbers.push(invoiceNumber);
       }
-      const suffixes = numbers.map((value) =>
-        BigInt(value.slice("INV-S-".length)),
-      );
+      const suffixes = numbers.map((value) => BigInt(value.slice("INV-S-".length)));
       expect(suffixes[1]).toBeGreaterThan(suffixes[0]!);
       expect(suffixes[2]).toBeGreaterThan(suffixes[1]!);
     });
     it("allocates unique operational invoice numbers across concurrent sources", async () => {
       const sources = await Promise.all([order(65), order(66), order(67)]);
       const responses = await Promise.all(
-        sources.map((source) =>
-          post({ sourceType: "ORDER", sourceId: source.id }),
-        ),
+        sources.map((source) => post({ sourceType: "ORDER", sourceId: source.id })),
       );
       expect(responses.map((response) => response.status).sort()).toEqual([
         201, 201, 201,

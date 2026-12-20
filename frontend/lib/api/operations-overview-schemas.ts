@@ -45,7 +45,9 @@ const schema = z.object({
           const orderId = z.uuid().safeParse(resourceId);
           return {
             ...alert,
-            ...(alert.category === "GUEST_ORDER_REFUND_REVIEW" && orderId.success
+            ...((alert.category === "GUEST_ORDER_REFUND_REVIEW" ||
+              alert.category === "ACCOUNT_ORDER_REFUND_REVIEW") &&
+            orderId.success
               ? { resourceId: orderId.data }
               : {}),
           };

@@ -186,16 +186,23 @@ export function renderFinancialPdf(
           `${document.status === "DRAFT" ? "Not issued" : `Issued: ${date(document.issuedAt)}`}${document.dueAt ? `    Due: ${date(document.dueAt)}` : ""}`,
           10,
         );
-        if (document.supplyAt) paragraph(`Operational supply timestamp: ${date(document.supplyAt)}`, 9);
+        if (document.supplyAt)
+          paragraph(`Operational supply timestamp: ${date(document.supplyAt)}`, 9);
         if (document.statutoryInvoiceNumber)
-          paragraph(`Statutory invoice number: ${document.statutoryInvoiceNumber}`, 10, ink);
+          paragraph(
+            `Statutory invoice number: ${document.statutoryInvoiceNumber}`,
+            10,
+            ink,
+          );
         paragraph(`Bill to: ${document.billTo.name}`, 11, ink);
         if (document.billTo.address) paragraph(document.billTo.address);
         if (!options?.omitInternalReferences)
           paragraph(`Account reference: ${document.billTo.reference}`, 9);
-        const sourceReference = options?.omitInternalReferences && document.source.reference === document.source.id
-          ? document.source.description
-          : `${document.source.description}: ${document.source.reference}`;
+        const sourceReference =
+          options?.omitInternalReferences &&
+          document.source.reference === document.source.id
+            ? document.source.description
+            : `${document.source.description}: ${document.source.reference}`;
         paragraph(sourceReference, 10);
         if (document.source.originalInvoiceNumber)
           paragraph(`Original invoice: ${document.source.originalInvoiceNumber}`, 10);
@@ -281,7 +288,9 @@ export function renderFinancialPdf(
             .filter((line) => line.taxCategory === "EXEMPT")
             .reduce(
               (sum, line) =>
-                sum + BigInt(line.subtotalKobo) - BigInt(line.discountAllocationKobo ?? "0"),
+                sum +
+                BigInt(line.subtotalKobo) -
+                BigInt(line.discountAllocationKobo ?? "0"),
               0n,
             );
           pair("Standard-rated supplies (7.5%)", documentMoney(standard.toString()));

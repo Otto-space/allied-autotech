@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { z } from "zod";
 import { ApiError } from "@/lib/api/client";
-import type { RequestBody } from "@/lib/api/contracts";
 import { branchRef, orderSchema } from "@/lib/api/commerce-schemas";
 import { partsQuotationSchema } from "@/lib/api/parts-quotation-schemas";
 import { purchaseRequest, subscribePurchaseAccess } from "@/lib/purchase/client";
@@ -24,7 +23,11 @@ const itemSchema = z.object({ quotation: quote, collectionBranch: branchRef.null
 const parse = (value: unknown) =>
   z.object({ items: z.array(itemSchema), nextCursor: z.uuid().optional() }).parse(value);
 type Item = z.infer<typeof itemSchema>;
-type Contact = RequestBody<"/purchase/parts-quotes/{quoteId}/accept", "post">["contact"];
+// Deferred guest quotation model; not part of the active API contract.
+type Contact = {
+  name: string;
+  phone: string;
+};
 const emptyContact: Contact = { name: "", phone: "" };
 
 export function PurchaseQuotations() {

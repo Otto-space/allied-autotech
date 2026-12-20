@@ -104,6 +104,15 @@ type CheckoutBuyer =
       items: GuestCheckoutInput["items"];
     };
 
+function assertPurchasingAccount(kind: CheckoutBuyer["kind"]): void {
+  if (kind === "guest")
+    throw new AppError({
+      code: "FORBIDDEN",
+      statusCode: 410,
+      message: "Guest purchasing has been retired. Sign in to purchase.",
+    });
+}
+
 export class OrdersService {
   private readonly repository: OrdersRepository;
   private readonly guestAccess: PurchaseGuestAccessService;
@@ -283,6 +292,7 @@ export class OrdersService {
     context: RequestSecurityContext,
     partsQuote?: { id: string; revision: number; alternativeAgreementVersion?: string },
   ) {
+    assertPurchasingAccount(buyer.kind);
     if (!productPurchasesEnabled(env))
       throw orderConflict(
         "Online purchasing is not available. Contact the team about an enquiry.",

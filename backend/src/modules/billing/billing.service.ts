@@ -32,7 +32,10 @@ import type {
   InvoiceSourceListQuery,
 } from "./billing.schemas.js";
 import { invoiceJsonSafe, invoicePage } from "./billing.types.js";
-import { assertIssuableInvoiceSnapshot, buildInvoiceSnapshot } from "./document-snapshot.js";
+import {
+  assertIssuableInvoiceSnapshot,
+  buildInvoiceSnapshot,
+} from "./document-snapshot.js";
 import { bookingDepositCredit } from "./booking-deposit-credit.js";
 
 const invoiceSeriesPrefix = "INV-S-";
@@ -55,9 +58,7 @@ async function allocateInvoiceNumber(transaction: Prisma.TransactionClient) {
     throw invoiceConflict("Invoice number series requires review");
   return invoiceSeriesPrefix + next.padStart(invoiceSeriesWidth, "0");
 }
-async function allocateStatutoryInvoiceNumber(
-  transaction: Prisma.TransactionClient,
-) {
+async function allocateStatutoryInvoiceNumber(transaction: Prisma.TransactionClient) {
   await transaction.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${"statutory-invoice-sequence:NG-TAX"}, 0))`;
   const current = await transaction.statutoryInvoiceSequence.findUnique({
     where: { key: "NG-TAX" },
@@ -389,7 +390,8 @@ export class BillingService {
         throw invalidInvoiceTransition();
       const snapshot = invoiceSnapshotSchema.safeParse(invoice.documentSnapshot);
       if (target === "ISSUED") {
-        if (!snapshot.success) throw invoiceConflict("Invoice document details are incomplete");
+        if (!snapshot.success)
+          throw invoiceConflict("Invoice document details are incomplete");
         assertIssuableInvoiceSnapshot(snapshot.data, {
           ...invoice,
           bookingId: invoice.booking?.id ?? null,

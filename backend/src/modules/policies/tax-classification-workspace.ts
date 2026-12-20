@@ -107,15 +107,20 @@ export async function updateTaxClassification(
         where: { id },
         select: { id: true, name: true, sku: true, taxCategory: true, updatedAt: true },
       });
-      if (!current) throw paymentConflict("Product tax-classification target is unavailable");
+      if (!current)
+        throw paymentConflict("Product tax-classification target is unavailable");
       if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime())
-        throw paymentConflict("Product changed; refresh the tax-classification workspace");
+        throw paymentConflict(
+          "Product changed; refresh the tax-classification workspace",
+        );
       const updated = await tx.product.updateMany({
         where: { id, updatedAt: current.updatedAt },
         data: { taxCategory: input.category, taxReviewedAt: reviewedAt },
       });
       if (updated.count !== 1)
-        throw paymentConflict("Product changed; refresh the tax-classification workspace");
+        throw paymentConflict(
+          "Product changed; refresh the tax-classification workspace",
+        );
       await appendAuditEvent(tx, {
         actorUserId: actor.userId,
         action: "STATUS_CHANGE",
@@ -144,7 +149,8 @@ export async function updateTaxClassification(
       where: { id },
       select: { id: true, name: true, slug: true, taxCategory: true, updatedAt: true },
     });
-    if (!current) throw paymentConflict("Service tax-classification target is unavailable");
+    if (!current)
+      throw paymentConflict("Service tax-classification target is unavailable");
     if (current.updatedAt.getTime() !== expectedUpdatedAt.getTime())
       throw paymentConflict("Service changed; refresh the tax-classification workspace");
     const updated = await tx.service.updateMany({

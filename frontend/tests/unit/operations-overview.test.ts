@@ -53,12 +53,14 @@ it("rejects negative counts and excludes backend fields outside the display proj
   expect(JSON.stringify(parsed)).not.toMatch(/INTERNAL_CODE|private-key|private-id/);
 });
 
-it("exposes only a valid guest refund order destination and keeps other alert resources private", () => {
+it("exposes only valid account or guest refund order destinations and keeps other alert resources private", () => {
   const orderId = "ef000000-0000-4000-8000-000000000002";
   const alerts = [
     { category: "GUEST_ORDER_REFUND_REVIEW", resourceId: orderId },
+    { category: "ACCOUNT_ORDER_REFUND_REVIEW", resourceId: orderId },
     { category: "PAYMENT_REVIEW", resourceId: orderId },
     { category: "GUEST_ORDER_REFUND_REVIEW", resourceId: "../../private" },
+    { category: "ACCOUNT_ORDER_REFUND_REVIEW", resourceId: "../../private" },
   ].map((alert, index) => ({
     ...alert,
     id: `ef000000-0000-4000-8000-00000000000${index + 3}`,
@@ -68,6 +70,8 @@ it("exposes only a valid guest refund order destination and keeps other alert re
   const parsed = parseOperationsOverview({ ...base, operationalAlerts: alerts });
   expect(parsed.operationalAlerts?.map((alert) => alert.resourceId)).toEqual([
     orderId,
+    orderId,
+    undefined,
     undefined,
     undefined,
   ]);

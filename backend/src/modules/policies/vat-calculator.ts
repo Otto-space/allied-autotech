@@ -115,8 +115,7 @@ export function calculateSupplyTax(
     0n,
   );
   const exemptSupplyKobo = input.reduce(
-    (sum, line, index) =>
-      sum + (line.taxCategory === "EXEMPT" ? netBases[index]! : 0n),
+    (sum, line, index) => sum + (line.taxCategory === "EXEMPT" ? netBases[index]! : 0n),
     0n,
   );
   const taxKobo = basisPoints(standardRatedBaseKobo, 750);
@@ -128,8 +127,7 @@ export function calculateSupplyTax(
   );
   const lines = input.map((line, index) => {
     const taxRateBasisPoints = line.taxCategory === "STANDARD_7_5" ? 750 : 0;
-    const taxableBaseKobo =
-      line.taxCategory === "EXEMPT" ? 0n : netBases[index]!;
+    const taxableBaseKobo = line.taxCategory === "EXEMPT" ? 0n : netBases[index]!;
     const lineTaxKobo = standardTaxes[index]!;
     return {
       ...line,

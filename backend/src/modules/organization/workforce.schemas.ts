@@ -831,9 +831,7 @@ export function workforceResponseSchema(action: string): z.ZodType {
       return z
         .object({
           id: z.uuid(),
-          quotes: z.array(
-            z.object({ id: z.uuid(), status: z.string() }).passthrough(),
-          ),
+          quotes: z.array(z.object({ id: z.uuid(), status: z.string() }).passthrough()),
         })
         .passthrough();
     case "booking":

@@ -50,6 +50,11 @@ describe("private API handover contract", () => {
       sessionCookieName: "__Host-aat_session",
     }) as unknown as JsonObject;
     const paths = document["paths"] as JsonObject;
+    expect(
+      Object.keys(paths).some(
+        (path) => path === "/purchase" || path.startsWith("/purchase/"),
+      ),
+    ).toBe(false);
     const identifiers = new Set<string>();
     let operationCount = 0;
 

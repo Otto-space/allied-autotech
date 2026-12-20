@@ -2,196 +2,35 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { fixture } from "../fixtures/overview-browser";
 import { ordersFixture, orderRecord, orderId } from "../fixtures/customer-orders";
-import { purchaseFixture, guestProduct } from "../fixtures/purchase-guest";
-import { branch } from "../fixtures/public-account-actions";
 import { workOrderDetailFixture } from "../fixtures/work-order-detail";
 
 // This control belongs to a separate loopback, in-memory API fixture, never the application.
 const control = process.env.CAPABILITY_TEST_CONTROL_ORIGIN;
 
 for (const width of [320, 1440]) {
-  test(`chosen cart vehicle reaches an automatically checked guest order at ${width}px`, async ({
-    page,
-    request,
-  }, info) => {
-    await availability(request, "full");
-    await page.setViewportSize({ width, height: 900 });
-    const state = await purchaseFixture(page);
-    const selection = {
-      vehicleModelId: orderId(5000),
-      year: 2026,
-      engineCode: "Synthetic engine",
-    };
-    await page.addInitScript(
-      ({ productId, selection }) =>
-        localStorage.setItem(
-          "aat:purchase-cart:1",
-          JSON.stringify([{ productId, quantity: 2, vehicleSelection: selection }]),
-        ),
-      { productId: guestProduct.id, selection },
-    );
-    await page.route(`**/api/v1/public/fitment/models/${orderId(5000)}`, (route) =>
-      route.fulfill({
-        json: {
-          success: true,
-          message: "Synthetic cart model",
-          meta: { requestId: "cart-vehicle-fixture" },
-          data: {
-            id: orderId(5000),
-            makeId: orderId(5001),
-            name: "Synthetic test model",
-            yearFrom: 2020,
-            yearTo: 2030,
-            make: { id: orderId(5001), name: "Synthetic test make" },
-          },
-        },
-      }),
-    );
-    const packets: unknown[] = [];
-    await page.route("**/api/v1/purchase/orders", async (route) => {
-      if (route.request().method() !== "POST") return route.fallback();
-      const body = route.request().postDataJSON();
-      packets.push(body);
-      expect(body.items).toEqual([
-        { productId: guestProduct.id, quantity: 2, vehicleSelection: selection },
-      ]);
-      state.saved = true;
-      Object.assign(state.order.purchaseReviews[0].requirements.lines[0], { selection });
-      return route.fulfill({
-        status: 201,
-        json: {
-          success: true,
-          message: "Synthetic automatic offer",
-          meta: { requestId: "cart-vehicle-fixture" },
-          data: { order: state.order, replayed: false },
-        },
-      });
-    });
-    await page.goto("/cart");
-    await expect(
-      page.getByText("For Synthetic test make Synthetic test model, 2026", {
-        exact: true,
-      }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("Engine code: Synthetic engine", { exact: true }),
-    ).toBeVisible();
-    await page.getByLabel("Your name", { exact: true }).fill("Synthetic guest cart test");
-    await page.getByLabel("Contact phone", { exact: true }).fill("+2348000000000");
-    await page.getByLabel("Collection branch", { exact: true }).selectOption(branch.id);
-    await page
-      .getByRole("button", { name: "Review collection details", exact: true })
-      .click();
-    await page.screenshot({ path: info.outputPath(`cart-vehicle-before-${width}.png`) });
-    await page.getByRole("button", { name: "Create unpaid order", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/purchase/orders/${state.order.id}$`));
-    await expect(
-      page.getByRole("button", { name: "Review payment", exact: true }),
-    ).toBeEnabled();
-    expect(packets).toHaveLength(1);
-    expect(state.order.items[0].quantity).toBe(2);
-    expect(state.order.totalKobo).toBe("21500");
-    expect(state.order.paidAt).toBeNull();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    ).toBe(true);
-    await page
-      .getByRole("region", { name: "Suitability and availability" })
-      .scrollIntoViewIfNeeded();
-    const approvedPanel = page.getByRole("region", {
-      name: "Suitability and availability",
-    });
-    const paymentLink = await approvedPanel
-      .getByRole("link", { name: "View payment options" })
-      .boundingBox();
-    const refreshButton = await approvedPanel
-      .getByRole("button", { name: "Refresh order status" })
-      .boundingBox();
-    expect(paymentLink).not.toBeNull();
-    expect(refreshButton).not.toBeNull();
-    expect(
-      refreshButton!.y - paymentLink!.y - paymentLink!.height,
-    ).toBeGreaterThanOrEqual(8);
-    await page.screenshot({ path: info.outputPath(`cart-vehicle-after-${width}.png`) });
-    const paymentRequest = page.waitForRequest(
-      (req) =>
-        new URL(req.url()).pathname === "/api/v1/purchase/payments" &&
-        req.method() === "POST",
-    );
-    await page.getByRole("button", { name: "Review payment", exact: true }).click();
-    expect((await paymentRequest).postDataJSON()).toEqual({
-      orderId: state.order.id,
-      acceptedReview: {
-        id: state.order.purchaseReviews[0].id,
-        revision: state.order.purchaseReviews[0].revision,
-      },
-    });
-    await expect(page).toHaveURL(new RegExp(`/purchase/payments/${state.payment.id}$`));
-    expect(state.order.paidAt).toBeNull();
-  });
-  test(`guest refreshes a rejected offer without retaining stale payment approval at ${width}px`, async ({
+  test(`legacy cart and offer routes cannot initiate purchases at ${width}px`, async ({
     page,
     request,
   }) => {
     await availability(request, "full");
     await page.setViewportSize({ width, height: 900 });
-    const state = await purchaseFixture(page);
-    let paymentRequests = 0;
-    await page.route("**/api/v1/purchase/payments", (route) => {
-      paymentRequests++;
-      return route.fulfill({
-        status: 409,
-        json: {
-          success: false,
-          message: "Untrusted synthetic offer details",
-          error: { code: "PURCHASE_OFFER_CHANGED" },
-          meta: { requestId: "guest-recheck" },
-        },
-      });
+    const writes: string[] = [];
+    page.on("request", (entry) => {
+      const pathname = new URL(entry.url()).pathname;
+      if (
+        pathname.startsWith("/api/v1/purchase/") &&
+        !["GET", "HEAD", "OPTIONS"].includes(entry.method())
+      )
+        writes.push(pathname);
     });
-    await page.route(
-      `**/api/v1/purchase/orders/${state.order.id}/purchase-review`,
-      (route) => {
-        const body = route.request().postDataJSON();
-        expect(body.expectedRevision).toBe(state.order.purchaseReviews[0].revision);
-        state.order.version += 2;
-        state.order.purchaseReviews = [
-          {
-            ...state.order.purchaseReviews[0],
-            id: orderId(9100),
-            revision: body.expectedRevision + 1,
-            requirements: { lines: body.lines },
-          },
-        ];
-        return route.fulfill({
-          json: {
-            success: true,
-            message: "Synthetic fresh automatic check",
-            meta: { requestId: "guest-recheck" },
-            data: state.order,
-          },
-        });
-      },
-    );
-    await page.goto(`/purchase/orders/${state.order.id}`);
-    await page.getByRole("button", { name: "Review payment", exact: true }).click();
-    await expect(
-      page.getByRole("link", { name: "View payment options", exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("button", { name: "Review payment", exact: true }),
-    ).toHaveCount(0);
-    await page
-      .getByRole("button", { name: "Check details and availability", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Review payment", exact: true }),
-    ).toBeEnabled();
-    await expect(
-      page.getByRole("link", { name: "View payment options", exact: true }),
-    ).toBeVisible();
-    expect(paymentRequests).toBe(1);
-    expect(state.order.paidAt).toBeNull();
+    for (const path of ["/cart", `/purchase/orders/${orderId(3)}`, "/purchase/verify"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/login(?:[/?#]|$)/);
+      await expect(
+        page.getByRole("button", { name: "Review payment", exact: true }),
+      ).toHaveCount(0);
+    }
+    expect(writes).toEqual([]);
   });
   test(`staff exception review supports keyboard and a reasoned decision at ${width}px`, async ({
     page,
@@ -462,81 +301,6 @@ for (const width of [320, 1440]) {
       path: info.outputPath(`payment-offer-changed-${width}.png`),
     });
   });
-  test(`guest uncertainty preserves a clear next step without offering payment at ${width}px`, async ({
-    page,
-    request,
-  }, info) => {
-    await availability(request, "full");
-    await page.setViewportSize({ width, height: 900 });
-    const state = await purchaseFixture(page);
-    Object.assign(state.order, { purchaseReviews: [], paymentDueAt: null });
-    let writes = 0;
-    await page.route(
-      `**/api/v1/purchase/orders/${state.order.id}/purchase-review`,
-      async (route) => {
-        const body = route.request().postDataJSON();
-        writes++;
-        expect(body.lines[0].selection).toBeNull();
-        Object.assign(state.order, {
-          version: 1,
-          purchaseReviews: [
-            {
-              id: orderId(9900),
-              revision: 1,
-              status: "REQUESTED",
-              createdAt: new Date().toISOString(),
-              decidedAt: null,
-              expiresAt: null,
-              requirements: { lines: body.lines },
-            },
-          ],
-        });
-        return route.fulfill({
-          json: {
-            success: true,
-            message: "Synthetic review",
-            meta: { requestId: "purchase-review-fixture" },
-            data: state.order,
-          },
-        });
-      },
-    );
-    await page.goto(`/purchase/orders/${state.order.id}`);
-    await expect(
-      page.getByRole("heading", { name: "Suitability and availability" }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Review payment", exact: true }),
-    ).toHaveCount(0);
-    const refreshed = page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        new URL(response.url()).pathname === `/api/v1/purchase/orders/${state.order.id}`,
-    );
-    await page.getByRole("button", { name: "Check details and availability" }).click();
-    await refreshed;
-    await expect(page.getByRole("heading", { name: "Next step" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check saved details" })).toHaveCount(
-      0,
-    );
-    await expect(
-      page
-        .getByText(
-          "We’ll check suitability and availability, then let you know when you can pay.",
-          { exact: true },
-        )
-        .first(),
-    ).toBeVisible();
-    expect(writes).toBe(1);
-    await expect(
-      page.getByRole("button", { name: "Review payment", exact: true }),
-    ).toHaveCount(0);
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-    ).toBe(true);
-    await page.getByRole("heading", { name: "Next step" }).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: info.outputPath(`guest-review-pending-${width}.png`) });
-  });
 }
 test.beforeEach(async ({ page }) => {
   if (process.env.CAPABILITY_TEST_TRANSPORT !== "loopback") return;
@@ -686,10 +450,10 @@ for (const width of [320, 768, 1440]) {
     );
     await fixture(page, "CUSTOMER");
     // Session API interception alone does not create an HTTP session cookie.
-    // Verify the guest handoff first, then explicitly mark this isolated browser
+    // Verify the anonymous account requirement, then explicitly mark this isolated browser
     // as the fixture customer so the server can select the account handoff.
     await page.goto("/checkout");
-    await expect(page).toHaveURL(/\/cart$/);
+    await expect(page).toHaveURL(/\/login(?:[/?#]|$)/);
     const browserContext = page.context();
     await browserContext.addCookies([
       {

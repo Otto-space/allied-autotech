@@ -30,7 +30,7 @@ const agreed = [material, labour];
 it("keeps updated work guidance in existing permission gates with explicit financial boundaries", () => {
   for (const [id, gate, version] of [
     ["service-request", "public", 37],
-    ["financial-policy-work", "financial-policy", 10],
+    ["financial-policy-work", "financial-policy", 11],
     ["assigned-findings", "jobs", 6],
     ["job-assignment", "assign", 3],
   ] as const) {
@@ -45,6 +45,7 @@ it("keeps updated work guidance in existing permission gates with explicit finan
   )!;
   expect(finance.steps.join(" ")).toContain("engineering choice");
   expect(finance.steps.join(" ")).toContain("Historical invoices retain");
+  expect(finance.steps.join(" ")).toContain("FINANCIAL_PROVENANCE_REVIEW");
   const technician = learningArticles.find(
     (article) => article.id === "assigned-findings",
   )!;

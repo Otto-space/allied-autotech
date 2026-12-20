@@ -14398,3 +14398,22 @@ or authenticated hosted acceptance claim. The two earlier passing Accounts
 Playwright cases and corrected fixture metadata remain intact and were not rerun.
 New-screen browser/accessibility and hosted storage/API acceptance remain pending;
 publication and reviewer/evidence policy require approval. No real record changed.
+
+### 19 December — guest retirement regression reconciliation in progress
+
+Legacy /purchase pages redirect to login, with account-only cart/quotation entry
+from the existing customer surface. Added purchase-retirement.spec.ts and a named
+runtime project for seven legacy-page redirects plus anonymous/account cart routing.
+The account-cookie case proves routing only, not authentication. The loopback
+capability fixture enables approved synthetic purchasing and is restored afterward.
+These nine browser cases remain unexecuted pending the current frontend check.
+Mixed legacy guest document/aftercare/payment browser tests remain retained for
+coverage migration; do not count them as current passing guest acceptance.
+No hosted or production acceptance is claimed.
+
+Retirement validation continuation: full frontend check passed (1,709 unit tests
+passed, 12 visual-audit skips; optimized build passed). Nine loopback HTTP redirect
+cases emitted passing assertions. Runner teardown was interrupted after it failed
+to finish, so this is not an accepted completed E2E run. The shared HTTPS fixture
+failed to start its local OpenSSL process. Authenticated invoice/aftercare browser
+regressions remain selected but unexecuted here; no hosted acceptance is claimed.

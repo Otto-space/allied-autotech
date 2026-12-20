@@ -22,6 +22,4 @@ export const taxClassificationUpdateSchema = z
   .strict();
 
 export const taxClassificationEmptyQuerySchema = z.object({}).strict();
-export type TaxClassificationUpdateInput = z.infer<
-  typeof taxClassificationUpdateSchema
->;
+export type TaxClassificationUpdateInput = z.infer<typeof taxClassificationUpdateSchema>;

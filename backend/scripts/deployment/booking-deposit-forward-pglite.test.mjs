@@ -44,8 +44,18 @@ test("20% no-slot deposit and invoice SQL guards agree in isolated PostgreSQL se
         "invoiceNumber" text
       );
     `);
-    await sql(readFileSync("prisma/migrations/20261123110000_approved_quote_booking_deposit_20/migration.sql", "utf8"));
-    await sql(readFileSync("prisma/migrations/20261123120000_booking_deposit_invoice_credit/migration.sql", "utf8"));
+    await sql(
+      readFileSync(
+        "prisma/migrations/20261123110000_approved_quote_booking_deposit_20/migration.sql",
+        "utf8",
+      ),
+    );
+    await sql(
+      readFileSync(
+        "prisma/migrations/20261123120000_booking_deposit_invoice_credit/migration.sql",
+        "utf8",
+      ),
+    );
     await sql(`CREATE TRIGGER "Invoice_validate_source_snapshot" BEFORE INSERT ON "Invoice"
       FOR EACH ROW EXECUTE FUNCTION aat_validate_invoice_source_snapshot();`);
     await assert.rejects(
@@ -59,14 +69,25 @@ test("20% no-slot deposit and invoice SQL guards agree in isolated PostgreSQL se
       VALUES ('${q}', '${b}', 1, 'ACCEPTED', 'NGN', 925000, 75000, 1000000);
       INSERT INTO "Payment" ("id", "bookingId", "status") VALUES ('${p}', '${b}', 'SUCCEEDED');
       INSERT INTO "PaymentAttempt" ("id", "paymentId") VALUES ('${a}', '${p}');`);
-    const invoice = (id, credit, total) => sql(`INSERT INTO "Invoice" ("id", "customerId", "bookingId", "currency", "subtotalKobo", "taxKobo", "depositCreditKobo", "totalKobo")
+    const invoice = (id, credit, total) =>
+      sql(`INSERT INTO "Invoice" ("id", "customerId", "bookingId", "currency", "subtotalKobo", "taxKobo", "depositCreditKobo", "totalKobo")
       VALUES ('${id}', '${c}', '${b}', 'NGN', 925000, 75000, ${credit}, ${total})`);
     await invoice("00000000-0000-4000-8000-000000000010", 200000, 800000);
     await assert.rejects(invoice("00000000-0000-4000-8000-000000000011", 0, 1000000));
-    await sql(`INSERT INTO "Refund" ("paymentAttemptId", "amountKobo", "status") VALUES ('${a}', 20000, 'PENDING')`);
-    await assert.rejects(invoice("00000000-0000-4000-8000-000000000012", 200000, 800000), /refund is pending/);
-    await sql(`DELETE FROM "Refund"; UPDATE "ServiceQuote" SET "totalKobo" = 900000 WHERE "id" = '${q}'`);
-    await assert.rejects(invoice("00000000-0000-4000-8000-000000000013", 0, 1000000), /inconsistent/);
+    await sql(
+      `INSERT INTO "Refund" ("paymentAttemptId", "amountKobo", "status") VALUES ('${a}', 20000, 'PENDING')`,
+    );
+    await assert.rejects(
+      invoice("00000000-0000-4000-8000-000000000012", 200000, 800000),
+      /refund is pending/,
+    );
+    await sql(
+      `DELETE FROM "Refund"; UPDATE "ServiceQuote" SET "totalKobo" = 900000 WHERE "id" = '${q}'`,
+    );
+    await assert.rejects(
+      invoice("00000000-0000-4000-8000-000000000013", 0, 1000000),
+      /inconsistent/,
+    );
   } finally {
     await db.close();
   }

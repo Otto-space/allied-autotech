@@ -1,3 +1,4 @@
+import { publicCapabilitiesFixture } from "../fixtures/public-capabilities";
 import { test, expect, type Page, type Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import os from "node:os";
@@ -94,6 +95,34 @@ async function fixture(
   };
   await page.route("**/api/v1/**", async (route) => {
     const endpoint = new URL(route.request().url()).pathname.replace("/api/v1", "");
+    if (endpoint === "/public/capabilities")
+      return reply(route, publicCapabilitiesFixture("full"));
+    if (
+      route.request().method() === "GET" &&
+      !options.staff &&
+      endpoint === "/customers/profile"
+    )
+      return reply(route, {
+        firstName: "Synthetic",
+        lastName: "Customer",
+        phone: "08100000000",
+        address: null,
+        city: null,
+        state: null,
+        country: "Nigeria",
+        avatarUrl: null,
+      });
+
+    if (
+      route.request().method() === "GET" &&
+      endpoint === `/${options.staff ? "staff" : "customers"}/notifications/summary`
+    )
+      return reply(route, {
+        unreadCount: 0,
+        groups: [],
+        destinations: [],
+      });
+
     if (endpoint === "/auth/session")
       return reply(route, {
         id: id(6),
