@@ -7,6 +7,7 @@ export const independentCapabilitySchema = z.enum([
   "REFUND_TRANSFER",
   "REFUND_CHECK",
   "FINANCE_POLICY_APPROVE",
+  "REFUND_AUTHORITY_PUBLISH",
   "FINANCIAL_PROVENANCE_REVIEW",
   "FINANCIAL_PROVENANCE_REVERSE",
   "BOOKING_CONFIRM",
@@ -72,7 +73,8 @@ export function independentEndpointCapabilities(
       ).test(path)
     )
       return ["DISPUTE_MANAGE"];
-    if (path === "/api/v1/admin/policies") return ["FINANCE_POLICY_APPROVE"];
+    if (path === "/api/v1/admin/policies")
+      return ["FINANCE_POLICY_APPROVE", "REFUND_AUTHORITY_PUBLISH"];
     if (
       path === "/api/v1/staff/retention-holds" ||
       new RegExp(`^/api/v1/staff/retention-holds/${uuid}/release$`).test(path) ||

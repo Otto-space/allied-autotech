@@ -96,6 +96,16 @@ describe("independent-grant compatibility boundary", () => {
         enforceWorkforceBoundary(db(true), actor, `/api/v1${path}`, method),
       ).rejects.toMatchObject({ statusCode: 403 });
   });
+  it("limits delegated publication to the exact policy write endpoint", () => {
+    expect(independentEndpointCapabilities("/api/v1/admin/policies", "POST")).toEqual([
+      "FINANCE_POLICY_APPROVE",
+      "REFUND_AUTHORITY_PUBLISH",
+    ]);
+    expect(independentEndpointCapabilities("/api/v1/admin/policies", "GET")).toEqual([]);
+    expect(
+      independentEndpointCapabilities("/api/v1/staff/finance-policy", "GET"),
+    ).not.toContain("REFUND_AUTHORITY_PUBLISH");
+  });
   it("does not permit an unsupported verb on a recognised read endpoint", async () => {
     await expect(
       enforceWorkforceBoundary(db(true), actor, "/api/v1/staff/refunds", "DELETE"),

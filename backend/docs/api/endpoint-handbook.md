@@ -29597,7 +29597,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### POST `/admin/policies`
 
 - Operation ID: `postAdminPolicies`
-- Purpose: Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Purpose: Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or non-production delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Required in `X-CSRF-Token`
@@ -29713,7 +29713,7 @@ JSON request fields:
 | Field | Type | Required | Purpose |
 | --- | --- | --- | --- |
 | `userId` | string (uuid) | Yes | Identifier of the user resource; ownership is resolved server-side. |
-| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / FINANCIAL_PROVENANCE_REVIEW / FINANCIAL_PROVENANCE_REVERSE / BOOKING_CONFIRM / QUOTATION_PREPARE / QUOTATION_APPROVE / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
+| `capability` | REFUND_APPROVE / REFUND_TRANSFER / REFUND_CHECK / FINANCE_POLICY_APPROVE / REFUND_AUTHORITY_PUBLISH / FINANCIAL_PROVENANCE_REVIEW / FINANCIAL_PROVENANCE_REVERSE / BOOKING_CONFIRM / QUOTATION_PREPARE / QUOTATION_APPROVE / PRIVACY_REVIEW / DISPUTE_MANAGE | Yes | Capability validated by this operation's strict request contract. |
 
 Synthetic request example:
 
