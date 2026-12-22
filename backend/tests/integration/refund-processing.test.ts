@@ -21,30 +21,43 @@ import {
   refundCurrentRecordSchema,
 } from "../../src/modules/payments/refund-record.js";
 import { testCapability } from "../helpers/owner-policy.js";
+import { testOwner } from "../helpers/owner.js";
+import { testRefundAuthority } from "../helpers/refund-authority.js";
+import { assertIsolatedLoopbackDatabase } from "../helpers/isolated-database.js";
 import { sessionWindow } from "../helpers/session-window.js";
 
 const app = createApp({ checkReadiness: async () => undefined });
-async function account(role: "CUSTOMER" | "STAFF" | "ADMIN" = "STAFF", assured = true) {
-  const user = await prisma.user.create({
-    data: {
-      email: `${randomUUID()}@example.test`,
-      passwordHash: "unusable-isolated-test",
-      role,
-      emailVerifiedAt: new Date(),
-      ...(role === "CUSTOMER"
-        ? {
-            profile: {
-              create: {
-                firstName: "Synthetic",
-                lastName: "Refund",
-                phone: "+2348000000000",
-              },
-            },
-          }
-        : { staffProfile: { create: { firstName: "Synthetic", lastName: "Refund" } } }),
-    },
-    include: { profile: true },
-  });
+async function account(
+  role: "CUSTOMER" | "STAFF" | "ADMIN" | "SUPER_ADMIN" = "STAFF",
+  assured = true,
+) {
+  const user =
+    role === "SUPER_ADMIN"
+      ? await testOwner("unusable-isolated-test")
+      : await prisma.user.create({
+          data: {
+            email: `${randomUUID()}@example.test`,
+            passwordHash: "unusable-isolated-test",
+            role,
+            emailVerifiedAt: new Date(),
+            ...(role === "CUSTOMER"
+              ? {
+                  profile: {
+                    create: {
+                      firstName: "Synthetic",
+                      lastName: "Refund",
+                      phone: "+2348000000000",
+                    },
+                  },
+                }
+              : {
+                  staffProfile: {
+                    create: { firstName: "Synthetic", lastName: "Refund" },
+                  },
+                }),
+          },
+          include: { profile: true },
+        });
   const token = generateOpaqueToken(),
     csrf = generateOpaqueToken();
   const session = await prisma.session.create({
@@ -142,6 +155,55 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
   () => {
     afterEach(() => vi.restoreAllMocks());
     afterAll(() => prisma.$disconnect());
+    it("publishes refund authority only through verified independent policy approval", async () => {
+      await assertIsolatedLoopbackDatabase();
+      const publisher = await account("SUPER_ADMIN");
+      const supervisor = await account("STAFF");
+      const director = await account("ADMIN");
+      await testCapability(publisher.user.id, "FINANCE_POLICY_APPROVE");
+      await testCapability(publisher.user.id, "REFUND_APPROVE");
+      await testCapability(supervisor.user.id, "REFUND_APPROVE");
+      await testCapability(director.user.id, "REFUND_APPROVE");
+      const latest = await prisma.businessPolicyVersion.findFirst({
+        where: { key: "refund_authority" },
+        orderBy: { version: "desc" },
+      });
+      const body = {
+        kind: "REFUND_AUTHORITY",
+        expectedVersion: latest?.version ?? 0,
+        effectiveAt: new Date().toISOString(),
+        source: "Synthetic isolated management amendment",
+        approvalEvidence: "Synthetic isolated policy publication acceptance",
+        settings: {
+          operationsSupervisorUserId: supervisor.user.id,
+          managingDirectorUserId: director.user.id,
+          supervisorLimitKobo: "10000000",
+        },
+      };
+      const publish = (account: Account, input: object) =>
+        request(app).post("/api/v1/admin/policies").set(account.headers).send(input);
+      expect((await publish(supervisor, body)).status).toBe(403);
+      expect(
+        (
+          await publish(publisher, {
+            ...body,
+            settings: { ...body.settings, operationsSupervisorUserId: publisher.user.id },
+          })
+        ).status,
+      ).toBe(403);
+      expect((await publish(publisher, body)).status).toBe(201);
+      const published = await prisma.businessPolicyVersion.findFirstOrThrow({
+        where: { key: "refund_authority" },
+        orderBy: { version: "desc" },
+      });
+      expect(published).toMatchObject({
+        version: body.expectedVersion + 1,
+        approvalStatus: "APPROVED",
+        approvedByUserId: publisher.user.id,
+        settings: body.settings,
+      });
+    });
+
     it("rejects transfer and check if the operator session was revoked after the request began", async () => {
       const f = await fixture(),
         transfer = await account(),
@@ -215,6 +277,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         await testCapability(unassured.user.id, "REFUND_APPROVE");
         expect((await get(unassured)).status).toBe(403);
         await testCapability(approver.user.id, "REFUND_APPROVE");
+        await testRefundAuthority(approver.user.id);
         await testCapability(transfer.user.id, "REFUND_TRANSFER");
         await testCapability(checker.user.id, "REFUND_CHECK");
         for (const query of [
@@ -284,6 +347,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           checker = await account();
         await testCapability(f.requester.user.id, "REFUND_APPROVE");
         await testCapability(approver.user.id, "REFUND_APPROVE");
+        await testRefundAuthority(approver.user.id);
         await testCapability(transfer.user.id, "REFUND_TRANSFER");
         await testCapability(checker.user.id, "REFUND_CHECK");
         expect(

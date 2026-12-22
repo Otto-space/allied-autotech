@@ -1,6 +1,7 @@
 import { validateWorkshopResourceReferences } from "./workshop-resource-policy.js";
 import { lockWorkforce } from "../organization/workforce-access.service.js";
 import { financeSettingsSchema } from "./finance-settings.schemas.js";
+import { refundAuthorityPolicyKey } from "./refund-authority.schemas.js";
 import type { PublishPolicyInput } from "./policies.schemas.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
@@ -250,12 +251,15 @@ export async function publishPolicy(
       ? `booking-capacity:${input.branchId}`
       : input.kind === "BRANCH_RESOURCES"
         ? `booking-resources:${input.branchId}`
-        : input.kind.toLowerCase();
+        : input.kind === "REFUND_AUTHORITY"
+          ? refundAuthorityPolicyKey
+          : input.kind.toLowerCase();
   return prisma.$transaction(async (tx) => {
     if (input.kind === "BRANCH_RESOURCES" || input.kind === "BRANCH_CAPACITY")
       await lockWorkforce(tx);
     if (
       input.kind === "FINANCE" ||
+      input.kind === "REFUND_AUTHORITY" ||
       input.kind === "RETENTION" ||
       input.kind === "BANK_REFUND_CLOCK" ||
       input.kind === "DELIVERY" ||
@@ -276,8 +280,34 @@ export async function publishPolicy(
       for (const id of selected.sort())
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${id}::uuid FOR UPDATE`;
     }
-    if (input.kind === "FINANCE")
+    if (input.kind === "FINANCE" || input.kind === "REFUND_AUTHORITY")
       await assertCapability(tx, actor, "FINANCE_POLICY_APPROVE");
+    if (input.kind === "REFUND_AUTHORITY") {
+      const ids = [
+        input.settings.operationsSupervisorUserId,
+        input.settings.managingDirectorUserId,
+      ];
+      // A policy publisher cannot assign refund approval authority to themselves.
+      if (ids.includes(actor.userId) || new Set(ids).size !== 2) throw paymentForbidden();
+      for (const id of ids.sort())
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      const eligible = await tx.user.count({
+        where: {
+          id: { in: ids },
+          status: "ACTIVE",
+          emailVerifiedAt: { not: null },
+          role: { in: ["STAFF", "ADMIN", "SUPER_ADMIN"] },
+        },
+      });
+      const grants = await tx.userCapability.findMany({
+        where: { userId: { in: ids }, capability: "REFUND_APPROVE", revokedAt: null },
+        select: { userId: true },
+      });
+      if (eligible !== 2 || new Set(grants.map((grant) => grant.userId)).size !== 2)
+        throw paymentConflict(
+          "Both refund authorities must be distinct verified active accounts with existing refund approval permission",
+        );
+    }
     const contactIds =
       input.kind === "DISPUTES"
         ? [input.settings.primaryUserId, input.settings.backupUserId]
@@ -339,6 +369,7 @@ export async function publishPolicy(
         source: input.source,
         sourceQuestion: {
           FINANCE: "Q7-Q8",
+          REFUND_AUTHORITY: "Q4",
           DELIVERY: "Q1",
           BRANCH_CAPACITY: "Q5",
           BRANCH_RESOURCES: "D06-D07",

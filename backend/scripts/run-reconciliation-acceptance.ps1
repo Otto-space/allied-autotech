@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidatePattern('^aat_finance_runtime_[a-z0-9_]+$')]
     [string]$RuntimeUser = 'aat_finance_runtime_dbbe875f8c8a',
     [switch]$FreshBaseline,
@@ -15,14 +15,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 Set-Location -LiteralPath $repo
-if ((git branch --show-current) -ne 'codex/financial-operations-completion-v1.2.2-20261217' -or
-    (git rev-parse HEAD) -ne 'd19a59b2e25d2a29c3908c7ff5ba2d83181a746f') {
-    throw 'Repository source differs from the acceptance baseline.'
+if ((git branch --show-current) -ne 'codex/financial-policy-v1.2.3-20261222' -or
+    (git rev-parse HEAD) -ne 'ae161b4f3430a08b88d84a4de818b4f9bde725cf') {
+    throw 'Repository source differs from the verified v1.2.3 base.'
 }
 function Assert-TestDisk {
     $free = (Get-PSDrive C).Free / 1GB
     Write-Host ('C: free: {0:N2} GiB' -f $free)
-    if ($free -lt 25) { throw 'Acceptance requires at least 25 GiB free.' }
+    if ($free -lt 35) { throw 'Acceptance requires 30 GiB reserve plus 5 GiB expected growth.' }
 }
 Assert-TestDisk
 if ($ProvenanceAcceptance -and (!$ResumeBaseline -or $FreshBaseline -or $FinancialSuite -or $DatabaseSafety -or $PolicyWorkspace -or $PaymentExceptions -or $RefundInspection -or $WorkforceFinance)) { throw 'Provenance acceptance requires an explicit existing isolated baseline and a separate run; no replay or new database.' }
@@ -37,19 +37,23 @@ if (($FreshBaseline -or $ResumeBaseline) -and $RuntimeUser -ne 'aat_finance_runt
     throw 'Fresh baseline provisioning requires the separate acceptance login, preserving the original runtime role.'
 }
 $runtime = Get-Credential -UserName $RuntimeUser -Message 'Password for the selected restricted local test runtime login'
-$setup = Get-Credential -UserName 'aat_finance_setup_dbbe875f8c8a' -Message 'Separate isolated test schema setup password'
-if (!$runtime -or !$setup) { throw 'Credential entry cancelled.' }
+$setup = $null
+if (!$ProvenanceAcceptance) {
+    $setup = Get-Credential -UserName 'aat_finance_setup_dbbe875f8c8a' -Message 'Separate isolated test schema setup password'
+}
+if (!$runtime -or (!$ProvenanceAcceptance -and !$setup)) { throw 'Credential entry cancelled.' }
 if ($runtime.UserName -ne $RuntimeUser -or
-    $setup.UserName -ne 'aat_finance_setup_dbbe875f8c8a') { throw 'Unexpected test roles.' }
+    (!$ProvenanceAcceptance -and $setup.UserName -ne 'aat_finance_setup_dbbe875f8c8a')) { throw 'Unexpected test roles.' }
 $values = @{
     NODE_ENV = 'test'; DEPLOYMENT_ENV = 'local'; RUN_DATABASE_TESTS = 'true'
     DB_HOST = '127.0.0.1'; DB_PORT = '5432'; TEST_DB_PORT = '5432'
     DB_NAME = 'aat_financial_readiness_20261218_104131_52260be9ee77_test'
     TEST_DB_NAME = 'aat_financial_readiness_20261218_104131_52260be9ee77_test'
     DB_USER = $runtime.UserName; DB_PASSWORD = $runtime.GetNetworkCredential().Password
-    TEST_DB_ADMIN_USER = $setup.UserName; TEST_DB_ADMIN_PASSWORD = $setup.GetNetworkCredential().Password
+    TEST_DB_ADMIN_USER = $(if ($setup) { $setup.UserName } else { '' })
+    TEST_DB_ADMIN_PASSWORD = $(if ($setup) { $setup.GetNetworkCredential().Password } else { '' })
     DB_SSL_MODE = 'disable'
-    CONFIRM_EMPTY_MIGRATION_DATABASE = 'true'
+    CONFIRM_EMPTY_MIGRATION_DATABASE = $(if ($ProvenanceAcceptance) { 'false' } else { 'true' })
     RUN_DATABASE_SAFETY_TESTS = $(if ($DatabaseSafety) { 'true' } else { 'false' })
     RUN_PROVENANCE_DATABASE_TESTS = $(if ($ProvenanceAcceptance) { 'true' } else { 'false' })
     RUN_PROVISIONED_WORKSPACE_TESTS = $(if ($PolicyWorkspace -or $PaymentExceptions -or $RefundInspection -or $WorkforceFinance) { 'true' } else { 'false' })
@@ -62,11 +66,6 @@ $values = @{
     FINANCE_READ_ONLY_TEST = 'false'
     TEST_DB_SAFETY_USER = ''
     TEST_DB_SAFETY_PASSWORD = ''
-}
-if ($ProvenanceAcceptance) {
-    $values.DB_MIGRATION_TARGET = '127.0.0.1:5432/' + $ResumeBaseline
-    $values.PG_DUMP_PATH = 'C:\Program Files\PostgreSQL\18\bin\pg_dump.exe'
-    $values.PG_RESTORE_PATH = 'C:\Program Files\PostgreSQL\18\bin\pg_restore.exe'
 }
 if ($FreshBaseline -or $ResumeBaseline) {
     $freshDatabase = $ResumeBaseline
@@ -124,6 +123,46 @@ Push-Location backend
 try {
     foreach ($key in $values.Keys) { [Environment]::SetEnvironmentVariable($key, $values[$key], 'Process') }
     Write-Host "Task migration temporary directory: $taskTemp"
+    if ($ProvenanceAcceptance) {
+        # This branch must exit before baseline creation, grants, or migration commands.
+        Assert-TestDisk
+        if ((Get-PSDrive C).Free / 1GB -lt 35) { throw 'Provenance requires 35 GiB free.' }
+        if ($RuntimeUser -ne 'aat_finance_runtime_acceptance_20261218' -or
+            $values.DB_NAME -ne $ResumeBaseline -or !$provisioner) {
+            throw 'Explicit existing provenance baseline and restricted runtime required.'
+        }
+        Write-Host 'Provenance preflight: read-only schema/history and fresh fixture checks.'
+        $env:DB_USER = $provisioner.UserName
+        $env:DB_PASSWORD = $provisioner.GetNetworkCredential().Password
+        Invoke-AcceptanceNode -NodeArguments @('scripts/provenance-acceptance-guard.mjs', 'history') -FailureMessage 'Provenance history or fixture verification failed'
+        Invoke-AcceptanceNode -NodeArguments @('--import', 'tsx', 'scripts/check-database-safety.ts') -FailureMessage 'Read-only Prisma schema compatibility check failed'
+        $env:DB_USER = $values.DB_USER
+        $env:DB_PASSWORD = $values.DB_PASSWORD
+        Invoke-AcceptanceNode -NodeArguments @('scripts/provenance-acceptance-guard.mjs', 'runtime') -FailureMessage 'Restricted runtime verification failed'
+        Assert-TestDisk
+        if ((Get-PSDrive C).Free / 1GB -lt 35) { throw 'Provenance requires 35 GiB free.' }
+        $jsonReport = $log + '.json'
+        Invoke-AcceptanceNode -NodeArguments @('node_modules/vitest/vitest.mjs', 'run', 'tests/integration/financial-provenance.test.ts', '--maxWorkers=1', '--reporter=default', '--reporter=json', ('--outputFile=' + $jsonReport)) -FailureMessage 'Provenance database/API acceptance failed'
+        $report = Get-Content -LiteralPath $jsonReport -Raw | ConvertFrom-Json
+        if ($report.success -ne $true -or $report.numTotalTests -lt 30 -or
+            $report.numPassedTests -ne $report.numTotalTests -or
+            $report.numFailedTests -ne 0 -or $report.numPendingTests -ne 0 -or
+            $report.numTodoTests -ne 0 -or $report.testResults.Count -ne 1) {
+            throw "Provenance acceptance incomplete. Review $jsonReport"
+        }
+        $env:DB_USER = $provisioner.UserName
+        $env:DB_PASSWORD = $provisioner.GetNetworkCredential().Password
+        Invoke-AcceptanceNode -NodeArguments @('scripts/provenance-acceptance-guard.mjs', 'history-after') -FailureMessage 'Post-acceptance migration history verification failed'
+        $historyProof = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '^\{"check":"provenance-history(?:-after)?",' } | ForEach-Object { $_ | ConvertFrom-Json })
+        if ($historyProof.Count -ne 2 -or $historyProof[0].check -ne 'provenance-history' -or
+            $historyProof[1].check -ne 'provenance-history-after' -or
+            $historyProof[0].historyFingerprint -notmatch '^[a-f0-9]{64}$' -or
+            $historyProof[0].historyFingerprint -ne $historyProof[1].historyFingerprint) {
+            throw 'Migration history evidence changed or is incomplete.'
+        }
+        Write-Host "PROVENANCE ACCEPTANCE PASSED: $($report.numPassedTests) passed; zero failed or skipped. No migration applied. JSON: $jsonReport"
+        return
+    }
     if ($FreshBaseline -or $ResumeBaseline) {
         $provision = @'
 import pg from 'pg';
@@ -162,17 +201,11 @@ try {
   if (r.db !== e.TEST_DB_NAME || !/^aat_reconciliation_[0-9]{8}_[0-9]{6}_[a-f0-9]{8}_test$/.test(r.db) || r.host !== '127.0.0.1' || r.port !== 5432 || r.role !== 'postgres')
     throw new Error('Baseline identity mismatch');
   const {rows:[counts]} = await c.query('SELECT (SELECT count(*) FROM public.'+pg.escapeIdentifier('PaymentAttempt')+')::int AS attempts, (SELECT count(*) FROM public.'+pg.escapeIdentifier('PaymentReconciliationRun')+')::int AS runs');
-  if (process.env.RUN_PROVENANCE_DATABASE_TESTS !== 'true' && (counts.attempts !== 0 || counts.runs !== 0)) throw new Error('Baseline already contains reconciliation fixtures; refusing reuse');
+  if (counts.attempts !== 0 || counts.runs !== 0) throw new Error('Baseline already contains reconciliation fixtures; refusing reuse');
   console.log('Read-only identity and empty reconciliation baseline checks passed.');
 } finally { await c.end(); }
 '@
         Invoke-AcceptanceNode -NodeArguments @('--input-type=module', '-e', $baselineGuard) -FailureMessage 'Empty baseline verification failed'
-        if ($ProvenanceAcceptance) {
-            Assert-TestDisk
-            Invoke-AcceptanceNode -NodeArguments @('--import', 'tsx', 'scripts/check-provenance-migration-target.ts') -FailureMessage 'Isolated provenance migration target check failed'
-            # Existing guarded migration runner verifies backup/history. Never replay.
-            Invoke-AcceptanceNode -NodeArguments @('--import', 'tsx', 'scripts/migrate-safely.ts') -FailureMessage 'Reviewed isolated provenance migration or required backup verification failed'
-        }
         Invoke-AcceptanceNode -NodeArguments @('--import', 'tsx', 'scripts/check-database-safety.ts') -FailureMessage 'Fresh baseline db:check failed'
         $grants = @'
 import pg from 'pg';
@@ -188,6 +221,7 @@ try {
   await c.query('BEGIN');
   await c.query('GRANT CONNECT ON DATABASE '+pg.escapeIdentifier(r.db)+' TO '+runtime);
   await c.query('GRANT CONNECT, CREATE ON DATABASE '+pg.escapeIdentifier(r.db)+' TO '+setup);
+  await c.query('GRANT USAGE, CREATE ON SCHEMA public TO '+setup);
   await c.query('GRANT USAGE ON SCHEMA public TO '+runtime);
   await c.query('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO '+runtime);
   await c.query('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO '+runtime);
@@ -224,11 +258,6 @@ try {
 '@
     Write-Host 'Stage A: read-only target and role verification'
     Invoke-AcceptanceNode -NodeArguments @('--import', 'tsx', '--input-type=module', '-e', $probe) -FailureMessage 'Stage A failed. No tests started'
-    if ($ProvenanceAcceptance) {
-        Assert-TestDisk
-        Invoke-AcceptanceNode -NodeArguments @('node_modules/vitest/vitest.mjs', 'run', 'tests/integration/financial-provenance.test.ts', '--maxWorkers=1', '--reporter=default', '--reporter=json', ('--outputFile=' + $log + '.json')) -FailureMessage 'Provenance database/API acceptance failed'
-        return
-    }
     if ($WorkforceFinance) {
         Assert-TestDisk
         Write-Host 'Final five managed-finance cases: fresh workforce, orders and bookings; original assertions preserved.'

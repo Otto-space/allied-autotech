@@ -78,6 +78,7 @@ import {
   type SupplyTaxCategory,
 } from "../policies/vat-calculator.js";
 import { assessBookingDepositCancellation } from "./booking-cancellation-policy.js";
+import { approvedQuoteDepositBasisPoints } from "./booking-deposit-policy.js";
 import { requestEarlyBookingDepositRefundReview } from "../payments/refund-workflow.js";
 import { bookingReminderMinutes, reminderSchedule } from "./booking-reminder-schedule.js";
 import { quotationTerms } from "../policies/quotation-terms.js";
@@ -2381,7 +2382,7 @@ export class ServiceOperationsService {
       const now = new Date();
       const approvedDepositDisposition =
         booking.depositPaidAt !== null &&
-        booking.depositPolicyVersion === "approved-quote-deposit-20-v1"
+        approvedQuoteDepositBasisPoints(booking.depositPolicyVersion) !== null
           ? assessBookingDepositCancellation({
               circumstance: "CUSTOMER_CANCELLED",
               appointmentAt: booking.scheduledAt,

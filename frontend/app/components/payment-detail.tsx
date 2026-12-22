@@ -59,7 +59,7 @@ const purposeLabels: Record<string, string> = {
   VEHICLE_PARTIAL_PAYMENT: "Vehicle part payment",
   VEHICLE_BALANCE_PAYMENT: "Vehicle balance",
   VEHICLE_FULL_PAYMENT: "Vehicle purchase",
-  BOOKING_DEPOSIT: "Workshop booking deposit (20%)",
+  BOOKING_DEPOSIT: "Workshop booking deposit",
 };
 function readable(value: string) {
   return value.replaceAll("_", " ").toLowerCase();

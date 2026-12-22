@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
 /** Isolated forward-migration behavioral smoke only; NOT a full historic PostgreSQL replay. */
-test("20% no-slot deposit and invoice SQL guards agree in isolated PostgreSQL semantics", async () => {
+test("20% historical and 75% new no-slot deposit and invoice SQL guards agree in isolated PostgreSQL semantics", async () => {
   const db = await PGlite.create();
   const sql = (value) => db.exec(value);
   const b = "00000000-0000-4000-8000-000000000001";
@@ -73,6 +73,59 @@ test("20% no-slot deposit and invoice SQL guards agree in isolated PostgreSQL se
       sql(`INSERT INTO "Invoice" ("id", "customerId", "bookingId", "currency", "subtotalKobo", "taxKobo", "depositCreditKobo", "totalKobo")
       VALUES ('${id}', '${c}', '${b}', 'NGN', 925000, 75000, ${credit}, ${total})`);
     await invoice("00000000-0000-4000-8000-000000000010", 200000, 800000);
+    // Upgrade a populated database, not an empty schema.
+    await sql(
+      readFileSync(
+        "prisma/migrations/20261203183000_require_complete_booking_deposit_snapshot/migration.sql",
+        "utf8",
+      ),
+    );
+    await sql(
+      readFileSync(
+        "prisma/migrations/20261222100000_approved_quote_booking_deposit_75/migration.sql",
+        "utf8",
+      ),
+    );
+    const preserved = await db.query(
+      'SELECT "depositCreditKobo"::text AS credit, "totalKobo"::text AS total FROM "Invoice"',
+    );
+    assert.deepEqual(preserved.rows, [{ credit: "200000", total: "800000" }]);
+    await invoice("00000000-0000-4000-8000-000000000014", 200000, 800000);
+
+    const nextBooking = "00000000-0000-4000-8000-000000000021";
+    const nextQuote = "00000000-0000-4000-8000-000000000022";
+    const nextPayment = "00000000-0000-4000-8000-000000000023";
+    const nextAttempt = "00000000-0000-4000-8000-000000000024";
+    const newBooking = (rate, amount) =>
+      sql(`INSERT INTO "Booking" ("id", "customerId", "branchId", "assignedStaffId", "depositPolicyVersion", "depositBaseKobo", "depositBasisPoints", "depositAmountKobo", "depositTermsAcceptedAt", "paymentHoldExpiresAt", "depositPaidAt")
+      VALUES ('${nextBooking}', '${c}', '${c}', '${c}', 'approved-quote-deposit-75-v2', 1000000, ${rate}, ${amount}, now(), now() + interval '30 minutes', now())`);
+    await assert.rejects(newBooking(2000, 200000));
+    await assert.rejects(newBooking("NULL", 750000));
+    await assert.rejects(newBooking(7500, 200000));
+    await newBooking(7500, 750000);
+    await sql(`INSERT INTO "ServiceQuote" ("id", "bookingId", "version", "status", "currency", "subtotalKobo", "taxKobo", "totalKobo")
+      VALUES ('${nextQuote}', '${nextBooking}', 1, 'ACCEPTED', 'NGN', 925000, 75000, 1000000);
+      INSERT INTO "Payment" ("id", "bookingId", "status") VALUES ('${nextPayment}', '${nextBooking}', 'SUCCEEDED');
+      INSERT INTO "PaymentAttempt" ("id", "paymentId") VALUES ('${nextAttempt}', '${nextPayment}');`);
+    const nextInvoice = (id, credit, total) =>
+      sql(`INSERT INTO "Invoice" ("id", "customerId", "bookingId", "currency", "subtotalKobo", "taxKobo", "depositCreditKobo", "totalKobo")
+      VALUES ('${id}', '${c}', '${nextBooking}', 'NGN', 925000, 75000, ${credit}, ${total})`);
+    await nextInvoice("00000000-0000-4000-8000-000000000025", 750000, 250000);
+    await assert.rejects(
+      nextInvoice("00000000-0000-4000-8000-000000000026", 200000, 800000),
+    );
+    await sql(
+      `INSERT INTO "Refund" ("paymentAttemptId", "amountKobo", "status") VALUES ('${nextAttempt}', 25000, 'SUCCEEDED')`,
+    );
+    await nextInvoice("00000000-0000-4000-8000-000000000027", 725000, 275000);
+    await sql(
+      `INSERT INTO "Refund" ("paymentAttemptId", "amountKobo", "status") VALUES ('${nextAttempt}', 25000, 'PENDING')`,
+    );
+    await assert.rejects(
+      nextInvoice("00000000-0000-4000-8000-000000000028", 725000, 275000),
+      /refund is pending/,
+    );
+    await sql(`DELETE FROM "Refund" WHERE "paymentAttemptId" = '${nextAttempt}'`);
     await assert.rejects(invoice("00000000-0000-4000-8000-000000000011", 0, 1000000));
     await sql(
       `INSERT INTO "Refund" ("paymentAttemptId", "amountKobo", "status") VALUES ('${a}', 20000, 'PENDING')`,

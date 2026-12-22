@@ -1,9 +1,21 @@
 import { basisPoints } from "../policies/policy-money.js";
 
+export const approvedQuoteDepositPolicyVersions = [
+  "approved-quote-deposit-20-v1",
+  "approved-quote-deposit-75-v2",
+] as const;
+
+/** Historical snapshots retain their original rate. Unknown policies fail closed. */
+export function approvedQuoteDepositBasisPoints(version: string | null) {
+  if (version === "approved-quote-deposit-20-v1") return 2_000;
+  if (version === "approved-quote-deposit-75-v2") return 7_500;
+  return null;
+}
+
 /** Approved-quotation deposit policy. Activation is controlled separately. */
 export const approvedQuoteDepositPolicy = Object.freeze({
-  version: "approved-quote-deposit-20-v1",
-  basisPoints: 2_000,
+  version: "approved-quote-deposit-75-v2",
+  basisPoints: 7_500,
 });
 
 export function approvedQuoteDeposit(approvedTotalKobo: bigint) {
@@ -14,7 +26,7 @@ export function approvedQuoteDeposit(approvedTotalKobo: bigint) {
     approvedTotalKobo,
     approvedQuoteDepositPolicy.basisPoints,
   );
-  if (depositAmountKobo <= 0n)
+  if (depositAmountKobo <= 0n || depositAmountKobo >= approvedTotalKobo)
     throw new Error("The approved quotation is too small for a payable deposit");
 
   return {
@@ -24,6 +36,19 @@ export function approvedQuoteDeposit(approvedTotalKobo: bigint) {
     depositAmountKobo,
     remainingAmountKobo: approvedTotalKobo - depositAmountKobo,
   };
+}
+
+export function approvedQuoteDepositConsentMatches(
+  amount: ReturnType<typeof approvedQuoteDeposit>,
+  input: {
+    acceptedDepositPolicyVersion?: string | undefined;
+    acceptedDepositAmountKobo?: string | undefined;
+  },
+) {
+  return (
+    input.acceptedDepositPolicyVersion === amount.policyVersion &&
+    input.acceptedDepositAmountKobo === amount.depositAmountKobo.toString()
+  );
 }
 
 export type ApprovedQuoteDepositPrerequisites = {

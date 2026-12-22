@@ -1,4 +1,5 @@
 import { databaseClock } from "../../common/database/clock.js";
+import { assertRefundAuthority } from "../policies/refund-authority.js";
 import { AppError } from "../../common/errors/app-error.js";
 import { recordPaymentAttemptObservation } from "./payment-attempt-observation.js";
 import {
@@ -64,6 +65,8 @@ import {
 } from "./booking-deposit-binding.js";
 import {
   approvedQuoteDeposit,
+  approvedQuoteDepositBasisPoints,
+  approvedQuoteDepositConsentMatches,
   approvedQuoteDepositReady,
 } from "../service-operations/booking-deposit-policy.js";
 import { vehicleTransactionsEnabled } from "../../common/contracts/public-release.js";
@@ -363,6 +366,8 @@ export class PaymentsService {
                 idempotencyKeyHash: true,
                 status: true,
                 expiresAt: true,
+                policySnapshot: true,
+                amountKobo: true,
               },
             },
           },
@@ -381,6 +386,22 @@ export class PaymentsService {
             throw paymentConflict(
               "This deposit request expired. Contact the workshop to review renewal; no new charge was created.",
             );
+          const binding = bookingDepositBinding(existing.policySnapshot);
+          const historicalReplay =
+            binding?.policyVersion === "approved-quote-deposit-20-v1" &&
+            input.acceptedDepositPolicyVersion === undefined &&
+            input.acceptedDepositAmountKobo === undefined;
+          if (
+            !binding ||
+            binding.quoteId !== input.acceptedQuoteId ||
+            binding.quoteVersion !== input.acceptedQuoteVersion ||
+            binding.depositAmountKobo !== existing.amountKobo.toString() ||
+            (!historicalReplay &&
+              (binding.policyVersion !== input.acceptedDepositPolicyVersion ||
+                binding.depositAmountKobo !== input.acceptedDepositAmountKobo))
+          ) {
+            throw paymentConflict("Deposit agreement changed. Refresh the booking.");
+          }
           const replay = await this.repository.get(existing.id, tx);
           if (!replay) throw paymentNotFound();
           return paymentJsonSafe({ payment: replay, replayed: true });
@@ -420,6 +441,11 @@ export class PaymentsService {
           );
 
         const amount = approvedQuoteDeposit(quote.totalKobo);
+        if (!approvedQuoteDepositConsentMatches(amount, input)) {
+          throw paymentConflict(
+            "Review and accept the current deposit amount and policy.",
+          );
+        }
         const now = new Date();
         const expiresAt = new Date(now.getTime() + 30 * 60_000);
         if (booking.scheduledAt <= expiresAt)
@@ -447,7 +473,7 @@ export class PaymentsService {
             currency: "NGN",
             idempotencyKeyHash: keyHash,
             expiresAt,
-            description: "20% of the accepted workshop quotation",
+            description: `${amount.depositBasisPoints / 100}% of the accepted workshop quotation`,
             policySnapshot: {
               ...policySnapshot(finance),
               bookingDeposit: {
@@ -1423,6 +1449,10 @@ export class PaymentsService {
           );
       }
       const now = await databaseClock(tx);
+      const authority =
+        input.decision === "APPROVED"
+          ? await assertRefundAuthority(tx, actor, refund, now)
+          : {};
       const requiresOfflineProcessing =
         input.decision === "APPROVED" &&
         (refund.paymentAttempt.provider === "MANUAL" ||
@@ -1452,6 +1482,7 @@ export class PaymentsService {
         entityId: id,
         newValues: {
           decision: input.decision,
+          ...authority,
           ...(input.decision === "CANCELLED" ? { note: input.note ?? null } : {}),
         },
         context,
@@ -2605,7 +2636,7 @@ export class PaymentsService {
         },
       });
       const approvedQuoteDepositSettlement =
-        booking.depositPolicyVersion === "approved-quote-deposit-20-v1";
+        approvedQuoteDepositBasisPoints(booking.depositPolicyVersion) !== null;
       const acceptedQuote = approvedQuoteDepositSettlement
         ? await tx.serviceQuote.findFirst({
             where: { bookingId: booking.id },
@@ -2680,7 +2711,7 @@ export class PaymentsService {
           ? "Your booking deposit was received"
           : "Payment received; staff confirmation required",
         message: approvedQuoteDepositSettlement
-          ? "Your 20% deposit was verified. Your staff-approved appointment remains confirmed; the balance is settled at the workshop."
+          ? "Your booking deposit was verified. Your staff-approved appointment remains confirmed; the balance is settled at the workshop."
           : "Your existing booking payment was received. Staff must confirm availability after reviewing branch capacity and resources. No deposit is automatically forfeited.",
         resourceType: "BOOKING",
         resourceId: booking.id,
@@ -3173,18 +3204,12 @@ export class PaymentsService {
           quote,
         }) ||
         !quote ||
-        binding.quoteId !== quote.id ||
-        binding.quoteVersion !== quote.version ||
-        binding.quoteTotalKobo !== quote.totalKobo.toString() ||
-        binding.depositAmountKobo !== payment.amountKobo.toString() ||
-        approvedQuoteDeposit(quote.totalKobo).depositAmountKobo !== payment.amountKobo ||
-        binding.scheduleVersion !== booking.scheduleVersion ||
-        binding.assignedStaffId !== booking.assignedStaffId ||
-        booking.depositBaseKobo !== quote.totalKobo ||
-        booking.quotedPriceKobo !== quote.totalKobo ||
-        booking.depositBasisPoints !== 2_000 ||
-        booking.depositAmountKobo !== payment.amountKobo ||
-        booking.depositPolicyVersion !== binding.policyVersion ||
+        !bookingDepositSettlementMatches({
+          binding,
+          booking,
+          quote,
+          paymentAmountKobo: payment.amountKobo,
+        }) ||
         booking.depositTermsAcceptedAt === null ||
         !booking.paymentHoldExpiresAt ||
         !payment.expiresAt ||

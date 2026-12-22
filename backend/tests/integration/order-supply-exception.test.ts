@@ -17,6 +17,7 @@ import { refundQueueRecordSchema } from "../../src/modules/payments/refund-recor
 import { enqueueLateOrderRefund } from "../../src/modules/payments/refund-workflow.js";
 import { PaymentsService } from "../../src/modules/payments/payments.service.js";
 import { testCapability } from "../helpers/owner-policy.js";
+import { testRefundAuthority } from "../helpers/refund-authority.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import {
   purchaseCookieName,
@@ -289,6 +290,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         },
       });
       await testCapability(user.id, capability);
+      if (capability === "REFUND_APPROVE") await testRefundAuthority(user.id);
       return {
         userId: user.id,
         email: user.email,

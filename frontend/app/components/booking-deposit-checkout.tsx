@@ -18,7 +18,7 @@ export function BookingDepositCheckout({
   onRefresh: () => void;
 }) {
   const { bookingDepositsEnabled } = usePublicCapabilities();
-  const [agreed, setAgreed] = useState(false);
+  const [agreedFor, setAgreedFor] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [uncertain, setUncertain] = useState(false);
@@ -32,7 +32,7 @@ export function BookingDepositCheckout({
       pending.current?.abort();
       pending.current = null;
       key.current = undefined;
-      setAgreed(false);
+      setAgreedFor(undefined);
       setPaymentId(undefined);
       setUncertain(false);
       setBusy(false);
@@ -61,8 +61,11 @@ export function BookingDepositCheckout({
     return null;
 
   const total = BigInt(quote.totalKobo);
-  const deposit = (total * BigInt(2_000) + BigInt(5_000)) / BigInt(10_000);
-  if (deposit <= BigInt(0)) return null;
+  const deposit = (total * BigInt(7_500) + BigInt(5_000)) / BigInt(10_000);
+  if (deposit <= BigInt(0) || deposit >= total) return null;
+  const policyVersion = "approved-quote-deposit-75-v2";
+  const agreement = `${booking.id}:${quote.id}:${quote.version}:${policyVersion}:${deposit}`;
+  const agreed = agreedFor === agreement;
 
   if (!bookingDepositsEnabled)
     return (
@@ -91,7 +94,7 @@ export function BookingDepositCheckout({
     setBusy(true);
     setError(undefined);
     try {
-      const result = await apiRequest<{ payment: { id: string } }>(
+      const result = await apiRequest<{ payment: { id: string; amountKobo: string } }>(
         `/customers/payments/booking-deposits/${encodeURIComponent(booking.id)}`,
         {
           method: "POST",
@@ -102,11 +105,17 @@ export function BookingDepositCheckout({
             acceptedQuoteId: quote.id,
             acceptedQuoteVersion: quote.version,
             acceptDepositTerms: true,
+            acceptedDepositPolicyVersion: policyVersion,
+            acceptedDepositAmountKobo: deposit.toString(),
           },
         },
       );
       if (!mounted.current || controller.signal.aborted) return;
-      if (!result.data?.payment?.id) throw Error("Payment receipt was incomplete");
+      if (
+        !result.data?.payment?.id ||
+        result.data.payment.amountKobo !== deposit.toString()
+      )
+        throw Error("Payment receipt did not match the agreed amount");
       setPaymentId(result.data.payment.id);
     } catch {
       if (!mounted.current || controller.signal.aborted) return;
@@ -138,18 +147,18 @@ export function BookingDepositCheckout({
           <dd>{formatKobo(quote.totalKobo)}</dd>
         </div>
         <div>
-          <dt>Online deposit (20%)</dt>
+          <dt>Online deposit (75%)</dt>
           <dd>{formatKobo(deposit.toString())}</dd>
         </div>
         <div>
-          <dt>Remaining at the workshop (80%)</dt>
+          <dt>Remaining at the workshop (25%)</dt>
           <dd>{formatKobo((total - deposit).toString())}</dd>
         </div>
       </dl>
       <p>
-        The remaining amount is handled in person by the workshop and its Zoho Books
-        records. Returning from Paystack does not confirm payment; your account must show
-        verified payment.
+        The remaining amount is settled at the workshop and recorded by the Accounts team.
+        Returning from Paystack does not confirm payment; your account must show verified
+        payment.
       </p>
       <p>
         One free reschedule is available with at least 24 hours’ notice. Cancellations at
@@ -162,11 +171,13 @@ export function BookingDepositCheckout({
           <input
             type="checkbox"
             checked={agreed}
-            onChange={(event) => setAgreed(event.target.checked)}
+            onChange={(event) =>
+              setAgreedFor(event.target.checked ? agreement : undefined)
+            }
             disabled={busy || uncertain}
           />
           <span>
-            I agree to pay exactly 20% of this accepted quotation under the booking
+            I agree to pay exactly 75% of this accepted quotation under the booking
             deposit and cancellation terms.
           </span>
         </label>
@@ -183,7 +194,7 @@ export function BookingDepositCheckout({
           disabled={!agreed || !fresh || busy || uncertain}
           onClick={() => void requestDeposit()}
         >
-          {busy ? "Preparing secure deposit…" : "Prepare 20% deposit checkout"}
+          {busy ? "Preparing secure deposit…" : "Prepare 75% deposit checkout"}
         </button>
       )}
       {uncertain && (

@@ -5414,8 +5414,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prepare a staging-only 20% deposit for an approved booking and accepted quotation
-         * @description Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 20% deposit for an approved booking and accepted quotation. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
+         * Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent
+         * @description Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
          */
         post: operations["postCustomersPaymentsBookingDepositsByBookingId"];
         delete?: never;
@@ -5674,8 +5674,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Approve or cancel a refund with separation of duties
-         * @description Requires ADMIN or SUPER_ADMIN with verified MFA. STAFF has no payment, evidence or refund access. Existing separation-of-duties and transactional checks also apply. Approve or cancel a refund with separation of duties. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * Approve or cancel a refund with separation of duties and versioned refund authority
+         * @description Requires ADMIN or SUPER_ADMIN with verified MFA. STAFF has no payment, evidence or refund access. Existing separation-of-duties and transactional checks also apply. Approve or cancel a refund with separation of duties and versioned refund authority. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
         post: operations["postStaffPaymentsRefundsByRefundIdDecision"];
         delete?: never;
@@ -7815,7 +7815,7 @@ export interface paths {
         put?: never;
         /**
          * Publish an approved policy version with written provenance
-         * @description Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
         post: operations["postAdminPolicies"];
         delete?: never;
@@ -94747,7 +94747,9 @@ export interface operations {
                  * @example {
                  *       "acceptedQuoteId": "00000000-0000-4000-8000-000000000001",
                  *       "acceptedQuoteVersion": 1,
-                 *       "acceptDepositTerms": true
+                 *       "acceptDepositTerms": true,
+                 *       "acceptedDepositPolicyVersion": "approved-quote-deposit-20-v1",
+                 *       "acceptedDepositAmountKobo": "300000"
                  *     }
                  */
                 "application/json": {
@@ -94763,11 +94765,18 @@ export interface operations {
                      * @enum {boolean}
                      */
                     acceptDepositTerms: true;
+                    /**
+                     * @description Accepted Deposit Policy Version validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    acceptedDepositPolicyVersion?: "approved-quote-deposit-20-v1" | "approved-quote-deposit-75-v2";
+                    /** @description Integer amount in Nigerian kobo; the server remains authoritative. */
+                    acceptedDepositAmountKobo?: string;
                 };
             };
         };
         responses: {
-            /** @description Success: Prepare a staging-only 20% deposit for an approved booking and accepted quotation. */
+            /** @description Success: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -94776,7 +94785,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "success": true,
-                     *       "message": "Prepare a staging-only 20% deposit for an approved booking and accepted quotation",
+                     *       "message": "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
                      *       "data": {
                      *         "id": "00000000-0000-4000-8000-000000000001",
                      *         "status": "synthetic-status"
@@ -94791,7 +94800,7 @@ export interface operations {
                         success: boolean;
                         /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
                         message: string;
-                        /** @description Authorized response projection for: Prepare a staging-only 20% deposit for an approved booking and accepted quotation. */
+                        /** @description Authorized response projection for: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
                         data?: {
                             /**
                              * Format: uuid
@@ -98121,7 +98130,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success: Approve or cancel a refund with separation of duties. */
+            /** @description Success: Approve or cancel a refund with separation of duties and versioned refund authority. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -98130,7 +98139,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "success": true,
-                     *       "message": "Approve or cancel a refund with separation of duties",
+                     *       "message": "Approve or cancel a refund with separation of duties and versioned refund authority",
                      *       "data": {
                      *         "id": "00000000-0000-4000-8000-000000000001",
                      *         "status": "synthetic-status"
@@ -98145,7 +98154,7 @@ export interface operations {
                         success: boolean;
                         /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
                         message: string;
-                        /** @description Authorized response projection for: Approve or cancel a refund with separation of duties. */
+                        /** @description Authorized response projection for: Approve or cancel a refund with separation of duties and versioned refund authority. */
                         data?: {
                             /**
                              * Format: uuid
@@ -133912,6 +133921,41 @@ export interface operations {
                                 quantity: number;
                             }[];
                         }[];
+                    };
+                } | {
+                    /** @description Last server version observed by the client; stale writes are rejected. */
+                    expectedVersion: number;
+                    /**
+                     * Format: date-time
+                     * @description ISO 8601 timestamp interpreted and validated by the server.
+                     */
+                    effectiveAt: string;
+                    /** @description Source validated by this operation's strict request contract. */
+                    source: string;
+                    /** @description Approval Evidence validated by this operation's strict request contract. */
+                    approvalEvidence: string;
+                    /**
+                     * @description Kind validated by this operation's strict request contract.
+                     * @enum {string}
+                     */
+                    kind: "REFUND_AUTHORITY";
+                    /** @description Settings validated by this operation's strict request contract. */
+                    settings: {
+                        /**
+                         * Format: uuid
+                         * @description Identifier of the operations supervisor user resource; ownership is resolved server-side.
+                         */
+                        operationsSupervisorUserId: string;
+                        /**
+                         * Format: uuid
+                         * @description Identifier of the managing director user resource; ownership is resolved server-side.
+                         */
+                        managingDirectorUserId: string;
+                        /**
+                         * @description Supervisor Limit Kobo validated by this operation's strict request contract.
+                         * @enum {string}
+                         */
+                        supervisorLimitKobo: "10000000";
                     };
                 } | {
                     /** @description Last server version observed by the client; stale writes are rejected. */

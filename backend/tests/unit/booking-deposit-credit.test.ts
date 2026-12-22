@@ -20,6 +20,21 @@ describe("booking deposit invoice credit", () => {
     expect(bookingDepositCredit({ ...paid, refundedKobo: 25_000n })).toBe(175_000n);
   });
 
+  it("credits the 75% verified payment and preserves exact refunds", () => {
+    const next = {
+      ...paid,
+      depositPolicyVersion: "approved-quote-deposit-75-v2",
+      depositBasisPoints: 7_500,
+      depositAmountKobo: 750_001n,
+    };
+    expect(bookingDepositCredit(next)).toBe(750_001n);
+    expect(bookingDepositCredit({ ...next, refundedKobo: 25_000n })).toBe(725_001n);
+    expect(() => bookingDepositCredit({ ...next, depositBasisPoints: 2_000 })).toThrow();
+    expect(() =>
+      bookingDepositCredit({ ...next, depositAmountKobo: 200_000n }),
+    ).toThrow();
+  });
+
   it("never credits a merely initialized or unallocated payment", () => {
     expect(bookingDepositCredit({ ...paid, depositPaymentStatus: "PENDING" })).toBe(0n);
     expect(bookingDepositCredit({ ...paid, depositPaidAt: null })).toBe(0n);

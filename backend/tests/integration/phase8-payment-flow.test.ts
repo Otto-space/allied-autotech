@@ -1,6 +1,7 @@
 import { ManualRefundsService } from "../../src/modules/payments/manual-refunds.service.js";
 import type { AuthenticatedActor } from "../../src/common/contracts/actor.js";
 import { testCapability } from "../helpers/owner-policy.js";
+import { testRefundAuthority } from "../helpers/refund-authority.js";
 import { RefundWorker } from "../../src/workers/refund.worker.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -109,6 +110,7 @@ describe.skipIf(!runDatabaseTests)("Phase 8 payment flow", () => {
       user("ADMIN"),
     ]);
     await testCapability(admin.id, "REFUND_APPROVE");
+    await testRefundAuthority(admin.id);
     const [customerSession, requesterSession, otherSession, adminSession] =
       await Promise.all([
         session(customer.id, customer.role),

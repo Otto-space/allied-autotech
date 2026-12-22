@@ -5,16 +5,14 @@ import { prisma } from "../../src/config/database.js";
 const runDatabaseTests = process.env.RUN_DATABASE_TESTS === "true";
 
 describe.skipIf(!runDatabaseTests)("booking deposit database controls", () => {
-  it("uses paid, allocated 20% deposits for invoice credit without requiring a legacy slot", async () => {
+  it("uses paid, allocated versioned deposits for invoice credit without requiring a legacy slot", async () => {
     const definitions = await prisma.$queryRaw<Array<{ definition: string }>>`
       SELECT pg_get_functiondef('aat_validate_invoice_source_snapshot()'::regprocedure) AS definition
     `;
     expect(definitions).toHaveLength(1);
     const definition = definitions[0]!.definition;
     expect(definition).toContain("approved-quote-deposit-20-v1");
-    expect(definition).toContain(
-      "b.\"depositPolicyVersion\" = 'approved-quote-deposit-20-v1'",
-    );
+    expect(definition).toContain("approved-quote-deposit-75-v2");
     expect(definition).toContain('b."depositPaidAt" IS NOT NULL');
     expect(definition).toContain('p."id" IS NOT NULL');
     expect(definition).toContain('b."depositBaseKobo" = q."totalKobo"');
@@ -25,7 +23,7 @@ describe.skipIf(!runDatabaseTests)("booking deposit database controls", () => {
     );
   });
 
-  it("preserves legacy snapshots and restricts the new 20% policy to its version", async () => {
+  it("preserves legacy snapshots and restricts 20% and 75% policies to their versions", async () => {
     const constraints = await prisma.$queryRaw<Array<{ definition: string }>>`
       SELECT pg_get_constraintdef(oid) AS definition
       FROM pg_constraint
@@ -37,6 +35,8 @@ describe.skipIf(!runDatabaseTests)("booking deposit database controls", () => {
     expect(definition).toContain("approved-quote-deposit-20-v1");
     expect(definition).toMatch(/"depositBasisPoints" = 3000/);
     expect(definition).toMatch(/"depositBasisPoints" = 2000/);
+    expect(definition).toContain("approved-quote-deposit-75-v2");
+    expect(definition).toMatch(/"depositBasisPoints" = 7500/);
   });
 
   it("installs slot, payment-target, reminder, and invoice-credit invariants", async () => {

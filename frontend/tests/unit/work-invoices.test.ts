@@ -47,6 +47,41 @@ describe("administrator invoice boundaries", () => {
       ),
     ).toThrow();
   });
+  it("accepts exact statutory metadata without weakening invoice boundaries", () => {
+    const draft = {
+      ...invoiceRow(),
+      statutoryInvoiceNumber: null,
+      statutorySequenceAllocatedAt: null,
+      supplyAt: null,
+      supplyEventBasis: null,
+    };
+    const issued = {
+      ...invoiceRow(1),
+      statutoryInvoiceNumber: null,
+      statutorySequenceAllocatedAt: null,
+      supplyAt: "2026-10-18T09:00:00.123Z",
+      supplyEventBasis: "STAGING_OPERATIONAL_ISSUE_PENDING_TAX_POINT",
+    };
+    expect(
+      parseWorkInvoices({ items: [draft, issued] }, new URLSearchParams()).items,
+    ).toEqual([draft, issued]);
+    const statutory = {
+      ...issued,
+      statutoryInvoiceNumber: "INV-TAX-0000000001",
+      statutorySequenceAllocatedAt: issued.supplyAt,
+      supplyEventBasis: "VERIFIED_INVOICE_ISSUE_TAX_POINT",
+    };
+    expect(parseWorkInvoice(statutory)).toEqual(statutory);
+    for (const patch of [
+      { statutoryInvoiceNumber: "" },
+      { statutorySequenceAllocatedAt: "invalid" },
+      { supplyAt: "invalid" },
+      { supplyEventBasis: 1 },
+      { unexpectedPrivateField: "must not leak" },
+      { totalKobo: "1" },
+    ])
+      expect(() => parseWorkInvoice({ ...issued, ...patch })).toThrow();
+  });
   it("checks complete source identity and excludes excess source data", () => {
     const source = sourceRow();
     expect(parseInvoiceSources({ items: [source] }, "ORDER", source.id).items[0]).toEqual(
