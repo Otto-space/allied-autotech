@@ -11,6 +11,18 @@ const actor: AuthenticatedActor = {
   mfaRequired: true,
   mfaVerifiedAt: new Date(),
 };
+const directorId = randomUUID();
+const authorityPolicy = {
+  id: randomUUID(),
+  version: 1,
+  approvalStatus: "APPROVED",
+  approvalEvidence: "Synthetic unit test only",
+  settings: {
+    operationsSupervisorUserId: actor.userId,
+    managingDirectorUserId: directorId,
+    supervisorLimitKobo: "10000000",
+  },
+};
 const context = { requestId: randomUUID(), ipAddress: null, userAgent: null };
 const recordedAt = new Date("2026-11-02T12:00:00.000Z");
 
@@ -24,7 +36,8 @@ function refundWorkspace(
     id,
     requestedByUserId: randomUUID(),
     paymentAttemptId: randomUUID(),
-    paymentAttempt: { provider, gatewayTransactionId },
+    paymentAttempt: { provider, gatewayTransactionId, paymentId: randomUUID() },
+    currency: "NGN",
     amountKobo: 20_000n,
     status: "REQUESTED",
     providerStatus: null as string | null,
@@ -54,7 +67,17 @@ function refundWorkspace(
         .mockResolvedValue(sessionCurrent ? { mfaVerifiedAt: new Date() } : null),
     },
     paymentDispute: { count: vi.fn().mockResolvedValue(0) },
+    payment: {
+      findUnique: vi.fn().mockResolvedValue({
+        orderId: randomUUID(),
+        invoiceId: null,
+        bookingId: null,
+        vehicleTransactionId: null,
+        currency: "NGN",
+      }),
+    },
     refund: {
+      aggregate: vi.fn().mockResolvedValue({ _sum: { amountKobo: 20_000n } }),
       findUnique: vi.fn(async () => record),
       findUniqueOrThrow: vi.fn(async () => record),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
@@ -62,7 +85,11 @@ function refundWorkspace(
         return record;
       }),
     },
-    businessPolicyVersion: { findFirst: vi.fn().mockResolvedValue(null) },
+    businessPolicyVersion: {
+      findFirst: vi.fn(async ({ where }: { where: { key: string } }) =>
+        where.key === "refund_authority" ? authorityPolicy : null,
+      ),
+    },
     auditLog: { create: vi.fn().mockResolvedValue({ id: randomUUID() }) },
   };
   const database = {
@@ -87,6 +114,42 @@ function refundWorkspace(
 }
 
 describe("refund approval publication", () => {
+  it("fails closed without an approved authority policy", async () => {
+    const { id, service, transaction } = refundWorkspace("PAYSTACK", "captured-id");
+    transaction.businessPolicyVersion.findFirst.mockResolvedValue(null);
+    await expect(
+      service.decideRefund(actor, id, { decision: "APPROVED" }, context),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(transaction.refund.update).not.toHaveBeenCalled();
+    expect(transaction.auditLog.create).not.toHaveBeenCalled();
+  });
+  it.each([
+    [10_000_000n, actor.userId, true],
+    [10_000_001n, actor.userId, false],
+    [10_000_001n, directorId, true],
+    [10_000_000n, directorId, false],
+    [20_000n, randomUUID(), false],
+  ] as const)(
+    "enforces cumulative amount %s and designated account %s",
+    async (amount, userId, allowed) => {
+      const { id, service, transaction } = refundWorkspace("PAYSTACK", "captured-id");
+      transaction.refund.aggregate.mockResolvedValue({ _sum: { amountKobo: amount } });
+      const decision = service.decideRefund(
+        { ...actor, userId },
+        id,
+        { decision: "APPROVED" },
+        context,
+      );
+      if (allowed) {
+        await expect(decision).resolves.toMatchObject({ status: "APPROVED" });
+        expect(transaction.refund.update).toHaveBeenCalledOnce();
+      } else {
+        await expect(decision).rejects.toMatchObject({ statusCode: 403 });
+        expect(transaction.refund.update).not.toHaveBeenCalled();
+        expect(transaction.auditLog.create).not.toHaveBeenCalled();
+      }
+    },
+  );
   it("denies a revoked approver before reading or changing a refund", async () => {
     const { id, service, transaction, current } = refundWorkspace(
       "PAYSTACK",

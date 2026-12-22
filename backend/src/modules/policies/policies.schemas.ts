@@ -1,5 +1,6 @@
 import { workshopResourceSettingsSchema } from "../service-operations/workshop-resources.js";
 import { financeApprovalSettingsSchema } from "./finance-settings.schemas.js";
+import { refundAuthoritySettingsSchema } from "./refund-authority.schemas.js";
 import { z } from "zod";
 export {
   financeApprovalSettingsSchema,
@@ -228,6 +229,13 @@ export const publishPolicyBodySchema = z.discriminatedUnion("kind", [
       kind: z.literal("BRANCH_RESOURCES"),
       branchId: z.uuid(),
       settings: workshopResourceSettingsSchema,
+    })
+    .strict(),
+  z
+    .object({
+      ...metadata,
+      kind: z.literal("REFUND_AUTHORITY"),
+      settings: refundAuthoritySettingsSchema,
     })
     .strict(),
   z

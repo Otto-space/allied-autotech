@@ -29,7 +29,7 @@ const labour: PricedLine = {
 const agreed = [material, labour];
 it("keeps updated work guidance in existing permission gates with explicit financial boundaries", () => {
   for (const [id, gate, version] of [
-    ["service-request", "public", 37],
+    ["service-request", "public", 38],
     ["financial-policy-work", "financial-policy", 11],
     ["assigned-findings", "jobs", 6],
     ["job-assignment", "assign", 3],

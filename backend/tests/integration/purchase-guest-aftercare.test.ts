@@ -12,6 +12,7 @@ import { OrderAftercareService } from "../../src/modules/orders/order-aftercare.
 import { readAftercareReceipt } from "../../src/modules/orders/order-aftercare-receipt.js";
 import { OperationalAlertsWorker } from "../../src/workers/operational-alerts.worker.js";
 import { testCapability } from "../helpers/owner-policy.js";
+import { testRefundAuthority } from "../helpers/refund-authority.js";
 import { hashToken } from "../../src/common/security/session-tokens.js";
 import type { AuthenticatedActor } from "../../src/common/contracts/actor.js";
 import request from "supertest";
@@ -490,6 +491,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       });
       const approver = await actorFor(f.admin);
       await testCapability(f.admin.user.id, "REFUND_APPROVE");
+      await testRefundAuthority(f.admin.user.id);
       await f.payments.decideRefund(
         approver,
         refunds[0]!.id,
@@ -594,6 +596,7 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
           amountKobo: 21500n,
         });
         await testCapability(f.admin.user.id, "REFUND_APPROVE");
+        await testRefundAuthority(f.admin.user.id);
         await expect(
           f.payments.decideRefund(
             f.operator,

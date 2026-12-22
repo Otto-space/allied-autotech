@@ -1,8 +1,13 @@
 import { z } from "zod";
+import {
+  approvedQuoteDepositBasisPoints,
+  approvedQuoteDepositPolicyVersions,
+} from "../service-operations/booking-deposit-policy.js";
+import { basisPoints } from "../policies/policy-money.js";
 
 export const bookingDepositBindingSchema = z
   .object({
-    policyVersion: z.literal("approved-quote-deposit-20-v1"),
+    policyVersion: z.enum(approvedQuoteDepositPolicyVersions),
     quoteId: z.uuid(),
     quoteVersion: z.number().int().positive(),
     quoteTotalKobo: z.string().regex(/^[1-9][0-9]*$/),
@@ -47,6 +52,7 @@ export function bookingDepositSettlementMatches(input: {
     assignedStaffId: string | null;
     depositBaseKobo: bigint | null;
     depositBasisPoints: number | null;
+    depositPolicyVersion: string | null;
     depositAmountKobo: bigint | null;
     quotedPriceKobo: bigint | null;
   };
@@ -59,19 +65,23 @@ export function bookingDepositSettlementMatches(input: {
   paymentAmountKobo: bigint;
 }) {
   const { binding, booking, quote, paymentAmountKobo } = input;
-  if (!binding || !quote) return false;
-  const expected = (quote.totalKobo * 2_000n + 5_000n) / 10_000n;
+  if (!binding || !quote || quote.totalKobo < 3n) return false;
+  const rate = approvedQuoteDepositBasisPoints(binding.policyVersion);
+  if (rate === null || booking.depositPolicyVersion !== binding.policyVersion)
+    return false;
+  const expected = basisPoints(quote.totalKobo, rate);
   return (
     quote.status === "ACCEPTED" &&
     quote.id === binding.quoteId &&
     quote.version === binding.quoteVersion &&
     quote.totalKobo.toString() === binding.quoteTotalKobo &&
     expected > 0n &&
+    expected < quote.totalKobo &&
     expected === paymentAmountKobo &&
     binding.depositAmountKobo === paymentAmountKobo.toString() &&
     booking.depositBaseKobo === quote.totalKobo &&
     booking.quotedPriceKobo === quote.totalKobo &&
-    booking.depositBasisPoints === 2_000 &&
+    booking.depositBasisPoints === rate &&
     booking.depositAmountKobo === paymentAmountKobo &&
     booking.scheduleVersion === binding.scheduleVersion &&
     booking.assignedStaffId === binding.assignedStaffId

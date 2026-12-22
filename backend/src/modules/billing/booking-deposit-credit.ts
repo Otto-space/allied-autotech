@@ -1,3 +1,6 @@
+import { approvedQuoteDepositBasisPoints } from "../service-operations/booking-deposit-policy.js";
+import { basisPoints } from "../policies/policy-money.js";
+
 /** Only a booking-allocated, verified deposit can offset workshop settlement. */
 export function bookingDepositCredit(input: {
   bookingSlotId: string | null;
@@ -11,19 +14,19 @@ export function bookingDepositCredit(input: {
   refundedKobo: bigint;
   acceptedQuoteTotalKobo: bigint;
 }): bigint {
+  const rate = approvedQuoteDepositBasisPoints(input.depositPolicyVersion);
   const eligible =
-    (input.bookingSlotId !== null ||
-      input.depositPolicyVersion === "approved-quote-deposit-20-v1") &&
+    (input.bookingSlotId !== null || rate !== null) &&
     input.depositPaymentStatus === "SUCCEEDED" &&
     input.depositPaidAt !== null &&
     input.depositForfeitedAt === null;
   if (!eligible) return 0n;
   const amount = input.depositAmountKobo ?? 0n;
   if (
-    input.depositPolicyVersion === "approved-quote-deposit-20-v1" &&
+    rate !== null &&
     (input.depositBaseKobo !== input.acceptedQuoteTotalKobo ||
-      input.depositBasisPoints !== 2_000 ||
-      amount !== (input.acceptedQuoteTotalKobo * 2_000n + 5_000n) / 10_000n)
+      input.depositBasisPoints !== rate ||
+      amount !== basisPoints(input.acceptedQuoteTotalKobo, rate))
   )
     throw new Error("Approved booking deposit no longer matches its quote");
   const credit = amount - input.refundedKobo;

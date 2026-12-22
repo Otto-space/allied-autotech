@@ -1,4 +1,4 @@
-/** Owner-approved rules for the new 20% deposit; never transfer money here. */
+/** Owner-approved rules for the versioned approved-quotation deposits; never transfer money here. */
 export const approvedBookingCancellationPolicy = Object.freeze({
   version: "approved-quote-deposit-cancellation-v1",
   earlyRefundNoticeHours: 48,

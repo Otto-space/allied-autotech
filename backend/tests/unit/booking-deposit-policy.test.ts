@@ -7,6 +7,7 @@ import {
 } from "../../src/modules/payments/booking-deposit-binding.js";
 import {
   approvedQuoteDeposit,
+  approvedQuoteDepositConsentMatches,
   approvedQuoteDepositPolicy,
   approvedQuoteDepositReady,
 } from "../../src/modules/service-operations/booking-deposit-policy.js";
@@ -46,6 +47,19 @@ describe("approved quotation booking deposit", () => {
       acceptDepositTerms: true,
     };
     expect(bookingDepositIntentBodySchema.safeParse(accepted).success).toBe(true);
+    expect(
+      bookingDepositIntentBodySchema.safeParse({
+        ...accepted,
+        acceptedDepositPolicyVersion: "approved-quote-deposit-75-v2",
+        acceptedDepositAmountKobo: "750000",
+      }).success,
+    ).toBe(true);
+    expect(
+      bookingDepositIntentBodySchema.safeParse({
+        ...accepted,
+        acceptedDepositAmountKobo: "0",
+      }).success,
+    ).toBe(false);
     expect(
       bookingDepositIntentBodySchema.safeParse({ ...accepted, acceptDepositTerms: false })
         .success,
@@ -109,6 +123,7 @@ describe("approved quotation booking deposit", () => {
         assignedStaffId: binding!.assignedStaffId,
         depositBaseKobo: 1_000_000n,
         quotedPriceKobo: 1_000_000n,
+        depositPolicyVersion: "approved-quote-deposit-20-v1",
         depositBasisPoints: 2_000,
         depositAmountKobo: 200_000n,
       },
@@ -120,6 +135,28 @@ describe("approved quotation booking deposit", () => {
       },
     };
     expect(bookingDepositSettlementMatches(current)).toBe(true);
+    const next = {
+      ...current,
+      binding: {
+        ...binding!,
+        policyVersion: "approved-quote-deposit-75-v2" as const,
+        depositAmountKobo: "750000",
+      },
+      paymentAmountKobo: 750_000n,
+      booking: {
+        ...current.booking,
+        depositPolicyVersion: "approved-quote-deposit-75-v2",
+        depositBasisPoints: 7_500,
+        depositAmountKobo: 750_000n,
+      },
+    };
+    expect(bookingDepositSettlementMatches(next)).toBe(true);
+    expect(bookingDepositSettlementMatches({ ...next, booking: current.booking })).toBe(
+      false,
+    );
+    expect(
+      bookingDepositSettlementMatches({ ...next, paymentAmountKobo: 200_000n }),
+    ).toBe(false);
     expect(
       bookingDepositSettlementMatches({
         ...current,
@@ -146,29 +183,52 @@ describe("approved quotation booking deposit", () => {
     ).toBe(false);
     expect(bookingDepositSettlementMatches({ ...current, binding: null })).toBe(false);
   });
-  it("calculates an exact 20% deposit and preserves the 80% physical balance", () => {
+  it("calculates an exact 75% deposit and preserves the 25% physical balance", () => {
     const amount = approvedQuoteDeposit(100_000_00n);
     expect(amount).toEqual({
-      policyVersion: "approved-quote-deposit-20-v1",
+      policyVersion: "approved-quote-deposit-75-v2",
       approvedTotalKobo: 100_000_00n,
-      depositBasisPoints: 2_000,
-      depositAmountKobo: 20_000_00n,
-      remainingAmountKobo: 80_000_00n,
+      depositBasisPoints: 7_500,
+      depositAmountKobo: 75_000_00n,
+      remainingAmountKobo: 25_000_00n,
     });
-    expect(approvedQuoteDepositPolicy.basisPoints).toBe(2_000);
+    expect(approvedQuoteDepositPolicy.basisPoints).toBe(7_500);
+  });
+
+  it("requires the current policy and exact deposit before a new intent", () => {
+    const amount = approvedQuoteDeposit(1_000_000n);
+    const consent = {
+      acceptedDepositPolicyVersion: "approved-quote-deposit-75-v2",
+      acceptedDepositAmountKobo: "750000",
+    };
+    expect(approvedQuoteDepositConsentMatches(amount, consent)).toBe(true);
+    expect(approvedQuoteDepositConsentMatches(amount, {})).toBe(false);
+    expect(
+      approvedQuoteDepositConsentMatches(amount, {
+        ...consent,
+        acceptedDepositPolicyVersion: "approved-quote-deposit-20-v1",
+      }),
+    ).toBe(false);
+    expect(
+      approvedQuoteDepositConsentMatches(amount, {
+        ...consent,
+        acceptedDepositAmountKobo: "200000",
+      }),
+    ).toBe(false);
   });
 
   it("rounds half-up to a whole kobo with no lost value", () => {
-    const amount = approvedQuoteDeposit(503n);
-    expect(amount.depositAmountKobo).toBe(101n);
-    expect(amount.remainingAmountKobo).toBe(402n);
-    expect(amount.depositAmountKobo + amount.remainingAmountKobo).toBe(503n);
+    const amount = approvedQuoteDeposit(502n);
+    expect(amount.depositAmountKobo).toBe(377n);
+    expect(amount.remainingAmountKobo).toBe(125n);
+    expect(amount.depositAmountKobo + amount.remainingAmountKobo).toBe(502n);
   });
 
   it("rejects unknown, non-positive, and unpayably small totals", () => {
     expect(() => approvedQuoteDeposit(0n)).toThrow();
     expect(() => approvedQuoteDeposit(-1n)).toThrow();
     expect(() => approvedQuoteDeposit(1n)).toThrow();
+    expect(() => approvedQuoteDeposit(2n)).toThrow();
   });
 
   it("opens checkout only for the customer-accepted quote and staff-approved slot", () => {

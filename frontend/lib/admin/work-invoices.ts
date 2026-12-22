@@ -42,6 +42,12 @@ export type InvoiceSource = z.infer<typeof sourceSchema>;
 const schema = invoiceSchema
   .safeExtend({
     invoiceNumber: z.string().min(1),
+    // The billing API includes nullable statutory metadata for historical and
+    // staging invoices. Accept only these known fields; retain strict parsing.
+    statutoryInvoiceNumber: z.string().min(1).max(50).nullable().optional(),
+    statutorySequenceAllocatedAt: date.nullable().optional(),
+    supplyAt: date.nullable().optional(),
+    supplyEventBasis: z.string().min(1).max(80).nullable().optional(),
     version: z.number().int().nonnegative(),
     issuedAt: date.nullable(),
     dueAt: date.nullable(),

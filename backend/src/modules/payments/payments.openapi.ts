@@ -58,7 +58,7 @@ export function registerPaymentsOpenApi(registry: OpenAPIRegistry): void {
       method: "post",
       path: "/customers/payments/booking-deposits/{bookingId}",
       summary:
-        "Prepare a staging-only 20% deposit for an approved booking and accepted quotation",
+        "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
       intentCreation: true,
       params: z.object({ bookingId: uuid }),
       body: bookingDepositIntentBodySchema,
@@ -162,7 +162,8 @@ export function registerPaymentsOpenApi(registry: OpenAPIRegistry): void {
     {
       method: "post",
       path: "/staff/payments/refunds/{refundId}/decision",
-      summary: "Approve or cancel a refund with separation of duties",
+      summary:
+        "Approve or cancel a refund with separation of duties and versioned refund authority",
       params: z.object({ refundId: uuid }),
       body: refundDecisionBodySchema,
       headers: csrf,

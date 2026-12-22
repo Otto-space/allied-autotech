@@ -30,6 +30,15 @@ export const bookingDepositIntentBodySchema = z
     acceptedQuoteId: uuid,
     acceptedQuoteVersion: z.number().int().min(1),
     acceptDepositTerms: z.literal(true),
+    // Optional only for replay of a historical 20% intent; new intents require both.
+    acceptedDepositPolicyVersion: z
+      .enum(["approved-quote-deposit-20-v1", "approved-quote-deposit-75-v2"])
+      .optional(),
+    acceptedDepositAmountKobo: z
+      .string()
+      .regex(/^[1-9][0-9]*$/)
+      .max(19)
+      .optional(),
   })
   .strict();
 export type BookingDepositIntentInput = z.infer<typeof bookingDepositIntentBodySchema>;

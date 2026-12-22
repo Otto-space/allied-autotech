@@ -49,11 +49,11 @@ afterEach(() => {
 });
 
 describe("approved booking deposit checkout", () => {
-  it("shows the exact 20% and keeps the request disabled until customer agreement", () => {
+  it("shows the exact 75% and keeps the request disabled until customer agreement", () => {
     render(<BookingDepositCheckout booking={booking} fresh onRefresh={vi.fn()} />);
-    expect(screen.getByText("₦20,000.00")).toBeTruthy();
-    expect(screen.getByText("₦80,000.00")).toBeTruthy();
-    const button = screen.getByRole("button", { name: /Prepare 20% deposit checkout/ });
+    expect(screen.getByText("₦75,000.00")).toBeTruthy();
+    expect(screen.getByText("₦25,000.00")).toBeTruthy();
+    const button = screen.getByRole("button", { name: /Prepare 75% deposit checkout/ });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox"));
     expect((button as HTMLButtonElement).disabled).toBe(false);
@@ -61,11 +61,13 @@ describe("approved booking deposit checkout", () => {
 
   it("submits an explicit accepted quote and links only to the returned payment", async () => {
     mocks.request.mockResolvedValue({
-      data: { payment: { id: "00000000-0000-4000-8000-000000000003" } },
+      data: {
+        payment: { id: "00000000-0000-4000-8000-000000000003", amountKobo: "7500000" },
+      },
     });
     render(<BookingDepositCheckout booking={booking} fresh onRefresh={vi.fn()} />);
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: /Prepare 20% deposit checkout/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Prepare 75% deposit checkout/ }));
     await waitFor(() => expect(mocks.request).toHaveBeenCalledTimes(1));
     expect(mocks.request.mock.calls[0]?.[1]).toMatchObject({
       method: "POST",
@@ -75,6 +77,8 @@ describe("approved booking deposit checkout", () => {
         acceptedQuoteId: booking.quotes[0]?.id,
         acceptedQuoteVersion: 2,
         acceptDepositTerms: true,
+        acceptedDepositPolicyVersion: "approved-quote-deposit-75-v2",
+        acceptedDepositAmountKobo: "7500000",
       },
     });
     expect(
@@ -83,6 +87,19 @@ describe("approved booking deposit checkout", () => {
       "href",
       expect.stringContaining("/dashboard/payments/00000000-0000-4000-8000-000000000003"),
     );
+  });
+
+  it("does not link to a payment with a mismatched amount", async () => {
+    mocks.request.mockResolvedValue({
+      data: { payment: { id: "old-payment", amountKobo: "2000000" } },
+    });
+    render(<BookingDepositCheckout booking={booking} fresh onRefresh={vi.fn()} />);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: /Prepare 75% deposit checkout/ }));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: /Continue to Paystack checkout/ }),
+    ).toBeNull();
   });
 
   it("explains accepted quotation when checkout is disabled without offering payment", () => {

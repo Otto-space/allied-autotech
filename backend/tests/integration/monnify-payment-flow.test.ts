@@ -1,4 +1,5 @@
 import { testCapability } from "../helpers/owner-policy.js";
+import { testRefundAuthority } from "../helpers/refund-authority.js";
 import { RefundWorker } from "../../src/workers/refund.worker.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -64,6 +65,7 @@ describe.skipIf(!runDatabaseTests)("Monnify payment flow", () => {
     const passwordHash = await hashPassword(`synthetic passphrase ${randomUUID()}`);
     const approverId = (await testOwner(passwordHash)).id;
     await testCapability(approverId, "REFUND_APPROVE");
+    await testRefundAuthority(approverId);
     const customer = await prisma.user.create({
       data: {
         id: customerId,
