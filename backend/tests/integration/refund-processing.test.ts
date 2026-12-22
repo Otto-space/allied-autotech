@@ -204,6 +204,112 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       });
     });
 
+    it("permits narrowly delegated non-owner publication without self-assignment", async () => {
+      await assertIsolatedLoopbackDatabase();
+      const publisher = await account("STAFF");
+      const supervisor = await account("STAFF");
+      const director = await account("SUPER_ADMIN");
+      const noMfa = await account("STAFF", false);
+      const financeOfficer = await account("STAFF");
+      await testCapability(supervisor.user.id, "REFUND_APPROVE");
+      await testCapability(director.user.id, "REFUND_APPROVE");
+      await testCapability(noMfa.user.id, "REFUND_AUTHORITY_PUBLISH");
+      await testCapability(financeOfficer.user.id, "FINANCE_POLICY_APPROVE");
+      await prisma.workforceAccess.create({
+        data: {
+          userId: publisher.user.id,
+          position: "ACCOUNTANT",
+          updatedByUserId: director.user.id,
+        },
+      });
+      const latest = await prisma.businessPolicyVersion.findFirst({
+        where: { key: "refund_authority" },
+        orderBy: { version: "desc" },
+      });
+      const body = {
+        kind: "REFUND_AUTHORITY",
+        expectedVersion: latest?.version ?? 0,
+        effectiveAt: new Date().toISOString(),
+        source: "Synthetic isolated management amendment",
+        approvalEvidence: "Synthetic isolated delegated policy acceptance",
+        settings: {
+          operationsSupervisorUserId: supervisor.user.id,
+          managingDirectorUserId: director.user.id,
+          supervisorLimitKobo: "10000000",
+        },
+      };
+      const publish = (account: Account, input: object) =>
+        request(app).post("/api/v1/admin/policies").set(account.headers).send(input);
+      expect((await publish(publisher, body)).status).toBe(403);
+      expect((await publish(noMfa, body)).status).toBe(403);
+      expect((await publish(financeOfficer, body)).status).toBe(403);
+      const grantBody = {
+        userId: publisher.user.id,
+        capability: "REFUND_AUTHORITY_PUBLISH",
+      };
+      const grant = (actor: Account) =>
+        request(app)
+          .post("/api/v1/admin/capabilities")
+          .set(actor.headers)
+          .send(grantBody);
+      expect((await grant(publisher)).status).toBe(403);
+      const granted = await grant(director);
+      expect(granted.status).toBe(201);
+      expect(granted.body.data).toMatchObject({
+        userId: publisher.user.id,
+        capability: "REFUND_AUTHORITY_PUBLISH",
+        revokedAt: null,
+      });
+      expect(
+        (
+          await publish(publisher, {
+            ...body,
+            settings: { ...body.settings, operationsSupervisorUserId: publisher.user.id },
+          })
+        ).status,
+      ).toBe(403);
+      expect(
+        (
+          await publish(publisher, {
+            ...body,
+            kind: "FINANCE",
+            settings: {
+              vatBasisPoints: 750,
+              pricesIncludeVat: false,
+              rounding: "HALF_UP_MINOR_UNIT",
+              discountTreatment: "BEFORE_VAT",
+              deliveryTaxable: false,
+              invoiceName: "Synthetic company",
+              invoiceAddress: "Synthetic test address",
+              paymentTerms: "Synthetic payment terms",
+              applicability: "LINE_LEVEL",
+              statutoryInvoiceReady: false,
+            },
+          })
+        ).status,
+      ).toBe(403);
+      expect((await publish(publisher, body)).status).toBe(201);
+      const published = await prisma.businessPolicyVersion.findFirstOrThrow({
+        where: { key: "refund_authority" },
+        orderBy: { version: "desc" },
+      });
+      expect(published).toMatchObject({
+        version: body.expectedVersion + 1,
+        approvalStatus: "APPROVED",
+        approvedByUserId: publisher.user.id,
+        settings: body.settings,
+      });
+      expect(
+        (
+          await request(app)
+            .post(`/api/v1/admin/capabilities/${granted.body.data.id}/revoke`)
+            .set(director.headers)
+            .send({ reason: "Synthetic acceptance revocation" })
+        ).status,
+      ).toBe(200);
+      expect((await publish(publisher, body)).status).toBe(403);
+    });
+
     it("rejects transfer and check if the operator session was revoked after the request began", async () => {
       const f = await fixture(),
         transfer = await account(),

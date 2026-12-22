@@ -353,7 +353,7 @@ export function registerOwnerPolicyOpenApi(registry: OpenAPIRegistry) {
       created: true,
       roles: ["STAFF", "ADMIN", "SUPER_ADMIN"],
       capability:
-        "FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds",
+        "FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or non-production delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds",
       description:
         "RETENTION rechecks the current actor/session under the organization access lock. COMPLAINTS and DISPUTES additionally recheck the current actor/session under the organization access lock and lock selected contact accounts in stable order before eligibility validation. Expected-version checking, immutable version creation and the audit are atomic. BRANCH_RESOURCES acquires the workforce/actor locks before validating real branch, service and scoped technician references. Resources, shifts and exceptions remain versioned configuration; publication neither fabricates employees nor confirms appointments. REFUND_AUTHORITY requires distinct verified active existing REFUND_APPROVE holders; a publisher cannot designate themselves. No grants are created. Other policy kinds retain their existing authorization and publication rules.",
     },

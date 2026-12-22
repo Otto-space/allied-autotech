@@ -208,6 +208,8 @@ export async function grantCapability(
 ) {
   if (actor.role !== "SUPER_ADMIN" || actor.mfaVerifiedAt === null)
     throw paymentForbidden();
+  if (capability === "REFUND_AUTHORITY_PUBLISH" && env.DEPLOYMENT_ENV === "production")
+    throw paymentForbidden();
   return prisma.$transaction(async (tx) => {
     await lockAccessActor(tx, actor);
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`;
@@ -245,7 +247,17 @@ export async function publishPolicy(
   context: RequestSecurityContext,
 ) {
   if (actor.mfaVerifiedAt === null || actor.role === "CUSTOMER") throw paymentForbidden();
-  if (input.kind !== "FINANCE" && actor.role !== "SUPER_ADMIN") throw paymentForbidden();
+  // Delegated publication is limited to local/staging acceptance.
+  const delegatedRefundPublication =
+    input.kind === "REFUND_AUTHORITY" &&
+    actor.role !== "SUPER_ADMIN" &&
+    env.DEPLOYMENT_ENV !== "production";
+  if (
+    input.kind !== "FINANCE" &&
+    !delegatedRefundPublication &&
+    actor.role !== "SUPER_ADMIN"
+  )
+    throw paymentForbidden();
   const key =
     input.kind === "BRANCH_CAPACITY"
       ? `booking-capacity:${input.branchId}`
@@ -281,7 +293,13 @@ export async function publishPolicy(
         await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${id}::uuid FOR UPDATE`;
     }
     if (input.kind === "FINANCE" || input.kind === "REFUND_AUTHORITY")
-      await assertCapability(tx, actor, "FINANCE_POLICY_APPROVE");
+      await assertCapability(
+        tx,
+        actor,
+        delegatedRefundPublication
+          ? "REFUND_AUTHORITY_PUBLISH"
+          : "FINANCE_POLICY_APPROVE",
+      );
     if (input.kind === "REFUND_AUTHORITY") {
       const ids = [
         input.settings.operationsSupervisorUserId,
