@@ -513,6 +513,27 @@ jobs:
             -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
             node:24.13.0 node node_modules/vitest/vitest.mjs run \
             tests/integration/payment-reconciliation.test.ts --maxWorkers=1
+      - name: Verify independent statutory approvals for identical evidence
+        run: |
+          docker run --rm --network "container:${{ job.services.postgres.id }}" \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            --mount "type=bind,source=$PWD,target=/workspace" \
+            --workdir /workspace \
+            -e NODE_ENV -e DEPLOYMENT_ENV \
+            -e DB_HOST -e DB_PORT -e TEST_DB_PORT \
+            -e DB_NAME -e TEST_DB_NAME \
+            -e DB_USER -e DB_PASSWORD -e DB_SSL_MODE \
+            -e TEST_DB_ADMIN_USER -e TEST_DB_ADMIN_PASSWORD \
+            -e TEST_DB_SAFETY_USER -e TEST_DB_SAFETY_PASSWORD \
+            -e RUN_DATABASE_TESTS -e RUN_DATABASE_SAFETY_TESTS \
+            -e EMAIL_DELIVERY_ENABLED -e SMS_DELIVERY_ENABLED \
+            -e PAYSTACK_MODE -e PAYSTACK_LIVE_ENABLED \
+            -e MONNIFY_MODE -e MONNIFY_LIVE_ENABLED \
+            node:24.13.0 node node_modules/vitest/vitest.mjs run \
+            tests/integration/refund-processing.test.ts \
+            -t "requires distinct owner and accountant statutory approvals for the identical evidence" \
+            --reporter=verbose --maxWorkers=1
       - name: Verify reporting and fixture configuration guards
         run: npx --no-install vitest run tests/unit/accounts-report.test.ts tests/unit/accounts-report-access.test.ts tests/api/accounts-report-boundaries.test.ts tests/unit/test-schema-connection.test.ts tests/unit/database-safety-connection.test.ts --maxWorkers=1
       - name: Verify persistent provenance, evidence and atomic audit on isolated PostgreSQL
