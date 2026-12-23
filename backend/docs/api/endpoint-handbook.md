@@ -2579,7 +2579,7 @@ Success: HTTP 200.
     },
     "bookingDeposits": {
       "enabled": true,
-      "basisPoints": 2000
+      "basisPoints": 7500
     },
     "finance": {
       "approvalStatus": "synthetic-approvalstatus",
@@ -6839,7 +6839,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### POST `/customers/payments/booking-deposits/{bookingId}`
 
 - Operation ID: `postCustomersPaymentsBookingDepositsByBookingId`
-- Purpose: Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
+- Purpose: Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
 - Roles: CUSTOMER
 - Authentication: Opaque session cookie
 - CSRF: Required in `X-CSRF-Token`
@@ -6880,7 +6880,7 @@ Success: HTTP 201.
 ```json
 {
   "success": true,
-  "message": "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
+  "message": "Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
   "data": {
     "id": "00000000-0000-4000-8000-000000000001",
     "status": "synthetic-status"
@@ -29597,7 +29597,7 @@ Relevant errors: 400 The request is malformed.; 401 A valid session and required
 ### POST `/admin/policies`
 
 - Operation ID: `postAdminPolicies`
-- Purpose: Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or non-production delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+- Purpose: Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or independently delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Statutory FINANCE readiness requires an effective prior evidence version with identical settings and distinct owner/accountant approval in production; the evidence SHA-256 is recorded, not the document itself.. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
 - Roles: STAFF, ADMIN, SUPER_ADMIN
 - Authentication: Opaque session cookie
 - CSRF: Required in `X-CSRF-Token`

@@ -58,7 +58,7 @@ export function registerPaymentsOpenApi(registry: OpenAPIRegistry): void {
       method: "post",
       path: "/customers/payments/booking-deposits/{bookingId}",
       summary:
-        "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
+        "Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
       intentCreation: true,
       params: z.object({ bookingId: uuid }),
       body: bookingDepositIntentBodySchema,

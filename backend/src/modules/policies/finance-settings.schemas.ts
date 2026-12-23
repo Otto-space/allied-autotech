@@ -33,14 +33,42 @@ export const financeSettingsSchema = z
     invoiceCacNumber: invoiceIdentifierSchema.optional(),
     applicability: z.enum(["ALL_PRODUCTS_AND_SERVICES", "LINE_LEVEL"]),
     statutoryInvoiceReady: z.boolean().optional(),
+    statutoryEvidenceSha256: z
+      .string()
+      .regex(/^[a-f0-9]{64}$/)
+      .optional(),
   })
   .strict();
-// Historical versions remain readable. v1.2.2 staging approval does not
-// fabricate legal identifiers and explicitly keeps statutory readiness false.
-export const financeApprovalSettingsSchema = financeSettingsSchema.extend({
-  deliveryTaxable: z.literal(false),
-  invoiceTaxId: invoiceIdentifierSchema.optional(),
-  invoiceCacNumber: invoiceIdentifierSchema.optional(),
-  applicability: z.literal("LINE_LEVEL"),
-  statutoryInvoiceReady: z.literal(false),
-});
+// A normal operating approval cannot claim readiness or attach statutory evidence.
+const financeApprovalBase = financeSettingsSchema
+  .omit({ statutoryEvidenceSha256: true })
+  .extend({
+    deliveryTaxable: z.literal(false),
+    applicability: z.literal("LINE_LEVEL"),
+  })
+  .strict();
+
+// Statutory review is an explicit two-version workflow. Evidence is referenced
+// by SHA-256 only; private documents remain in the company's approved storage.
+export const financeApprovalSettingsSchema = z.union([
+  financeApprovalBase.extend({ statutoryInvoiceReady: z.literal(false) }),
+  financeApprovalBase.extend({
+    statutoryInvoiceReady: z.boolean(),
+    statutoryEvidenceSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    invoiceTaxId: invoiceIdentifierSchema,
+    invoiceCacNumber: invoiceIdentifierSchema,
+  }),
+]);
+
+export function statutoryFinanceReady(settings: unknown): boolean {
+  const parsed = financeSettingsSchema.safeParse(settings);
+  return (
+    parsed.success &&
+    parsed.data.statutoryInvoiceReady === true &&
+    parsed.data.applicability === "LINE_LEVEL" &&
+    !parsed.data.deliveryTaxable &&
+    !!parsed.data.invoiceTaxId &&
+    !!parsed.data.invoiceCacNumber &&
+    !!parsed.data.statutoryEvidenceSha256
+  );
+}

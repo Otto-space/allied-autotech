@@ -1,11 +1,20 @@
 import { validateWorkshopResourceReferences } from "./workshop-resource-policy.js";
 import { lockWorkforce } from "../organization/workforce-access.service.js";
-import { financeSettingsSchema } from "./finance-settings.schemas.js";
+import {
+  financeApprovalSettingsSchema,
+  financeSettingsSchema,
+  statutoryFinanceReady,
+} from "./finance-settings.schemas.js";
 import { refundAuthorityPolicyKey } from "./refund-authority.schemas.js";
 import type { PublishPolicyInput } from "./policies.schemas.js";
 import type { AuthenticatedActor } from "../../common/contracts/actor.js";
 import type { RequestSecurityContext } from "../../common/contracts/request-security.js";
-import { bookingDepositTestEnabled, env } from "../../config/env.js";
+import {
+  bookingDepositLiveEnabled,
+  bookingDepositTestEnabled,
+  env,
+} from "../../config/env.js";
+import { approvedQuoteDepositPolicy } from "../service-operations/booking-deposit-policy.js";
 import {
   bookingRequestsEnabled,
   productPurchasesEnabled,
@@ -94,11 +103,8 @@ export async function assertFinanceGate(database: PolicyDatabase) {
 /** Operational policy approval is separate from statutory invoice readiness. */
 export async function assertStatutoryInvoiceGate(database: PolicyDatabase) {
   const policy = await currentPolicy(database, "finance");
-  const settings = financeSettingsSchema.safeParse(policy.settings);
   const ready =
-    policy.approvalStatus === "APPROVED" &&
-    settings.success &&
-    settings.data.statutoryInvoiceReady === true;
+    policy.approvalStatus === "APPROVED" && statutoryFinanceReady(policy.settings);
   if (env.DEPLOYMENT_ENV === "production" && !ready)
     throw paymentConflict(
       "Statutory invoice issue is blocked until supplier legal identity, Tax ID, CAC, line-level tax classification, time-of-supply and NRS fiscalisation are independently verified",
@@ -136,9 +142,13 @@ export async function safeCapabilities(
         fulfillment.checkoutEnabled,
     },
     bookingDeposits: {
-      // Independent of parts checkout: enabling a booking test does not launch the shop.
-      enabled: bookingDepositTestEnabled(env),
-      basisPoints: 2_000 as const,
+      // Independent of parts checkout; live deposits also require statutory readiness.
+      enabled:
+        bookingDepositTestEnabled(env) ||
+        (bookingDepositLiveEnabled(env) &&
+          finance?.approvalStatus === "APPROVED" &&
+          statutoryFinanceReady(finance.settings)),
+      basisPoints: approvedQuoteDepositPolicy.basisPoints,
     },
     finance: {
       approvalStatus: finance?.approvalStatus ?? null,
@@ -208,8 +218,6 @@ export async function grantCapability(
 ) {
   if (actor.role !== "SUPER_ADMIN" || actor.mfaVerifiedAt === null)
     throw paymentForbidden();
-  if (capability === "REFUND_AUTHORITY_PUBLISH" && env.DEPLOYMENT_ENV === "production")
-    throw paymentForbidden();
   return prisma.$transaction(async (tx) => {
     await lockAccessActor(tx, actor);
     await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId}::uuid FOR UPDATE`;
@@ -247,11 +255,9 @@ export async function publishPolicy(
   context: RequestSecurityContext,
 ) {
   if (actor.mfaVerifiedAt === null || actor.role === "CUSTOMER") throw paymentForbidden();
-  // Delegated publication is limited to local/staging acceptance.
+  // Independent publication requires an explicit current grant in every environment.
   const delegatedRefundPublication =
-    input.kind === "REFUND_AUTHORITY" &&
-    actor.role !== "SUPER_ADMIN" &&
-    env.DEPLOYMENT_ENV !== "production";
+    input.kind === "REFUND_AUTHORITY" && actor.role !== "SUPER_ADMIN";
   if (
     input.kind !== "FINANCE" &&
     !delegatedRefundPublication &&
@@ -379,6 +385,77 @@ export async function publishPolicy(
     const effectiveAt = new Date(input.effectiveAt);
     if (effectiveAt.getTime() < Date.now() - 60_000)
       throw paymentConflict("Policy approvals cannot be backdated");
+    if (input.kind === "FINANCE") {
+      // The normalized schema rejects unsupported identifiers and evidence shapes.
+      const proposed = financeSettingsSchema.parse(
+        financeApprovalSettingsSchema.parse(input.settings),
+      );
+      if (proposed.statutoryEvidenceSha256 || proposed.statutoryInvoiceReady) {
+        const now = new Date();
+        if (effectiveAt.getTime() > now.getTime())
+          throw paymentConflict("Statutory review must take effect immediately");
+        if (
+          await tx.businessPolicyVersion.findFirst({
+            where: { key, effectiveAt: { gt: now } },
+            select: { id: true },
+          })
+        )
+          throw paymentConflict(
+            "Resolve scheduled financial policies before statutory review",
+          );
+      }
+      if (proposed.statutoryInvoiceReady) {
+        if (env.DEPLOYMENT_ENV !== "production" || !statutoryFinanceReady(proposed))
+          throw paymentForbidden();
+        const prior = financeSettingsSchema.safeParse(latest?.settings);
+        if (
+          !latest ||
+          latest.approvalStatus !== "APPROVED" ||
+          latest.effectiveAt.getTime() > Date.now() ||
+          latest.effectiveAt.getTime() > effectiveAt.getTime() ||
+          !latest.approvalEvidence ||
+          !latest.approvedByUserId ||
+          !prior.success ||
+          prior.data.statutoryInvoiceReady !== false ||
+          !prior.data.statutoryEvidenceSha256 ||
+          JSON.stringify({ ...prior.data, statutoryInvoiceReady: true }) !==
+            JSON.stringify(proposed)
+        )
+          throw paymentConflict(
+            "First record the same statutory evidence and exact financial terms in an effective review version",
+          );
+        if (latest.approvedByUserId === actor.userId) throw paymentForbidden();
+        if (latest.approvalEvidence === input.approvalEvidence)
+          throw paymentConflict("Record your independent review attestation");
+        await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${latest.approvedByUserId}::uuid FOR UPDATE`;
+        const preparer = await tx.user.findUnique({
+          where: { id: latest.approvedByUserId },
+          select: { role: true, status: true, emailVerifiedAt: true },
+        });
+        if (
+          !preparer ||
+          preparer.status !== "ACTIVE" ||
+          !preparer.emailVerifiedAt ||
+          preparer.role === "CUSTOMER" ||
+          (preparer.role === "SUPER_ADMIN") === (actor.role === "SUPER_ADMIN") ||
+          !(await tx.userCapability.findFirst({
+            where: {
+              userId: latest.approvedByUserId,
+              capability: "FINANCE_POLICY_APPROVE",
+              revokedAt: null,
+            },
+          }))
+        )
+          throw paymentForbidden();
+        const accountantId =
+          actor.role === "SUPER_ADMIN" ? latest.approvedByUserId : actor.userId;
+        const accountant = await tx.workforceAccess.findUnique({
+          where: { userId: accountantId },
+          select: { position: true },
+        });
+        if (accountant?.position !== "ACCOUNTANT") throw paymentForbidden();
+      }
+    }
     const policy = await tx.businessPolicyVersion.create({
       data: {
         key,

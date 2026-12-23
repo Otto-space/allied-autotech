@@ -7,6 +7,8 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "../../src/config/database.js";
+import { env } from "../../src/config/env.js";
+import type { Prisma } from "../../src/generated/prisma/client.js";
 import { createApp } from "../../src/app.js";
 import { sessionCookieName } from "../../src/common/security/cookies.js";
 import {
@@ -153,7 +155,11 @@ async function fixture(provider: "MANUAL" | "PAYSTACK" = "MANUAL") {
 describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
   "Delegated refund processing",
   () => {
-    afterEach(() => vi.restoreAllMocks());
+    const originalDeployment = env.DEPLOYMENT_ENV;
+    afterEach(() => {
+      env.DEPLOYMENT_ENV = originalDeployment;
+      vi.restoreAllMocks();
+    });
     afterAll(() => prisma.$disconnect());
     it("publishes refund authority only through verified independent policy approval", async () => {
       await assertIsolatedLoopbackDatabase();
@@ -204,8 +210,10 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
       });
     });
 
-    it("permits narrowly delegated non-owner publication without self-assignment", async () => {
+    it("permits narrowly delegated production publication without self-assignment", async () => {
       await assertIsolatedLoopbackDatabase();
+      // Exercise production policy rules against the verified isolated test database only.
+      env.DEPLOYMENT_ENV = "production";
       const publisher = await account("STAFF");
       const supervisor = await account("STAFF");
       const director = await account("SUPER_ADMIN");
@@ -308,6 +316,125 @@ describe.skipIf(process.env.RUN_DATABASE_TESTS !== "true")(
         ).status,
       ).toBe(200);
       expect((await publish(publisher, body)).status).toBe(403);
+    });
+
+    it("requires distinct owner and accountant statutory approvals for the identical evidence", async () => {
+      await assertIsolatedLoopbackDatabase();
+      env.DEPLOYMENT_ENV = "production";
+      const director = await account("SUPER_ADMIN");
+      const accountant = await account("STAFF");
+      const other = await account("STAFF");
+      const noMfa = await account("STAFF", false);
+      for (const reviewer of [director, accountant, other, noMfa])
+        await testCapability(reviewer.user.id, "FINANCE_POLICY_APPROVE");
+      await prisma.workforceAccess.create({
+        data: {
+          userId: accountant.user.id,
+          position: "ACCOUNTANT",
+          updatedByUserId: director.user.id,
+        },
+      });
+      const baseline = await prisma.businessPolicyVersion.findFirst({
+        where: { key: "finance" },
+        orderBy: { version: "desc" },
+      });
+      const reviewed = {
+        vatBasisPoints: 750,
+        pricesIncludeVat: false,
+        rounding: "HALF_UP_MINOR_UNIT",
+        discountTreatment: "BEFORE_VAT",
+        deliveryTaxable: false,
+        invoiceName: "Synthetic statutory acceptance",
+        invoiceAddress: "Synthetic isolated address only",
+        paymentTerms: "Synthetic written payment terms",
+        invoiceTaxId: "TEST-TAX-STATUTORY",
+        invoiceCacNumber: "TEST-CAC-STATUTORY",
+        applicability: "LINE_LEVEL",
+        statutoryEvidenceSha256: randomUUID().replaceAll("-", "").repeat(2),
+        statutoryInvoiceReady: false,
+      };
+      let expectedVersion = baseline?.version ?? 0;
+      const publish = (who: Account, settings: object, evidence: string) =>
+        request(app).post("/api/v1/admin/policies").set(who.headers).send({
+          kind: "FINANCE",
+          expectedVersion,
+          effectiveAt: new Date().toISOString(),
+          source: "Synthetic statutory approval for isolated tests only",
+          approvalEvidence: evidence,
+          settings,
+        });
+      const initialEvidence = "Synthetic director evidence preparation";
+      const finalEvidence = "Synthetic accountant independent verification";
+      const ready = { ...reviewed, statutoryInvoiceReady: true };
+      let changed = false;
+      try {
+        expect((await publish(accountant, ready, finalEvidence)).status).toBe(409);
+        const prepared = await publish(director, reviewed, initialEvidence);
+        expect(prepared.status).toBe(201);
+        changed = true;
+        expectedVersion++;
+        expect(prepared.body.data.settings.statutoryInvoiceReady).toBe(false);
+        expect((await publish(director, ready, finalEvidence)).status).toBe(403);
+        expect((await publish(other, ready, finalEvidence)).status).toBe(403);
+        expect((await publish(noMfa, ready, finalEvidence)).status).toBe(403);
+        expect((await publish(accountant, ready, initialEvidence)).status).toBe(409);
+        expect(
+          (
+            await publish(
+              accountant,
+              {
+                ...ready,
+                statutoryEvidenceSha256: "cd".repeat(32),
+              },
+              finalEvidence,
+            )
+          ).status,
+        ).toBe(409);
+        expect(
+          (
+            await publish(
+              accountant,
+              {
+                ...ready,
+                invoiceTaxId: "TEST-TAX-CHANGED",
+              },
+              finalEvidence,
+            )
+          ).status,
+        ).toBe(409);
+        env.DEPLOYMENT_ENV = "staging";
+        expect((await publish(accountant, ready, finalEvidence)).status).toBe(403);
+        env.DEPLOYMENT_ENV = "production";
+        const approved = await publish(accountant, ready, finalEvidence);
+        expect(approved.status).toBe(201);
+        expect(approved.body.data).toMatchObject({
+          version: expectedVersion + 1,
+          approvedByUserId: accountant.user.id,
+          settings: ready,
+        });
+      } finally {
+        // Preserve every original row. Append the original terms, rather than
+        // mutate or delete policy history on the disposable CI database.
+        if (changed) {
+          const current = await prisma.businessPolicyVersion.findFirstOrThrow({
+            where: { key: "finance" },
+            orderBy: { version: "desc" },
+          });
+          await prisma.businessPolicyVersion.create({
+            data: {
+              key: "finance",
+              version: current.version + 1,
+              approvalStatus: "APPROVED",
+              source: "Synthetic fixture restoration after statutory acceptance",
+              sourceQuestion: "Q7-Q8",
+              approvedByUserId: director.user.id,
+              effectiveAt: new Date(),
+              approvalEvidence: "Synthetic isolated test restoration only",
+              settings: (baseline?.settings ?? reviewed) as Prisma.InputJsonValue,
+            },
+          });
+        }
+      }
     });
 
     it("rejects transfer and check if the operator session was revoked after the request began", async () => {

@@ -40,7 +40,7 @@ describe("authoritative availability", () => {
   it("keeps staging booking deposits independent of parts checkout", () => {
     const snapshot = {
       ...publicCapabilitiesFixture("full", false),
-      bookingDeposits: { enabled: true, basisPoints: 2000 as const },
+      bookingDeposits: { enabled: true, basisPoints: 7500 as const },
     };
     const view = capabilityView(parsePublicCapabilities(snapshot));
     expect(view.checkoutEnabled).toBe(false);
@@ -48,6 +48,20 @@ describe("authoritative availability", () => {
     snapshot.release.mode = "browse_enquiries";
     expect(() => parsePublicCapabilities(snapshot)).toThrow();
   });
+  it.each([false, true])(
+    "fails closed for legacy 20% metadata (enabled=%s)",
+    (enabled) => {
+      const snapshot = parsePublicCapabilities({
+        ...publicCapabilitiesFixture("full", true),
+        bookingDeposits: { enabled, basisPoints: 2000 },
+      });
+      const view = capabilityView(snapshot);
+      expect(view.checkoutEnabled).toBe(true);
+      expect(view.bookingRequestsEnabled).toBe(true);
+      expect(view.bookingDepositsEnabled).toBe(false);
+      expect(snapshot.bookingDeposits?.enabled).toBe(false);
+    },
+  );
   it("restarts an unfinished availability check after server props refresh, preserving drafts", async () => {
     const pending: Array<(value: unknown) => void> = [];
     mocks.request.mockImplementation(() => new Promise((done) => pending.push(done)));

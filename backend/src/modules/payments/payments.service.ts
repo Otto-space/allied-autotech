@@ -36,6 +36,7 @@ import { enqueueLateOrderRefund } from "./refund-workflow.js";
 import {
   approvedPolicy,
   assertFinanceGate,
+  assertStatutoryInvoiceGate,
   assertCapability,
   policySnapshot,
 } from "../policies/policies.service.js";
@@ -57,7 +58,7 @@ import {
 } from "../../common/security/payment-checkout-state.js";
 import { prisma } from "../../config/database.js";
 import { env } from "../../config/env.js";
-import { bookingDepositTestEnabled } from "../../config/env.js";
+import { bookingDepositCheckoutEnabled } from "../../config/env.js";
 import {
   bookingDepositBinding,
   bookingDepositCaptureWithinWindow,
@@ -247,7 +248,7 @@ export class PaymentsService {
         payment.vehicleTransactionId && !vehicleTransactionsEnabled(env)
           ? []
           : payment.purpose === "BOOKING_DEPOSIT"
-            ? bookingDepositTestEnabled(env) &&
+            ? bookingDepositCheckoutEnabled(env) &&
               this.providers.enabledProviders().includes("PAYSTACK")
               ? ["PAYSTACK"]
               : []
@@ -323,7 +324,7 @@ export class PaymentsService {
     return this.createBuyerIntent({ kind: "account", actor }, input, rawKey, context);
   }
 
-  /** Staging-only deposit intent. Provider checkout remains independently guarded. */
+  /** Explicitly gated deposit intent. Provider checkout remains independently guarded. */
   async createBookingDepositIntent(
     actor: AuthenticatedActor,
     bookingId: string,
@@ -332,7 +333,7 @@ export class PaymentsService {
     context: RequestSecurityContext,
   ) {
     assertPaymentCustomer(actor);
-    if (!bookingDepositTestEnabled(env))
+    if (!bookingDepositCheckoutEnabled(env))
       throw paymentConflict("Booking deposit checkout is not available");
     return withTransactionRetry(
       this.database,
@@ -450,7 +451,10 @@ export class PaymentsService {
         const expiresAt = new Date(now.getTime() + 30 * 60_000);
         if (booking.scheduledAt <= expiresAt)
           throw paymentConflict("The appointment is too close for a deposit checkout");
-        const finance = await assertFinanceGate(tx);
+        const finance =
+          env.DEPLOYMENT_ENV === "production"
+            ? (await assertStatutoryInvoiceGate(tx)).policy
+            : await assertFinanceGate(tx);
         await tx.booking.update({
           where: { id: bookingId, version: booking.version },
           data: {
@@ -745,14 +749,14 @@ export class PaymentsService {
           throw paymentNotFound();
         if (
           !env.PRODUCT_PURCHASES_ENABLED &&
-          !(payment.purpose === "BOOKING_DEPOSIT" && bookingDepositTestEnabled(env))
+          !(payment.purpose === "BOOKING_DEPOSIT" && bookingDepositCheckoutEnabled(env))
         )
           throw paymentConflict("Online purchasing is not available");
         const payer = await this.paymentPayer(identity, payment, tx);
         this.assertPayable(payment);
         if (
           payment.bookingId &&
-          !(provider === "PAYSTACK" && bookingDepositTestEnabled(env))
+          !(provider === "PAYSTACK" && bookingDepositCheckoutEnabled(env))
         )
           throw paymentConflict(
             "Booking deposits are disabled under the approved request-and-confirm policy",
@@ -883,7 +887,7 @@ export class PaymentsService {
         await this.assertCurrentPaymentSource(payment, tx);
         if (
           payment.bookingId &&
-          !(provider === "PAYSTACK" && bookingDepositTestEnabled(env))
+          !(provider === "PAYSTACK" && bookingDepositCheckoutEnabled(env))
         )
           throw paymentConflict(
             "Booking deposits are disabled under the approved request-and-confirm policy",
@@ -3148,8 +3152,9 @@ export class PaymentsService {
     tx: Prisma.TransactionClient,
   ) {
     if (payment.bookingId) {
-      if (!bookingDepositTestEnabled(env) || payment.purpose !== "BOOKING_DEPOSIT")
+      if (!bookingDepositCheckoutEnabled(env) || payment.purpose !== "BOOKING_DEPOSIT")
         throw paymentConflict("Booking deposit checkout is not available");
+      if (env.DEPLOYMENT_ENV === "production") await assertStatutoryInvoiceGate(tx);
       const saved = await tx.payment.findUniqueOrThrow({
         where: { id: payment.id },
         select: { policySnapshot: true },

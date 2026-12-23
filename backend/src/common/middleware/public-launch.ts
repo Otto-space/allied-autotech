@@ -7,6 +7,7 @@ export interface PublicTransactionControls {
   bookingRequestsEnabled: boolean;
   productPurchasesEnabled: boolean;
   bookingDepositTestEnabled?: boolean;
+  bookingDepositLiveEnabled?: boolean;
   whatsappVehicleIntakeEnabled?: boolean;
 }
 const transactionPath =
@@ -66,11 +67,12 @@ export function publicLaunch(
       return;
     }
     if (mode === "full" && isWrite) {
-      // The reviewed staging QA deposit flow is independent of parts checkout.
+      // Explicitly enabled booking deposit checkout is independent of parts checkout.
       // Only these exact customer payment operations receive this exception;
       // payment-service authorization and provider guards still apply.
-      const stagingDepositWrite =
-        controls.bookingDepositTestEnabled === true &&
+      const bookingDepositWrite =
+        (controls.bookingDepositTestEnabled === true ||
+          controls.bookingDepositLiveEnabled === true) &&
         request.method === "POST" &&
         (/^\/customers\/payments\/booking-deposits\/[0-9a-f-]{36}\/?$/i.test(
           request.path,
@@ -94,7 +96,7 @@ export function publicLaunch(
         ) || /^\/purchase\/(?:orders|payments|parts-quotes)(?:\/|$)/i.test(request.path);
       if (
         (bookingWrite && !controls.bookingRequestsEnabled && !stagingQaQuoteDecision) ||
-        (purchasingWrite && !controls.productPurchasesEnabled && !stagingDepositWrite)
+        (purchasingWrite && !controls.productPurchasesEnabled && !bookingDepositWrite)
       ) {
         next(
           new AppError({

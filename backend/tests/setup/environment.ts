@@ -4,6 +4,7 @@ config({ quiet: true });
 
 process.env.NODE_ENV = "test";
 process.env.DEPLOYMENT_ENV = "local";
+process.env.BOOKING_DEPOSIT_LIVE_ENABLED = "false";
 process.env.LOG_LEVEL ??= "silent";
 process.env.EMAIL_DELIVERY_ENABLED = "false";
 process.env.SMS_DELIVERY_ENABLED = "false";

@@ -9,7 +9,7 @@ export const capabilityLabels = {
   REFUND_TRANSFER: "Record refund transfers",
   REFUND_CHECK: "Independently check refunds",
   FINANCE_POLICY_APPROVE: "Approve financial policy",
-  REFUND_AUTHORITY_PUBLISH: "Publish refund authority policy (staging)",
+  REFUND_AUTHORITY_PUBLISH: "Publish refund authority policy",
   FINANCIAL_PROVENANCE_REVIEW: "Review financial record provenance",
   PRIVACY_REVIEW: "Review privacy requests",
   DISPUTE_MANAGE: "Manage payment disputes",
