@@ -118079,8 +118079,8 @@
         "tags": [
           "Payments"
         ],
-        "summary": "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
-        "description": "Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.",
+        "summary": "Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
+        "description": "Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.",
         "security": [
           {
             "sessionCookie": []
@@ -118184,7 +118184,7 @@
         },
         "responses": {
           "201": {
-            "description": "Success: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent.",
+            "description": "Success: Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -118200,7 +118200,7 @@
                     },
                     "data": {
                       "type": "object",
-                      "description": "Authorized response projection for: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent.",
+                      "description": "Authorized response projection for: Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent.",
                       "properties": {
                         "id": {
                           "type": "string",
@@ -118237,7 +118237,7 @@
                 },
                 "example": {
                   "success": true,
-                  "message": "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
+                  "message": "Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
                   "data": {
                     "id": "00000000-0000-4000-8000-000000000001",
                     "status": "synthetic-status"
@@ -164629,7 +164629,7 @@
                             "basisPoints": {
                               "type": "number",
                               "enum": [
-                                2000
+                                7500
                               ],
                               "description": "Basis Points validated by this operation's strict request contract."
                             }
@@ -164812,7 +164812,7 @@
                     },
                     "bookingDeposits": {
                       "enabled": true,
-                      "basisPoints": 2000
+                      "basisPoints": 7500
                     },
                     "finance": {
                       "approvalStatus": "synthetic-approvalstatus",
@@ -172667,7 +172667,7 @@
           "Owner policy operations"
         ],
         "summary": "Publish an approved policy version with written provenance",
-        "description": "Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or non-production delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
+        "description": "Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or independently delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Statutory FINANCE readiness requires an effective prior evidence version with identical settings and distinct owner/accountant approval in production; the evidence SHA-256 is recorded, not the document itself.. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.",
         "x-required-roles": [
           "STAFF",
           "ADMIN",
@@ -173823,101 +173823,209 @@
                         "description": "Kind validated by this operation's strict request contract."
                       },
                       "settings": {
-                        "type": "object",
-                        "properties": {
-                          "vatBasisPoints": {
-                            "type": "number",
-                            "enum": [
-                              750
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "vatBasisPoints": {
+                                "type": "number",
+                                "enum": [
+                                  750
+                                ],
+                                "description": "Vat Basis Points validated by this operation's strict request contract."
+                              },
+                              "pricesIncludeVat": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ],
+                                "description": "ISO 8601 timestamp interpreted and validated by the server."
+                              },
+                              "rounding": {
+                                "type": "string",
+                                "enum": [
+                                  "HALF_UP_MINOR_UNIT"
+                                ],
+                                "description": "Rounding validated by this operation's strict request contract."
+                              },
+                              "discountTreatment": {
+                                "type": "string",
+                                "enum": [
+                                  "BEFORE_VAT"
+                                ],
+                                "description": "Discount Treatment validated by this operation's strict request contract."
+                              },
+                              "deliveryTaxable": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ],
+                                "description": "Delivery Taxable validated by this operation's strict request contract."
+                              },
+                              "invoiceName": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 200,
+                                "description": "Invoice Name validated by this operation's strict request contract."
+                              },
+                              "invoiceAddress": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 500,
+                                "description": "Invoice Address validated by this operation's strict request contract."
+                              },
+                              "paymentTerms": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 1000,
+                                "description": "Payment Terms validated by this operation's strict request contract."
+                              },
+                              "invoiceTaxId": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 80,
+                                "description": "Identifier of the invoice tax resource; ownership is resolved server-side."
+                              },
+                              "invoiceCacNumber": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 80,
+                                "description": "Invoice Cac Number validated by this operation's strict request contract."
+                              },
+                              "applicability": {
+                                "type": "string",
+                                "enum": [
+                                  "LINE_LEVEL"
+                                ],
+                                "description": "Applicability validated by this operation's strict request contract."
+                              },
+                              "statutoryInvoiceReady": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ],
+                                "description": "Statutory Invoice Ready validated by this operation's strict request contract."
+                              }
+                            },
+                            "required": [
+                              "vatBasisPoints",
+                              "pricesIncludeVat",
+                              "rounding",
+                              "discountTreatment",
+                              "deliveryTaxable",
+                              "invoiceName",
+                              "invoiceAddress",
+                              "paymentTerms",
+                              "applicability",
+                              "statutoryInvoiceReady"
                             ],
-                            "description": "Vat Basis Points validated by this operation's strict request contract."
+                            "additionalProperties": false,
+                            "description": "Settings validated by this operation's strict request contract."
                           },
-                          "pricesIncludeVat": {
-                            "type": "boolean",
-                            "enum": [
-                              false
+                          {
+                            "type": "object",
+                            "properties": {
+                              "vatBasisPoints": {
+                                "type": "number",
+                                "enum": [
+                                  750
+                                ],
+                                "description": "Vat Basis Points validated by this operation's strict request contract."
+                              },
+                              "pricesIncludeVat": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ],
+                                "description": "ISO 8601 timestamp interpreted and validated by the server."
+                              },
+                              "rounding": {
+                                "type": "string",
+                                "enum": [
+                                  "HALF_UP_MINOR_UNIT"
+                                ],
+                                "description": "Rounding validated by this operation's strict request contract."
+                              },
+                              "discountTreatment": {
+                                "type": "string",
+                                "enum": [
+                                  "BEFORE_VAT"
+                                ],
+                                "description": "Discount Treatment validated by this operation's strict request contract."
+                              },
+                              "deliveryTaxable": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ],
+                                "description": "Delivery Taxable validated by this operation's strict request contract."
+                              },
+                              "invoiceName": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 200,
+                                "description": "Invoice Name validated by this operation's strict request contract."
+                              },
+                              "invoiceAddress": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 500,
+                                "description": "Invoice Address validated by this operation's strict request contract."
+                              },
+                              "paymentTerms": {
+                                "type": "string",
+                                "minLength": 10,
+                                "maxLength": 1000,
+                                "description": "Payment Terms validated by this operation's strict request contract."
+                              },
+                              "invoiceTaxId": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 80,
+                                "description": "Identifier of the invoice tax resource; ownership is resolved server-side."
+                              },
+                              "invoiceCacNumber": {
+                                "type": "string",
+                                "minLength": 2,
+                                "maxLength": 80,
+                                "description": "Invoice Cac Number validated by this operation's strict request contract."
+                              },
+                              "applicability": {
+                                "type": "string",
+                                "enum": [
+                                  "LINE_LEVEL"
+                                ],
+                                "description": "Applicability validated by this operation's strict request contract."
+                              },
+                              "statutoryInvoiceReady": {
+                                "type": "boolean",
+                                "description": "Statutory Invoice Ready validated by this operation's strict request contract."
+                              },
+                              "statutoryEvidenceSha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$",
+                                "description": "Statutory Evidence Sha256 validated by this operation's strict request contract."
+                              }
+                            },
+                            "required": [
+                              "vatBasisPoints",
+                              "pricesIncludeVat",
+                              "rounding",
+                              "discountTreatment",
+                              "deliveryTaxable",
+                              "invoiceName",
+                              "invoiceAddress",
+                              "paymentTerms",
+                              "invoiceTaxId",
+                              "invoiceCacNumber",
+                              "applicability",
+                              "statutoryInvoiceReady",
+                              "statutoryEvidenceSha256"
                             ],
-                            "description": "ISO 8601 timestamp interpreted and validated by the server."
-                          },
-                          "rounding": {
-                            "type": "string",
-                            "enum": [
-                              "HALF_UP_MINOR_UNIT"
-                            ],
-                            "description": "Rounding validated by this operation's strict request contract."
-                          },
-                          "discountTreatment": {
-                            "type": "string",
-                            "enum": [
-                              "BEFORE_VAT"
-                            ],
-                            "description": "Discount Treatment validated by this operation's strict request contract."
-                          },
-                          "deliveryTaxable": {
-                            "type": "boolean",
-                            "enum": [
-                              false
-                            ],
-                            "description": "Delivery Taxable validated by this operation's strict request contract."
-                          },
-                          "invoiceName": {
-                            "type": "string",
-                            "minLength": 2,
-                            "maxLength": 200,
-                            "description": "Invoice Name validated by this operation's strict request contract."
-                          },
-                          "invoiceAddress": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 500,
-                            "description": "Invoice Address validated by this operation's strict request contract."
-                          },
-                          "paymentTerms": {
-                            "type": "string",
-                            "minLength": 10,
-                            "maxLength": 1000,
-                            "description": "Payment Terms validated by this operation's strict request contract."
-                          },
-                          "invoiceTaxId": {
-                            "type": "string",
-                            "minLength": 2,
-                            "maxLength": 80,
-                            "description": "Identifier of the invoice tax resource; ownership is resolved server-side."
-                          },
-                          "invoiceCacNumber": {
-                            "type": "string",
-                            "minLength": 2,
-                            "maxLength": 80,
-                            "description": "Invoice Cac Number validated by this operation's strict request contract."
-                          },
-                          "applicability": {
-                            "type": "string",
-                            "enum": [
-                              "LINE_LEVEL"
-                            ],
-                            "description": "Applicability validated by this operation's strict request contract."
-                          },
-                          "statutoryInvoiceReady": {
-                            "type": "boolean",
-                            "enum": [
-                              false
-                            ],
-                            "description": "Statutory Invoice Ready validated by this operation's strict request contract."
+                            "additionalProperties": false,
+                            "description": "Settings validated by this operation's strict request contract."
                           }
-                        },
-                        "required": [
-                          "vatBasisPoints",
-                          "pricesIncludeVat",
-                          "rounding",
-                          "discountTreatment",
-                          "deliveryTaxable",
-                          "invoiceName",
-                          "invoiceAddress",
-                          "paymentTerms",
-                          "applicability",
-                          "statutoryInvoiceReady"
                         ],
-                        "additionalProperties": false,
                         "description": "Settings validated by this operation's strict request contract."
                       }
                     },

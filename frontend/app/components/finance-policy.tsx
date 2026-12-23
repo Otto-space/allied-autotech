@@ -103,10 +103,23 @@ function PolicyFacts({ row }: { row: PolicyVersion }) {
         <div>
           <dt>Statutory invoice readiness</dt>
           <dd>
-            Blocked — supplier legal identity, Tax ID, CAC, tax classification,
-            supply-date rules and NRS fiscalisation are not yet verified
+            {row.approvalStatus === "APPROVED" &&
+            settings.data.statutoryInvoiceReady === true &&
+            settings.data.statutoryEvidenceSha256 &&
+            settings.data.invoiceTaxId &&
+            settings.data.invoiceCacNumber
+              ? "Approved — statutory evidence reviewed independently"
+              : settings.data.statutoryEvidenceSha256
+                ? "Evidence recorded — independent final approval required"
+                : "Blocked — supplier legal identity, Tax ID, CAC, tax classification, supply-date rules and NRS fiscalisation require verification"}
           </dd>
         </div>
+        {settings.data.statutoryEvidenceSha256 && (
+          <div>
+            <dt>Statutory evidence SHA-256</dt>
+            <dd className="break-all">{settings.data.statutoryEvidenceSha256}</dd>
+          </div>
+        )}
         <div>
           <dt>Discounts</dt>
           <dd>Applied before VAT</dd>
@@ -357,6 +370,25 @@ function FinanceEditor({
     setAcknowledged(false);
     setMessage(undefined);
     setSuccess(undefined);
+    const statutoryEvidenceSha256 = String(form.get("statutoryEvidenceSha256") ?? "")
+      .trim()
+      .toLowerCase();
+    const statutoryInvoiceReady = form.get("statutoryInvoiceReady") === "on";
+    const statutoryReview = statutoryEvidenceSha256 !== "" || statutoryInvoiceReady;
+    if (statutoryReview && !/^[a-f0-9]{64}$/.test(statutoryEvidenceSha256)) {
+      invalid(
+        "Enter the exact SHA-256 of the verified company approval document.",
+        "statutoryEvidenceSha256",
+      );
+      return;
+    }
+    if (statutoryInvoiceReady && latest?.approvedByUserId === owner) {
+      invalid(
+        "A different authorized account must complete the independent approval.",
+        "statutoryEvidenceSha256",
+      );
+      return;
+    }
     const settings = financeApprovalSettingsSchema.safeParse({
       vatBasisPoints: 750,
       pricesIncludeVat: false,
@@ -364,7 +396,8 @@ function FinanceEditor({
       discountTreatment: "BEFORE_VAT",
       applicability: "LINE_LEVEL",
       deliveryTaxable: false,
-      statutoryInvoiceReady: false,
+      statutoryInvoiceReady,
+      ...(statutoryReview ? { statutoryEvidenceSha256 } : {}),
       invoiceName: String(form.get("invoiceName") ?? ""),
       invoiceAddress: String(form.get("invoiceAddress") ?? ""),
       paymentTerms: String(form.get("paymentTerms") ?? ""),
@@ -400,7 +433,24 @@ function FinanceEditor({
       );
       return;
     }
+    if (
+      statutoryReview &&
+      (source === approvalSourceDefault || approvalEvidence === approvalEvidenceDefault)
+    ) {
+      invalid(
+        "Replace the staging approval text with the actual signed statutory review reference and your attestation.",
+        "approvalEvidence",
+      );
+      return;
+    }
     const start = String(form.get("effectiveAt") ?? "").trim();
+    if (statutoryReview && start !== "") {
+      invalid(
+        "Statutory review must take effect immediately; clear the scheduled date.",
+        "effectiveAt",
+      );
+      return;
+    }
     const immediate = start === "";
     if (
       !immediate &&
@@ -416,11 +466,17 @@ function FinanceEditor({
     const expectedVersion = latest?.version ?? 0;
     setProposal({
       title: "Approve this financial policy?",
-      description: [
-        "This records the management approval reported to the project coordinator for the staging operating policy.",
-        "It does not certify statutory invoice readiness or authorise production financial operations.",
-        "Existing transaction snapshots remain unchanged.",
-      ].join(" "),
+      description: statutoryReview
+        ? statutoryInvoiceReady
+          ? "This is the independent final statutory approval. Verify the same evidence, financial terms and legal identity recorded by the first approver. Existing snapshots remain unchanged. This does not activate payment providers."
+          : "This records the reviewed statutory evidence but keeps statutory issuance blocked until a distinct authorized account completes final approval."
+        : [
+            "This records the management approval reported to the project coordinator for the staging operating policy.",
+            "It does not certify statutory invoice readiness or authorise production financial operations.",
+            previous.success && previous.data.statutoryInvoiceReady === true
+              ? "A new ordinary approval will block statutory issuance until the new terms are independently reviewed."
+              : "Existing transaction snapshots remain unchanged.",
+          ].join(" "),
       facts: [
         ...invoiceFields.map(({ name, label }) => ({
           label,
@@ -436,8 +492,13 @@ function FinanceEditor({
         { label: "Delivery", value: "Disabled" },
         {
           label: "Statutory readiness",
-          value: "BLOCKED — separate legal/tax/NRS verification required",
+          value: statutoryInvoiceReady
+            ? "Independent final approval requested"
+            : "BLOCKED — separate legal/tax/NRS verification required",
         },
+        ...(statutoryReview
+          ? [{ label: "Statutory evidence SHA-256", value: statutoryEvidenceSha256 }]
+          : []),
         {
           label: "Effective",
           value: immediate ? "On confirmation" : formatBusinessDate(`${start}:00+01:00`),
@@ -638,10 +699,10 @@ function FinanceEditor({
                   Refreshing retains your unsent draft.
                 </p>
                 <p>
-                  Use Allied AutoTech and its existing operating address only as the
-                  staging trading identity. Leave Tax ID and CAC blank until the company
-                  supplies verified details. This approval does not make a statutory tax
-                  invoice legally issuable; statutory readiness remains blocked.
+                  For ordinary staging approval, use the trading identity only. For
+                  statutory review, enter the verified registered legal name, address, Tax
+                  ID and CAC number. Record the documented evidence hash below. Only
+                  independent final approval in production can enable statutory issuance.
                 </p>
                 <div className="finance-fields">
                   {invoiceFields.map(({ name, label, min, max, optional }) => {
@@ -669,6 +730,30 @@ function FinanceEditor({
                       </div>
                     );
                   })}
+                  <div className="field">
+                    <label htmlFor="finance-statutoryEvidenceSha256">
+                      Statutory approval document SHA-256 (optional for ordinary approval)
+                    </label>
+                    <input
+                      id="finance-statutoryEvidenceSha256"
+                      name="statutoryEvidenceSha256"
+                      maxLength={64}
+                      autoComplete="off"
+                      spellCheck={false}
+                    />
+                    <span className="field-hint">
+                      Use the same verified document hash for both approvals. Keep the
+                      document itself in approved private company storage.
+                    </span>
+                    <label className="finance-ack">
+                      <input type="checkbox" name="statutoryInvoiceReady" />
+                      Request independent final statutory approval
+                    </label>
+                    <span className="field-hint">
+                      A prior effective evidence version and a distinct authorized owner
+                      or accountant are required. Leave unchecked for the first review.
+                    </span>
+                  </div>
                   <div className="field">
                     <label htmlFor="finance-effectiveAt">
                       Effective date and time (Lagos time, optional)
@@ -707,7 +792,8 @@ function FinanceEditor({
                   </div>
                   <div className="field">
                     <label htmlFor="finance-approvalEvidence">
-                      Management approval basis (no separate letter required)
+                      Management approval basis (document reference required for statutory
+                      review)
                     </label>
                     <textarea
                       id="finance-approvalEvidence"

@@ -48,15 +48,31 @@ export const financeSettingsSchema = z.object({
   invoiceCacNumber: invoiceIdentifierSchema.optional(),
   applicability: z.enum(["ALL_PRODUCTS_AND_SERVICES", "LINE_LEVEL"]),
   statutoryInvoiceReady: z.boolean().optional(),
+  statutoryEvidenceSha256: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .optional(),
 });
-// Historical versions remain readable. v1.2.2 keeps statutory readiness blocked.
-export const financeApprovalSettingsSchema = financeSettingsSchema.extend({
-  deliveryTaxable: z.literal(false),
-  invoiceTaxId: invoiceIdentifierSchema.optional(),
-  invoiceCacNumber: invoiceIdentifierSchema.optional(),
-  applicability: z.literal("LINE_LEVEL"),
-  statutoryInvoiceReady: z.literal(false),
-});
+// A normal operating approval cannot claim readiness or attach statutory evidence.
+const financeApprovalBase = financeSettingsSchema
+  .omit({ statutoryEvidenceSha256: true })
+  .extend({
+    deliveryTaxable: z.literal(false),
+    applicability: z.literal("LINE_LEVEL"),
+  })
+  .strict();
+
+// Statutory review is an explicit two-version workflow. Evidence is referenced
+// by SHA-256 only; private documents remain in the company's approved storage.
+export const financeApprovalSettingsSchema = z.union([
+  financeApprovalBase.extend({ statutoryInvoiceReady: z.literal(false) }),
+  financeApprovalBase.extend({
+    statutoryInvoiceReady: z.boolean(),
+    statutoryEvidenceSha256: z.string().regex(/^[a-f0-9]{64}$/),
+    invoiceTaxId: invoiceIdentifierSchema,
+    invoiceCacNumber: invoiceIdentifierSchema,
+  }),
+]);
 
 export const parseFinanceHistory = (value: unknown) => {
   const history = parsePolicyHistory(value);

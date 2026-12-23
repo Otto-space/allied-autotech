@@ -7,7 +7,7 @@ import type { CustomerBookingDetail } from "@/lib/api/customer-booking-detail-sc
 import { formatKobo } from "@/lib/format/money";
 import { usePublicCapabilities } from "./public-capabilities";
 
-/** An explicit, staging-gated agreement. The server calculates and validates the charge. */
+/** An explicit, availability-gated agreement. The server calculates and validates the charge. */
 export function BookingDepositCheckout({
   booking,
   fresh,

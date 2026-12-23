@@ -14,7 +14,10 @@ export const publicCapabilitiesSchema = z.object({
   checkoutEnabled: z.boolean(),
   vehicleDeposits: z.object({ enabled: z.boolean() }),
   bookingDeposits: z
-    .object({ enabled: z.boolean(), basisPoints: z.literal(2000) })
+    .object({
+      enabled: z.boolean(),
+      basisPoints: z.union([z.literal(2000), z.literal(7500)]),
+    })
     .optional(),
 });
 export type PublicCapabilities = z.infer<typeof publicCapabilitiesSchema>;
@@ -34,6 +37,10 @@ export function parsePublicCapabilities(value: unknown): PublicCapabilities {
     (parsed.bookingDeposits?.enabled === true && mode !== "full")
   )
     throw Error("Availability could not be verified");
+  // Older APIs reported 20% even after the approved deposit changed to 75%.
+  // Preserve unrelated availability but fail closed for that mismatched deposit.
+  if (parsed.bookingDeposits?.basisPoints === 2000)
+    parsed.bookingDeposits.enabled = false;
   return parsed;
 }
 
@@ -55,7 +62,9 @@ export function capabilityView(
     snapshot,
     mode,
     checkoutEnabled,
-    bookingDepositsEnabled: snapshot?.bookingDeposits?.enabled === true,
+    bookingDepositsEnabled:
+      snapshot?.bookingDeposits?.enabled === true &&
+      snapshot.bookingDeposits.basisPoints === 7500,
     bookingRequestsEnabled: snapshot?.release.bookingRequestsEnabled === true,
     inspectionRequestsEnabled: snapshot?.release.inspectionRequestsEnabled === true,
     enquiriesEnabled: snapshot?.release.enquiriesEnabled === true,

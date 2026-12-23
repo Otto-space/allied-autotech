@@ -5414,8 +5414,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent
-         * @description Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
+         * Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent
+         * @description Requires the customer account that owns the payment; server verification remains authoritative. Requests for the same order, service invoice or vehicle transaction are serialized across keys and vehicle purposes. An existing live request or unresolved attempt returns 409 PAYMENT_TARGET_PENDING; open the existing payment instead. Original-key replay returns its original record even after settlement. An expired unattempted record can be replaced; local expiry alone never releases an unresolved attempt. Staged service invoices require acceptedServiceStage with the exact stage, invoiceVersion and amountKobo. Materials payment does not settle workmanship. Workmanship requires recorded completion and prior materials settlement; unresolved financial adjustments block another charge. The server derives each stage from the immutable accepted-quote allocation, with one saved tax total. Historical invoices without a plan retain their original payment behavior. Settled vehicle payments reduce the amount due for a later balance request. Legacy surplus captures remain recorded in the ledger and flagged for review without reallocating an already-paid obligation. Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. Access boundary: authenticated-customer. Requires the opaque session cookie. Requires a current session-bound CSRF header. Requires an Idempotency-Key; a key may only be replayed with the identical request.
          */
         post: operations["postCustomersPaymentsBookingDepositsByBookingId"];
         delete?: never;
@@ -7815,7 +7815,7 @@ export interface paths {
         put?: never;
         /**
          * Publish an approved policy version with written provenance
-         * @description Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or non-production delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
+         * @description Required duty: FINANCE_POLICY_APPROVE for FINANCE; SUPER_ADMIN plus FINANCE_POLICY_APPROVE or independently delegated REFUND_AUTHORITY_PUBLISH for REFUND_AUTHORITY; SUPER_ADMIN for other policy kinds. Statutory FINANCE readiness requires an effective prior evidence version with identical settings and distinct owner/accountant approval in production; the evidence SHA-256 is recorded, not the document itself.. Capability is checked against the current active verified account on every action. Publish an approved policy version with written provenance. Access boundary: mfa-verified-admin. Requires the opaque session cookie. Requires a current session-bound CSRF header. This operation has no idempotency-key contract.
          */
         post: operations["postAdminPolicies"];
         delete?: never;
@@ -94776,7 +94776,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Success: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
+            /** @description Success: Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -94785,7 +94785,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "success": true,
-                     *       "message": "Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
+                     *       "message": "Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent",
                      *       "data": {
                      *         "id": "00000000-0000-4000-8000-000000000001",
                      *         "status": "synthetic-status"
@@ -94800,7 +94800,7 @@ export interface operations {
                         success: boolean;
                         /** @description Plain-text business context; HTML is not accepted or rendered as trusted markup. */
                         message: string;
-                        /** @description Authorized response projection for: Prepare a staging-only 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
+                        /** @description Authorized response projection for: Prepare an explicitly enabled 75% deposit for an approved booking and accepted quotation with explicit current policy and amount consent. */
                         data?: {
                             /**
                              * Format: uuid
@@ -128038,7 +128038,7 @@ export interface operations {
                      *         },
                      *         "bookingDeposits": {
                      *           "enabled": true,
-                     *           "basisPoints": 2000
+                     *           "basisPoints": 7500
                      *         },
                      *         "finance": {
                      *           "approvalStatus": "synthetic-approvalstatus",
@@ -128129,7 +128129,7 @@ export interface operations {
                                  * @description Basis Points validated by this operation's strict request contract.
                                  * @enum {number}
                                  */
-                                basisPoints: 2000;
+                                basisPoints: 7500;
                             };
                             /** @description Finance validated by this operation's strict request contract. */
                             finance: {
@@ -134021,6 +134021,51 @@ export interface operations {
                          * @enum {boolean}
                          */
                         statutoryInvoiceReady: false;
+                    } | {
+                        /**
+                         * @description Vat Basis Points validated by this operation's strict request contract.
+                         * @enum {number}
+                         */
+                        vatBasisPoints: 750;
+                        /**
+                         * @description ISO 8601 timestamp interpreted and validated by the server.
+                         * @enum {boolean}
+                         */
+                        pricesIncludeVat: false;
+                        /**
+                         * @description Rounding validated by this operation's strict request contract.
+                         * @enum {string}
+                         */
+                        rounding: "HALF_UP_MINOR_UNIT";
+                        /**
+                         * @description Discount Treatment validated by this operation's strict request contract.
+                         * @enum {string}
+                         */
+                        discountTreatment: "BEFORE_VAT";
+                        /**
+                         * @description Delivery Taxable validated by this operation's strict request contract.
+                         * @enum {boolean}
+                         */
+                        deliveryTaxable: false;
+                        /** @description Invoice Name validated by this operation's strict request contract. */
+                        invoiceName: string;
+                        /** @description Invoice Address validated by this operation's strict request contract. */
+                        invoiceAddress: string;
+                        /** @description Payment Terms validated by this operation's strict request contract. */
+                        paymentTerms: string;
+                        /** @description Identifier of the invoice tax resource; ownership is resolved server-side. */
+                        invoiceTaxId: string;
+                        /** @description Invoice Cac Number validated by this operation's strict request contract. */
+                        invoiceCacNumber: string;
+                        /**
+                         * @description Applicability validated by this operation's strict request contract.
+                         * @enum {string}
+                         */
+                        applicability: "LINE_LEVEL";
+                        /** @description Statutory Invoice Ready validated by this operation's strict request contract. */
+                        statutoryInvoiceReady: boolean;
+                        /** @description Statutory Evidence Sha256 validated by this operation's strict request contract. */
+                        statutoryEvidenceSha256: string;
                     };
                 } | {
                     /** @description Last server version observed by the client; stale writes are rejected. */

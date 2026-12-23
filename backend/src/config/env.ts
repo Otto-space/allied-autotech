@@ -101,6 +101,8 @@ const environmentSchema = z.object({
   ),
   // Explicit staging acceptance gate; never enables production deposits.
   BOOKING_DEPOSIT_TEST_ENABLED: booleanValue(false),
+  // Independent production-only gate. Never enabled by a staging test.
+  BOOKING_DEPOSIT_LIVE_ENABLED: booleanValue(false),
   PRODUCT_PURCHASES_ENABLED: booleanValue(true),
   VEHICLE_TRANSACTIONS_ENABLED: booleanValue(false),
   HELP_LEARN_ENABLED: booleanValue(false),
@@ -636,6 +638,10 @@ export function assertPublicLaunchEnvironment(
     throw new Error(
       "Booking deposit test requires staging, full launch mode, test Paystack and disabled live payments/reconciliation",
     );
+  if (runtime.BOOKING_DEPOSIT_LIVE_ENABLED && !bookingDepositLiveEnabled(runtime))
+    throw new Error(
+      "Live booking deposits require production, full launch, booking requests, live Paystack, a dedicated signing secret and enabled reconciliation; staging test mode and Monnify must be disabled",
+    );
   if (
     runtime.NODE_ENV === "production" &&
     runtime.DEPLOYMENT_ENV === "production" &&
@@ -662,12 +668,34 @@ export function assertPublicLaunchEnvironment(
 export function bookingDepositTestEnabled(runtime: typeof env = env): boolean {
   return (
     runtime.BOOKING_DEPOSIT_TEST_ENABLED &&
+    !runtime.BOOKING_DEPOSIT_LIVE_ENABLED &&
     runtime.DEPLOYMENT_ENV === "staging" &&
     runtime.PUBLIC_LAUNCH_MODE === "full" &&
     runtime.PAYSTACK_MODE === "test" &&
     !runtime.PAYSTACK_LIVE_ENABLED &&
     !runtime.PAYMENT_RECONCILIATION_ENABLED
   );
+}
+
+export function bookingDepositLiveEnabled(runtime: typeof env = env): boolean {
+  return (
+    runtime.BOOKING_DEPOSIT_LIVE_ENABLED &&
+    !runtime.BOOKING_DEPOSIT_TEST_ENABLED &&
+    runtime.DEPLOYMENT_ENV === "production" &&
+    runtime.PUBLIC_LAUNCH_MODE === "full" &&
+    runtime.BOOKING_REQUESTS_ENABLED &&
+    runtime.PAYSTACK_MODE === "live" &&
+    runtime.PAYSTACK_LIVE_ENABLED &&
+    runtime.PAYSTACK_SECRET_KEY?.startsWith("sk_live_") === true &&
+    runtime.PAYSTACK_WEBHOOK_SECRET?.startsWith("whsec_") === true &&
+    runtime.MONNIFY_MODE === "disabled" &&
+    !runtime.MONNIFY_LIVE_ENABLED &&
+    runtime.PAYMENT_RECONCILIATION_ENABLED
+  );
+}
+
+export function bookingDepositCheckoutEnabled(runtime: typeof env = env): boolean {
+  return bookingDepositTestEnabled(runtime) || bookingDepositLiveEnabled(runtime);
 }
 
 export function assertIdentityWorkerEnvironment(

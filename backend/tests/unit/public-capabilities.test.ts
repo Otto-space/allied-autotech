@@ -63,6 +63,12 @@ afterEach(() => {
 });
 
 describe("public policy availability summary", () => {
+  it("reports the approved 75% deposit even while live deposits are disabled", async () => {
+    env.DEPLOYMENT_ENV = "production";
+    vi.spyOn(prisma.businessPolicyVersion, "findFirst").mockResolvedValue(null);
+    const summary = publicCapabilitiesSchema.parse(await safeCapabilities(prisma, now));
+    expect(summary.bookingDeposits).toEqual({ enabled: false, basisPoints: 7500 });
+  });
   it.each([false, true])(
     "requires independent production vehicle activation: %s",
     async (enabled) => {

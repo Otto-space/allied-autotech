@@ -49,6 +49,31 @@ describe("invoice identifier contracts", () => {
       }).success,
     ).toBe(false);
   });
+  it("requires legal identifiers and a document hash for explicit statutory approval", () => {
+    const old = financeSettingsSchema.parse(financePolicyRow(4).settings);
+    const reviewed = {
+      ...old,
+      deliveryTaxable: false,
+      applicability: "LINE_LEVEL",
+      statutoryInvoiceReady: true,
+      invoiceTaxId: "TEST-TAX-001",
+      invoiceCacNumber: "TEST-CAC-001",
+      statutoryEvidenceSha256: "ab".repeat(32),
+    };
+    expect(financeApprovalSettingsSchema.parse(reviewed)).toEqual(reviewed);
+    expect(
+      financeApprovalSettingsSchema.safeParse({
+        ...reviewed,
+        statutoryEvidenceSha256: undefined,
+      }).success,
+    ).toBe(false);
+    expect(
+      financeApprovalSettingsSchema.safeParse({
+        ...reviewed,
+        invoiceTaxId: "pending",
+      }).success,
+    ).toBe(false);
+  });
   it("preserves recorded identifiers and never invents them for historic invoices", () => {
     const old = {
       name: "Synthetic company",
