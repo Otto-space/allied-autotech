@@ -1,0 +1,103 @@
+name: Processing Jobs Acceptance
+
+on:
+  pull_request:
+    branches:
+      - codex/financial-production-v1.2.5-20261223
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/processing-jobs-acceptance.yml"
+  push:
+    branches:
+      - codex/financial-production-v1.2.5-20261223
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - ".github/workflows/processing-jobs-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  processing-jobs-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: processing-acceptance-only
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      NODE_ENV: test
+      DEPLOYMENT_ENV: local
+      ACCEPTANCE_ADMIN_HOST: 127.0.0.1
+      ACCEPTANCE_ADMIN_PORT: "5432"
+      ACCEPTANCE_ADMIN_USER: postgres
+      ACCEPTANCE_ADMIN_PASSWORD: processing-acceptance-only
+      ACCEPTANCE_ADMIN_DATABASE: postgres
+      ACCEPTANCE_ARTIFACT_DIR: ${{ runner.temp }}/processing-jobs-acceptance
+      EMAIL_DELIVERY_ENABLED: "false"
+      SMS_DELIVERY_ENABLED: "false"
+      PAYSTACK_MODE: disabled
+      PAYSTACK_LIVE_ENABLED: "false"
+      MONNIFY_MODE: disabled
+      MONNIFY_LIVE_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.13.0"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Install backend dependencies
+        run: npm ci
+      - name: Provision isolated PostgreSQL, replay migrations and execute all six scenarios
+        run: npm run test:processing-jobs-acceptance
+      - name: Run diagnostic, audit, notification and database-safety unit regressions
+        run: |
+          node node_modules/vitest/vitest.mjs run \
+            tests/unit/job-delivery-diagnostic.test.ts \
+            tests/unit/notification-projection.test.ts \
+            tests/unit/phase9-support-notification-security.test.ts \
+            tests/unit/workforce-notifications-boundary.test.ts \
+            tests/unit/database-safety-connection.test.ts \
+            tests/unit/test-schema-connection.test.ts \
+            tests/unit/workspace-acceptance-database.test.ts \
+            --maxWorkers=1
+      - name: Backend typecheck, lint and script typecheck
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run check:scripts
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Verify processing-job frontend unit tests
+        working-directory: frontend
+        run: npm run test -- tests/unit/work-processing-jobs.test.ts
+      - name: Verify frontend typecheck and lint
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm run lint
+      - name: Upload processing-job acceptance evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: processing-jobs-acceptance-evidence
+          path: ${{ runner.temp }}/processing-jobs-acceptance
+          if-no-files-found: warn
+          retention-days: 30

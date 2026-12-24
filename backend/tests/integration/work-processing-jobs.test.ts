@@ -13,6 +13,7 @@ import {
   operationalJobsResponseSchema,
 } from "../../src/modules/audit/operations-response.schemas.js";
 import type { AuthenticatedActor } from "../../src/common/contracts/actor.js";
+import { assertWorkspaceAcceptanceDatabase } from "../helpers/workspace-acceptance-database.js";
 const app = createApp({ checkReadiness: async () => undefined, rateLimit: 10000 });
 const path = "/api/v1/admin/operations/jobs",
   context = { requestId: "work-jobs", ipAddress: null, userAgent: null };
@@ -108,19 +109,12 @@ describe.skipIf(!provisionedWorkspaceAcceptanceChecksEnabled)(
       };
     }
     beforeAll(async () => {
-      expect(
-        await prisma.$queryRaw`SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port`,
-      ).toEqual([
-        {
-          database: "allied_work_staff_workforce_20261019_test",
-          host: "127.0.0.1",
-          port: 55480,
-        },
-      ]);
-      expect(env.NODE_ENV).toBe("test");
-      expect(
-        await prisma.$queryRaw`SELECT (rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls) AS elevated FROM pg_roles WHERE rolname=current_user`,
-      ).toEqual([{ elevated: false }]);
+      const [actual] = await prisma.$queryRawUnsafe<
+        import("../helpers/workspace-acceptance-database.js").WorkspaceAcceptanceDatabaseIdentity[]
+      >(
+        "SELECT current_database() AS database, host(inet_server_addr()) AS host, inet_server_port() AS port, current_user AS role, r.rolsuper AS is_superuser, r.rolcreatedb AS can_create_database, r.rolcreaterole AS can_create_role, r.rolreplication AS can_replicate, r.rolbypassrls AS can_bypass_rls, COALESCE((SELECT token_hash FROM public._workspace_acceptance_harness WHERE id=1), '') AS harness_token_hash, pg_has_role(current_user, d.datdba, 'MEMBER') OR d.datdba = r.oid AS owns_database_or_is_member, has_database_privilege(current_user, current_database(), 'CREATE') AS can_create_database_objects, has_schema_privilege(current_user, 'public', 'CREATE') AS can_create_schema, EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relowner=r.oid) AS owns_tables, EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND has_table_privilege(r.oid, c.oid, 'TRUNCATE')) AS can_truncate FROM pg_roles r JOIN pg_database d ON d.datname=current_database() WHERE r.rolname=current_user",
+      );
+      assertWorkspaceAcceptanceDatabase(actual);
       const continueLifecycle = process.env.WORK_JOBS_CONTINUE_LIFECYCLE === "true";
       if (existsSync(process.env.WORK_JOBS_FIXTURES!) && !continueLifecycle)
         throw Error("Retained job fixtures exist; use an explicit focused continuation");
