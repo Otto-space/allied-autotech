@@ -10,7 +10,7 @@ on:
       - ".github/workflows/processing-jobs-acceptance.yml"
   push:
     branches:
-      - codex/financial-production-v1.2.5-20261223
+      - "codex/processing-jobs-acceptance-signed-20261224"
     paths:
       - "backend/**"
       - "frontend/**"
@@ -46,7 +46,6 @@ jobs:
       ACCEPTANCE_ADMIN_USER: postgres
       ACCEPTANCE_ADMIN_PASSWORD: processing-acceptance-only
       ACCEPTANCE_ADMIN_DATABASE: postgres
-      ACCEPTANCE_ARTIFACT_DIR: ${{ runner.temp }}/processing-jobs-acceptance
       EMAIL_DELIVERY_ENABLED: "false"
       SMS_DELIVERY_ENABLED: "false"
       PAYSTACK_MODE: disabled
@@ -65,6 +64,8 @@ jobs:
       - name: Install backend dependencies
         run: npm ci
       - name: Provision isolated PostgreSQL, replay migrations and execute all six scenarios
+        env:
+          ACCEPTANCE_ARTIFACT_DIR: ${{ runner.temp }}/processing-jobs-acceptance
         run: npm run test:processing-jobs-acceptance
       - name: Run diagnostic, audit, notification and database-safety unit regressions
         run: |
