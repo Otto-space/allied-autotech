@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 export interface WorkspaceAcceptanceDatabaseIdentity {
   database: string;
@@ -40,7 +41,7 @@ export function assertWorkspaceAcceptanceDatabase(
     environment["DB_HOST"] !== "127.0.0.1" ||
     environment["DB_PORT"] !== "5432" ||
     environment["DB_NAME"] !== environment["TEST_DB_NAME"] ||
-    expectedHost !== "127.0.0.1" ||
+    isIP(expectedHost ?? "") === 0 ||
     expectedPort !== "5432" ||
     expectedDatabase !== environment["DB_NAME"] ||
     !/^aat_workjobs_[0-9]{8}_[0-9]{6}_[a-f0-9]{8}_test$/.test(expectedDatabase ?? "") ||
@@ -54,7 +55,7 @@ export function assertWorkspaceAcceptanceDatabase(
     actual.harness_token_hash !== expectedTokenHash
   ) {
     throw new Error(
-      "Workspace acceptance requires the exact harness-generated loopback PostgreSQL target and runtime identity.",
+      "Workspace acceptance requires the exact harness-generated PostgreSQL server identity through the loopback connection endpoint.",
     );
   }
 

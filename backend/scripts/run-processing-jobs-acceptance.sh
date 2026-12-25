@@ -76,13 +76,16 @@ SQL
 
 IDENTITY="$(runtime_psql -At -c "SELECT row_to_json(x)::text FROM (SELECT current_database() AS database,host(inet_server_addr()) AS host,inet_server_port() AS port,current_user AS role,r.rolsuper AS superuser,r.rolcreatedb AS createdb,r.rolcreaterole AS createrole,r.rolreplication AS replication,r.rolbypassrls AS bypassrls,(pg_has_role(current_user,d.datdba,'MEMBER') OR d.datdba=r.oid) AS owns_database,has_database_privilege(current_user,current_database(),'CREATE') AS database_create,has_schema_privilege(current_user,'public','CREATE') AS schema_create,EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relowner=r.oid) AS owns_tables,EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND has_table_privilege(r.oid,c.oid,'TRUNCATE')) AS truncate,COALESCE((SELECT token_hash FROM public._workspace_acceptance_harness WHERE id=1),'') AS harness_token_hash FROM pg_roles r JOIN pg_database d ON d.datname=current_database() WHERE r.rolname=current_user) x;")"
 printf '%s\n' "$IDENTITY" > "$ARTIFACT_DIR/database-privileges.json"
+EXPECTED_SERVER_HOST="$(admin_db_psql -At -c 'SELECT host(inet_server_addr());')"
+[[ -n "$EXPECTED_SERVER_HOST" ]]
+export EXPECTED_SERVER_HOST
 export IDENTITY DB_NAME RUNTIME_ROLE HARNESS_TOKEN_HASH
-node -e 'const x=JSON.parse(process.env.IDENTITY),f=["superuser","createdb","createrole","replication","bypassrls","owns_database","database_create","schema_create","owns_tables","truncate"];if(x.database!==process.env.DB_NAME||x.host!=="127.0.0.1"||Number(x.port)!==5432||x.role!==process.env.RUNTIME_ROLE||x.harness_token_hash!==process.env.HARNESS_TOKEN_HASH||f.some(k=>x[k]!==false)){console.error(x);process.exit(1)}'
+node -e 'const x=JSON.parse(process.env.IDENTITY),f=["superuser","createdb","createrole","replication","bypassrls","owns_database","database_create","schema_create","owns_tables","truncate"];if(x.database!==process.env.DB_NAME||x.host!==process.env.EXPECTED_SERVER_HOST||Number(x.port)!==5432||x.role!==process.env.RUNTIME_ROLE||x.harness_token_hash!==process.env.HARNESS_TOKEN_HASH||f.some(k=>x[k]!==false)){console.error(x);process.exit(1)}'
 
 export DB_USER="$RUNTIME_ROLE" DB_PASSWORD="$RUNTIME_PASSWORD"
 export RUN_DATABASE_TESTS=true RUN_PROVISIONED_WORKSPACE_TESTS=true
 export WORKSPACE_ACCEPTANCE_EXPECTED_DATABASE="$DB_NAME"
-export WORKSPACE_ACCEPTANCE_EXPECTED_HOST="$DB_HOST"
+export WORKSPACE_ACCEPTANCE_EXPECTED_HOST="$EXPECTED_SERVER_HOST"
 export WORKSPACE_ACCEPTANCE_EXPECTED_PORT="$DB_PORT"
 export WORKSPACE_ACCEPTANCE_EXPECTED_RUNTIME_ROLE="$RUNTIME_ROLE"
 export WORKSPACE_ACCEPTANCE_HARNESS_TOKEN="$HARNESS_TOKEN"

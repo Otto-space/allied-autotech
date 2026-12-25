@@ -47,6 +47,80 @@ describe("workspace acceptance database identity guard", () => {
     expect(() => assertWorkspaceAcceptanceDatabase(identity, environment)).not.toThrow();
   });
 
+  it("accepts the exact Docker server address through a loopback connection", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(
+        { ...identity, host: "172.18.0.2" },
+        {
+          ...environment,
+          WORKSPACE_ACCEPTANCE_EXPECTED_HOST: "172.18.0.2",
+        },
+      ),
+    ).not.toThrow();
+  });
+
+  it("rejects a different Docker server address", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(
+        { ...identity, host: "172.18.0.3" },
+        {
+          ...environment,
+          WORKSPACE_ACCEPTANCE_EXPECTED_HOST: "172.18.0.2",
+        },
+      ),
+    ).toThrow();
+  });
+
+  it("rejects a non-loopback client endpoint even when the server matches", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(
+        { ...identity, host: "172.18.0.2" },
+        {
+          ...environment,
+          DB_HOST: "172.18.0.2",
+          WORKSPACE_ACCEPTANCE_EXPECTED_HOST: "172.18.0.2",
+        },
+      ),
+    ).toThrow();
+  });
+
+  it("rejects a missing expected server address", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(identity, {
+        ...environment,
+        WORKSPACE_ACCEPTANCE_EXPECTED_HOST: undefined,
+      }),
+    ).toThrow();
+  });
+
+  it("rejects a malformed expected server address", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(
+        { ...identity, host: "invalid-host" },
+        {
+          ...environment,
+          WORKSPACE_ACCEPTANCE_EXPECTED_HOST: "invalid-host",
+        },
+      ),
+    ).toThrow();
+  });
+
+  it("rejects an incorrect harness token on a Docker server", () => {
+    expect(() =>
+      assertWorkspaceAcceptanceDatabase(
+        {
+          ...identity,
+          host: "172.18.0.2",
+          harness_token_hash: "0".repeat(64),
+        },
+        {
+          ...environment,
+          WORKSPACE_ACCEPTANCE_EXPECTED_HOST: "172.18.0.2",
+        },
+      ),
+    ).toThrow();
+  });
+
   it.each([
     "is_superuser",
     "can_create_database",
